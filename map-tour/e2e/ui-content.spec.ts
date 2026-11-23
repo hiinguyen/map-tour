@@ -13,6 +13,21 @@ import {
 } from './fixtures';
 
 const EVIDENCE_AFTER_DIR = path.join(getEvidenceDir('AT-41-23'), 'after');
+const EVIDENCE_AT4124_DIR = getEvidenceDir('AT-41-24');
+
+const AT4124_LANDING_VIEWPORTS = [
+  { label: '1440', width: 1440, height: 900 },
+  { label: '768', width: 768, height: 1024 },
+  { label: '375', width: 375, height: 812 },
+  { label: '320', width: 320, height: 568 },
+] as const;
+
+const AT4124_START_VIEWPORTS = [
+  { label: '1440', width: 1440, height: 900 },
+  { label: '375', width: 375, height: 812 },
+] as const;
+
+const TIME_ESTIMATE_RANGE_REGEX = /\d+\s*[–-]\s*\d+\s*phút/i;
 
 const VIEWPORTS = [
   { label: '1440', width: 1440, height: 900 },
@@ -130,15 +145,58 @@ test.describe('AT-41-23 — User-facing UI content cleanup & 5-viewport visual Q
     fs.mkdirSync(EVIDENCE_AFTER_DIR, { recursive: true });
     const village = await getFirstVillage(request);
 
-    // 1. Public landing & start page
+    // 1. Public landing & start page (also asserts AT-41-24: no estimated completion time + captures evidence)
+    fs.mkdirSync(EVIDENCE_AT4124_DIR, { recursive: true });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/lang/${village.slug}/dong-gop`);
     await expect(page.locator('.contrib-hero__title')).toBeVisible({ timeout: 25_000 });
-    assertCleanText(await page.locator('body').innerText(), 'Public landing', FORBIDDEN_PUBLIC_PHRASES);
+    const landingText = await page.locator('body').innerText();
+    assertCleanText(landingText, 'Public landing', FORBIDDEN_PUBLIC_PHRASES);
+    expect(landingText).not.toMatch(TIME_ESTIMATE_RANGE_REGEX);
+    expect(landingText).not.toMatch(/phút/i);
+    await expect(page.locator('.contrib-panel__foot')).toHaveCount(0);
+    await expect(page.locator('.contrib-panel__effort')).toHaveCount(0);
 
+    // Equal height check across all 5 lacquer panels on desktop 1440
+    const panelHeights = await page
+      .locator('.contrib-panel')
+      .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+    expect(panelHeights).toHaveLength(5);
+    expect(Math.max(...panelHeights) - Math.min(...panelHeights)).toBeLessThanOrEqual(2);
+
+    for (const vp of AT4124_LANDING_VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(100);
+      await assertNoHorizontalOverflow(page, `at4124-landing-${vp.label}`);
+      await page.screenshot({
+        path: path.join(EVIDENCE_AT4124_DIR, `landing-${vp.label}.png`),
+        fullPage: true,
+      });
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator('.contrib-panel[data-group-key="kien_truc"]').click();
     await expect(page.locator('#contrib-start-heading')).toBeVisible();
-    assertCleanText(await page.locator('body').innerText(), 'Public start page', FORBIDDEN_PUBLIC_PHRASES);
+    const startText = await page.locator('body').innerText();
+    assertCleanText(startText, 'Public start page', FORBIDDEN_PUBLIC_PHRASES);
+    expect(startText).not.toMatch(TIME_ESTIMATE_RANGE_REGEX);
+    expect(startText).not.toMatch(/phút/i);
+    await expect(page.locator('.contrib-sheet__group-name')).toHaveText('Di sản kiến trúc');
+
+    for (const vp of AT4124_START_VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(100);
+      await assertNoHorizontalOverflow(page, `at4124-start-${vp.label}`);
+      await page.screenshot({
+        path: path.join(EVIDENCE_AT4124_DIR, `start-${vp.label}.png`),
+        fullPage: true,
+      });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     // 2. Visit EVERY section of ALL 5 public forms & capture representative 5-viewport screenshots
     const formSpecs: Array<{

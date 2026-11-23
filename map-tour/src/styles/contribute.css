@@ -324,9 +324,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: 365px;
-  padding: 1.65rem 1.35rem 1.45rem;
+  justify-content: flex-start;
+  min-height: 280px;
+  padding: 1.65rem 1.35rem;
   background: var(--lacquer-panel);
   color: var(--on-lacquer-panel);
   border: 1px solid rgba(201, 162, 39, 0.45);
@@ -428,18 +428,6 @@
   font-size: 0.88rem;
   line-height: 1.6;
   color: rgba(255, 248, 246, 0.9);
-}
-
-.contrib-panel__foot {
-  margin-top: 1.25rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid rgba(201, 162, 39, 0.3);
-}
-
-.contrib-panel__effort {
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: #f5df9c;
 }
 
 /* ---- Paper Sheet (Start, Status, Wizard Card) ---------------------------- */
@@ -1411,7 +1399,7 @@
   }
 
   .contrib-panel {
-    min-height: 310px;
+    min-height: 260px;
   }
 }
 
@@ -1436,7 +1424,7 @@
     flex: 0 0 80%;
     min-width: 224px;
     max-width: 285px;
-    min-height: 300px;
+    min-height: 240px;
     scroll-snap-align: start;
   }
 

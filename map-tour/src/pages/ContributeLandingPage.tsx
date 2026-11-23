@@ -88,9 +88,6 @@ export function ContributeLandingPage() {
                   <span className="contrib-panel__rule" aria-hidden="true" />
                   <p className="contrib-panel__desc">{group.description}</p>
                 </div>
-                <div className="contrib-panel__foot">
-                  <span className="contrib-panel__effort">{group.effort}</span>
-                </div>
               </Link>
             ))}
           </div>

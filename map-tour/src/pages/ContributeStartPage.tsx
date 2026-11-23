@@ -132,9 +132,7 @@ export function ContributeStartPage() {
               {group.seal}
             </span>
             <div>
-              <p className="contrib-sheet__group-name">
-                {group.name} · {group.effort}
-              </p>
+              <p className="contrib-sheet__group-name">{group.name}</p>
               <h1 id="contrib-start-heading" className="contrib-sheet__title">
                 Về người gửi và hồ sơ mới
               </h1>
