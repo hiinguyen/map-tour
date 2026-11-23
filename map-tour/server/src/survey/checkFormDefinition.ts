@@ -1,5 +1,6 @@
 import {
   getFieldDisplayLabel,
+  getOptionDisplayLabel,
   isMediaFieldType,
   type FieldDef,
   type FieldType,
@@ -23,6 +24,8 @@ export const FORBIDDEN_DISPLAY_TEXT_REGEX =
   /OPEN-\d|\bCR-\d|\bAT-\d|\bGate\b|(?<![\p{L}\p{N}])ô [A-Z]{1,2}\d|\bcột [A-Z]{1,2}(?![\p{L}\p{N}])|\bhàng \d|[Ee]xcel|[Gg]iả định|[Mm]ặc định an toàn|[Mm]igration|[Ss]chema|[Rr]estricted|[a-z]+_[a-z_]+/u;
 
 export const FORBIDDEN_DISPLAY_NAME_CODE_REGEX = /\b4\.1\.\d+\b/;
+
+const STARTS_WITH_LOWERCASE_LETTER_REGEX = /^\p{Ll}/u;
 
 function checkDisplayText(text: string | undefined, context: string, problems: string[]): void {
   if (!text) return;
@@ -135,7 +138,16 @@ export function checkFormDefinition(form: FormDef): string[] {
             } else {
               fieldOptionValues.add(opt.value);
             }
-            checkDisplayText(opt.label, `${optCtx} label`, problems);
+            if (opt.displayLabel !== undefined && opt.displayLabel.trim().length === 0) {
+              problems.push(`${optCtx}: displayLabel must be a non-empty string when provided`);
+            }
+            const optDisplayLabel = getOptionDisplayLabel(opt);
+            checkDisplayText(optDisplayLabel, `${optCtx} label`, problems);
+            if (STARTS_WITH_LOWERCASE_LETTER_REGEX.test(optDisplayLabel.trim())) {
+              problems.push(
+                `${optCtx} label: displayed option label must not start with a lower-case letter ("${optDisplayLabel}")`,
+              );
+            }
             checkDisplayText(opt.help, `${optCtx} help`, problems);
             checkSourceRef(opt.source, optCtx, problems);
           }

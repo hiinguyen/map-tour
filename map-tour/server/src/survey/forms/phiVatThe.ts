@@ -184,7 +184,7 @@ export const PHI_VAT_THE_FORM: FormDef = {
             { value: 'quoc_te', label: 'Quốc tế', source: { cells: ['F5'] } },
             { value: 'quoc_gia', label: 'Quốc gia', source: { cells: ['G5'] } },
             { value: 'tinh_thanh', label: 'Tỉnh/thành', source: { cells: ['H5'] } },
-            { value: 'noi_vung', label: 'nội vùng', source: { cells: ['I5'] } },
+            { value: 'noi_vung', label: 'nội vùng', displayLabel: 'Nội vùng', source: { cells: ['I5'] } },
           ],
         },
         {
@@ -231,7 +231,12 @@ export const PHI_VAT_THE_FORM: FormDef = {
               source: { cells: ['K5'] },
             },
             { value: 'hai_nhom_hoi_tro_len', label: '2 nhóm hội trở lên', source: { cells: ['L5'] } },
-            { value: 'toan_the_cong_dong', label: 'toàn thể cộng đồng tham gia', source: { cells: ['M5'] } },
+            {
+              value: 'toan_the_cong_dong',
+              label: 'toàn thể cộng đồng tham gia',
+              displayLabel: 'Toàn thể cộng đồng tham gia',
+              source: { cells: ['M5'] },
+            },
           ],
         },
         {
@@ -251,6 +256,7 @@ export const PHI_VAT_THE_FORM: FormDef = {
             {
               value: 'hon_ba_the_he',
               label: 'hơn 3 thế hệ (cụ kị/ tổ tiên - ông bà - bố mẹ -con cháu)',
+              displayLabel: 'Hơn 3 thế hệ (cụ kị/ tổ tiên - ông bà - bố mẹ -con cháu)',
               source: { cells: ['P5'] },
             },
           ],
@@ -268,10 +274,10 @@ export const PHI_VAT_THE_FORM: FormDef = {
           source: { cells: ['Q4'] },
           help: 'Ghi rõ số lượng, tên tuổi nghệ nhân ở mục ghi chép bên dưới và đính kèm ảnh bằng công nhận nghệ nhân (nếu có).',
           options: [
-            { value: 'khong_co', label: 'không có', source: { cells: ['Q5'] } },
+            { value: 'khong_co', label: 'không có', displayLabel: 'Không có', source: { cells: ['Q5'] } },
             { value: 'mot_nghe_nhan', label: '1', source: { cells: ['R5'] } },
             { value: 'hai_den_ba_nghe_nhan', label: '2-3', source: { cells: ['S5'] } },
-            { value: 'nhieu_hon_ba', label: 'nhiều (hơn 3)', source: { cells: ['T5'] } },
+            { value: 'nhieu_hon_ba', label: 'nhiều (hơn 3)', displayLabel: 'Nhiều (hơn 3)', source: { cells: ['T5'] } },
           ],
         },
         {
@@ -335,10 +341,10 @@ export const PHI_VAT_THE_FORM: FormDef = {
           source: { cells: ['X4'] },
           internalNote: 'Các mức sức chứa giữ nguyên văn câu hỏi tại ô X4; câu chữ có thể được chuẩn hoá theo ý kiến chuyên gia Quy hoạch–Kiến trúc (OPEN-09).',
           options: [
-            { value: 'duoi_500_nguoi', label: 'dưới 500 người', source: { cells: ['X4'] } },
+            { value: 'duoi_500_nguoi', label: 'dưới 500 người', displayLabel: 'Dưới 500 người', source: { cells: ['X4'] } },
             { value: 'khoang_500_nguoi', label: '500 người', source: { cells: ['X4'] } },
             { value: 'khoang_1000_nguoi', label: '1000 người', source: { cells: ['X4'] } },
-            { value: 'hon_1000_nguoi', label: 'hơn 1000 người', source: { cells: ['X4'] } },
+            { value: 'hon_1000_nguoi', label: 'hơn 1000 người', displayLabel: 'Hơn 1000 người', source: { cells: ['X4'] } },
           ],
         },
         {
@@ -402,6 +408,7 @@ export const PHI_VAT_THE_FORM: FormDef = {
             {
               value: 'lien_ket_1_3_diem',
               label: 'có thể liên kết với 1-3 điểm tham quan khác trong khu vực làng hoặc vùng lân cận',
+              displayLabel: 'Có thể liên kết với 1-3 điểm tham quan khác trong khu vực làng hoặc vùng lân cận',
               source: { cells: ['AE5'] },
             },
             {

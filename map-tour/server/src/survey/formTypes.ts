@@ -28,6 +28,10 @@ export function getFieldDisplayLabel(field: Pick<FieldDef, 'label' | 'displayLab
   return field.displayLabel ?? field.label;
 }
 
+export function getOptionDisplayLabel(option: Pick<OptionDef, 'label' | 'displayLabel'>): string {
+  return option.displayLabel ?? option.label;
+}
+
 export interface SourceRef {
   cells: string[];
 }
@@ -35,6 +39,7 @@ export interface SourceRef {
 export interface OptionDef {
   value: string;
   label: string;
+  displayLabel?: string;
   source: SourceRef;
   allowsDetail?: boolean;
   parent?: string;

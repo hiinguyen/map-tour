@@ -1,5 +1,6 @@
 import {
   getFieldDisplayLabel,
+  getOptionDisplayLabel,
   type FieldDef,
   type FieldType,
   type FormDef,
@@ -54,7 +55,7 @@ export interface ApiFormDef {
 function serializeOption(opt: OptionDef): ApiOptionDef {
   const out: ApiOptionDef = {
     value: opt.value,
-    label: opt.label,
+    label: getOptionDisplayLabel(opt),
   };
   if (opt.allowsDetail !== undefined) out.allowsDetail = opt.allowsDetail;
   if (opt.parent !== undefined) out.parent = opt.parent;

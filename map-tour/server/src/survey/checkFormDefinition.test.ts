@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkFormDefinition } from './checkFormDefinition.js';
-import type { FormDef } from './formTypes.js';
+import { getOptionDisplayLabel, type FormDef } from './formTypes.js';
+import { serializeFormForApi } from './serializeForm.js';
 
 function makeValidForm(): FormDef {
   return {
@@ -385,12 +386,46 @@ describe('checkFormDefinition', () => {
       },
       expectSubstring: 'forbidden technical pattern "AT-4"',
     },
+    {
+      name: 'option label starting with a lower-case Vietnamese letter without displayLabel',
+      mutate: (f) => {
+        const loai = f.sections[0].fields.find((x) => x.key === 'loai_hinh')!;
+        loai.options![0].label = 'nội vùng';
+      },
+      expectSubstring: 'must not start with a lower-case letter',
+    },
+    {
+      name: 'option displayLabel blank string',
+      mutate: (f) => {
+        const loai = f.sections[0].fields.find((x) => x.key === 'loai_hinh')!;
+        loai.options![0].displayLabel = '   ';
+      },
+      expectSubstring: 'displayLabel must be a non-empty string',
+    },
   ])('detects $name', ({ mutate, expectSubstring }) => {
     const form = makeValidForm();
     mutate(form);
     const problems = checkFormDefinition(form);
     expect(problems.length).toBeGreaterThan(0);
     expect(problems.some((p) => p.includes(expectSubstring))).toBe(true);
+  });
+
+  it('accepts lower-case source option label when capitalised displayLabel is provided and serializes displayLabel', () => {
+    const form = makeValidForm();
+    const loai = form.sections[0].fields.find((x) => x.key === 'loai_hinh')!;
+    loai.options![0].label = 'cấp quốc gia';
+    loai.options![0].displayLabel = 'Cấp quốc gia';
+
+    expect(getOptionDisplayLabel(loai.options![0])).toBe('Cấp quốc gia');
+    expect(getOptionDisplayLabel(loai.options![1])).toBe('Nhà ở');
+    expect(checkFormDefinition(form)).toEqual([]);
+
+    const serialized = serializeFormForApi(form);
+    const serializedOpt = serialized.sections[0].fields
+      .find((x) => x.key === 'loai_hinh')!
+      .options!.find((o) => o.value === 'tin_nguong')!;
+    expect(serializedOpt.label).toBe('Cấp quốc gia');
+    expect('displayLabel' in serializedOpt).toBe(false);
   });
 
   it('allows technical notes inside internalNote on fields and options', () => {

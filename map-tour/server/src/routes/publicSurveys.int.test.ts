@@ -169,6 +169,46 @@ describe('Public Survey Contribution API integration tests', () => {
       'Truy xuất nguồn gốc bằng mã QR',
     );
 
+    // AT-41-25: all 20 lower-case source option labels are capitalised in API payload,
+    // and no displayed option label across any form starts with a lower-case letter.
+    const findOptionLabel = (formIndex: number, fieldKey: string, optValue: string): string | undefined =>
+      forms[formIndex].sections
+        .flatMap((s) => s.fields)
+        .find((f) => f.key === fieldKey)
+        ?.options?.find((o) => o.value === optValue)?.label;
+
+    expect(findOptionLabel(2, 'muc_do_duoc_biet_den', 'noi_vung')).toBe('Nội vùng');
+    expect(findOptionLabel(2, 'so_luong_nguoi_dan_tham_gia', 'toan_the_cong_dong')).toBe(
+      'Toàn thể cộng đồng tham gia',
+    );
+    expect(findOptionLabel(2, 'so_the_he_truyen_doi', 'hon_ba_the_he')).toBe(
+      'Hơn 3 thế hệ (cụ kị/ tổ tiên - ông bà - bố mẹ -con cháu)',
+    );
+    expect(findOptionLabel(2, 'so_nghe_nhan_tham_gia', 'khong_co')).toBe('Không có');
+    expect(findOptionLabel(2, 'so_nghe_nhan_tham_gia', 'nhieu_hon_ba')).toBe('Nhiều (hơn 3)');
+    expect(findOptionLabel(2, 'suc_chua_khong_gian', 'duoi_500_nguoi')).toBe('Dưới 500 người');
+    expect(findOptionLabel(2, 'suc_chua_khong_gian', 'hon_1000_nguoi')).toBe('Hơn 1000 người');
+    expect(findOptionLabel(2, 'muc_do_ket_noi_di_bo', 'lien_ket_1_3_diem')).toBe(
+      'Có thể liên kết với 1-3 điểm tham quan khác trong khu vực làng hoặc vùng lân cận',
+    );
+    for (const slug of ['dinh', 'chua', 'den', 'mieu']) {
+      expect(findOptionLabel(3, `xep_hang_${slug}`, 'quoc_gia_dac_biet')).toBe('Cấp Quốc gia đặc biệt');
+      expect(findOptionLabel(3, `xep_hang_${slug}`, 'quoc_gia')).toBe('Cấp quốc gia');
+      expect(findOptionLabel(3, `xep_hang_${slug}`, 'cap_tinh')).toBe('Cấp tỉnh');
+    }
+    for (const form of forms) {
+      for (const section of form.sections) {
+        for (const field of section.fields) {
+          for (const opt of field.options ?? []) {
+            expect(
+              /^\p{Ll}/u.test(opt.label.trim()),
+              `${form.key}.${field.key}.${opt.value}: option label "${opt.label}" starts with lower-case`,
+            ).toBe(false);
+          }
+        }
+      }
+    }
+
     const forbiddenKeys = new Set([
       'internalNote',
       'displayLabel',

@@ -31,9 +31,24 @@ function religiousStructureFields(keySlug: string, label: string, row: number): 
       source: { cells: [bCell, eCell] },
       visibleWhen: { field: presentKey, equals: true },
       options: [
-        { value: 'quoc_gia_dac_biet', label: 'cấp Quốc gia đặc biệt', source: { cells: [eCell] } },
-        { value: 'quoc_gia', label: 'cấp quốc gia', source: { cells: [eCell] } },
-        { value: 'cap_tinh', label: 'cấp tỉnh', source: { cells: [eCell] } },
+        {
+          value: 'quoc_gia_dac_biet',
+          label: 'cấp Quốc gia đặc biệt',
+          displayLabel: 'Cấp Quốc gia đặc biệt',
+          source: { cells: [eCell] },
+        },
+        {
+          value: 'quoc_gia',
+          label: 'cấp quốc gia',
+          displayLabel: 'Cấp quốc gia',
+          source: { cells: [eCell] },
+        },
+        {
+          value: 'cap_tinh',
+          label: 'cấp tỉnh',
+          displayLabel: 'Cấp tỉnh',
+          source: { cells: [eCell] },
+        },
       ],
     },
     {

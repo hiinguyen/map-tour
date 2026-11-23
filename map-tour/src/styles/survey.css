@@ -101,7 +101,15 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.survey-number-row .survey-input--number {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  max-width: 240px;
 }
 
 /* --- Create & Filter grids --------------------------------------------- */
@@ -709,6 +717,11 @@ fieldset.survey-field > legend.survey-field__label {
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--color-on-surface-variant);
+}
+
+.survey-field__unit {
+  flex: none;
+  white-space: nowrap;
 }
 
 .survey-field__help {
@@ -2490,6 +2503,10 @@ fieldset.survey-field > legend.survey-field__label {
 
   .survey-input--number {
     max-width: 100%;
+  }
+
+  .survey-number-row .survey-input--number {
+    max-width: none;
   }
 
   .survey-table thead {

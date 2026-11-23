@@ -14,6 +14,16 @@ import {
 
 const EVIDENCE_AFTER_DIR = path.join(getEvidenceDir('AT-41-23'), 'after');
 const EVIDENCE_AT4124_DIR = getEvidenceDir('AT-41-24');
+const EVIDENCE_AT4125_DIR = getEvidenceDir('AT-41-25');
+
+const AT4125_VIEWPORTS = [
+  { label: '1440', width: 1440, height: 900 },
+  { label: '1280', width: 1280, height: 800 },
+  { label: '768', width: 768, height: 1024 },
+  { label: '390', width: 390, height: 844 },
+  { label: '375', width: 375, height: 812 },
+  { label: '320', width: 320, height: 568 },
+] as const;
 
 const AT4124_LANDING_VIEWPORTS = [
   { label: '1440', width: 1440, height: 900 },
@@ -67,6 +77,73 @@ async function assertNoHorizontalOverflow(page: Page, label: string) {
     scrollWidth,
     `${label}: scrollWidth (${scrollWidth}) must be <= clientWidth (${clientWidth})`,
   ).toBeLessThanOrEqual(clientWidth + 1);
+}
+
+async function assertNumberUnitsOnSameRow(page: Page, contextLabel: string) {
+  const rows = await page.locator('.survey-number-row').evaluateAll((els) => {
+    const vw = document.documentElement.clientWidth;
+    return els
+      .map((row) => {
+        const input = row.querySelector<HTMLElement>('input');
+        const unit = row.querySelector<HTMLElement>('.survey-field__unit');
+        if (!input || !unit) return null;
+        const ir = input.getBoundingClientRect();
+        const ur = unit.getBoundingClientRect();
+        if (ir.width === 0 || ur.width === 0) return null;
+        return {
+          id: input.id,
+          unitText: unit.textContent?.trim() ?? '',
+          inputTop: ir.top,
+          inputBottom: ir.bottom,
+          inputRight: ir.right,
+          unitTop: ur.top,
+          unitBottom: ur.bottom,
+          unitLeft: ur.left,
+          unitRight: ur.right,
+          viewportWidth: vw,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+  });
+
+  expect(rows.length, `${contextLabel}: expected at least one visible number+unit row`).toBeGreaterThan(0);
+
+  for (const r of rows) {
+    expect(
+      r.unitTop < r.inputBottom && r.unitBottom > r.inputTop,
+      `${contextLabel} (${r.id} "${r.unitText}"): unit must be on same row as input (unit ${r.unitTop}..${r.unitBottom}, input ${r.inputTop}..${r.inputBottom})`,
+    ).toBe(true);
+    expect(
+      r.unitLeft >= r.inputRight - 1,
+      `${contextLabel} (${r.id} "${r.unitText}"): unit must sit to the right of input`,
+    ).toBe(true);
+    expect(
+      r.unitRight <= r.viewportWidth + 1 && r.unitLeft >= 0,
+      `${contextLabel} (${r.id} "${r.unitText}"): unit (${r.unitLeft}..${r.unitRight}) must stay inside viewport (${r.viewportWidth})`,
+    ).toBe(true);
+  }
+}
+
+async function captureAt4125AcrossViewports(
+  page: Page,
+  screenSlug: string,
+  checkNumberUnits = false,
+) {
+  fs.mkdirSync(EVIDENCE_AT4125_DIR, { recursive: true });
+  for (const vp of AT4125_VIEWPORTS) {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(100);
+    await assertNoHorizontalOverflow(page, `at4125-${screenSlug}-${vp.label}`);
+    if (checkNumberUnits) {
+      await assertNumberUnitsOnSameRow(page, `at4125-${screenSlug}-${vp.label}`);
+    }
+    await page.screenshot({
+      path: path.join(EVIDENCE_AT4125_DIR, `${screenSlug}-${vp.label}.png`),
+      fullPage: true,
+    });
+  }
 }
 
 async function captureAcrossViewports(
@@ -274,6 +351,12 @@ test.describe('AT-41-23 — User-facing UI content cleanup & 5-viewport visual Q
           expect(bodyText.split('Những thông tin này không hiển thị công khai.').length - 1).toBe(1);
 
           await captureAcrossViewports(page, 'contributor-section');
+          await captureAt4125AcrossViewports(page, 'public-contributor', true);
+        }
+
+        if (spec.formKey === 'kien_truc' && stepIdx === 5) {
+          // Step 6: Hình thức — has several measurement unit fields (tầng, m, cm, cm)
+          await captureAt4125AcrossViewports(page, 'public-kien_truc-measurements', true);
         }
 
         if (spec.formKey === 'phi_vat_the' && stepIdx === 1) {
@@ -281,15 +364,50 @@ test.describe('AT-41-23 — User-facing UI content cleanup & 5-viewport visual Q
           await expect(
             page.getByText('Được ghi nhận vào danh mục di sản văn hóa phi vật thể cấp nào?', { exact: true }),
           ).toBeVisible();
+          await expect(page.getByText('Nội vùng', { exact: true })).toBeVisible();
+          await expect(page.getByText('Toàn thể cộng đồng tham gia', { exact: true })).toBeVisible();
+          await expect(page.getByText('Không có', { exact: true })).toBeVisible();
+          await expect(page.getByText('Nhiều (hơn 3)', { exact: true })).toBeVisible();
+          await captureAt4125AcrossViewports(page, 'public-phi_vat_the-noi-vung');
+        }
+
+        if (spec.formKey === 'canh_quan' && stepIdx === 1) {
+          // Step 2: Công trình tín ngưỡng — enable "Đình = Có" so "Cấp quốc gia" options appear
+          await page.locator('[data-field-key="co_dinh"]').getByLabel('Có').check();
+          await expect(page.getByText('Cấp Quốc gia đặc biệt', { exact: true })).toBeVisible();
+          await expect(page.getByText('Cấp quốc gia', { exact: true })).toBeVisible();
+          await expect(page.getByText('Cấp tỉnh', { exact: true })).toBeVisible();
+          await captureAt4125AcrossViewports(page, 'public-canh_quan-cap-quoc-gia');
+        }
+
+        if (spec.formKey === 'san_pham' && stepIdx === 0) {
+          // Verify VNĐ, %, người units stay on same row even at 320px
+          for (const vp of [
+            { label: '390', width: 390, height: 844 },
+            { label: '320', width: 320, height: 568 },
+          ]) {
+            await page.setViewportSize({ width: vp.width, height: vp.height });
+            await assertNoHorizontalOverflow(page, `san_pham-units-${vp.label}`);
+            await assertNumberUnitsOnSameRow(page, `san_pham-units-${vp.label}`);
+          }
+          await page.setViewportSize({ width: 1440, height: 900 });
         }
 
         if (spec.formKey === 'san_pham' && stepIdx === 3) {
           await expect(page.getByText('Truy xuất nguồn gốc bằng mã QR', { exact: true })).toBeVisible();
         }
 
-        // Mixed section in kien_truc (step 2) must NOT show the all-restricted privacy line
+        // Mixed section in kien_truc (step 2) must NOT show the all-restricted privacy line; verify m² units on same row
         if (spec.formKey === 'kien_truc' && stepIdx === 1) {
           await expect(page.locator('.contrib-wizard__section-privacy')).toHaveCount(0);
+          for (const vp of [
+            { label: '390', width: 390, height: 844 },
+            { label: '320', width: 320, height: 568 },
+          ]) {
+            await page.setViewportSize({ width: vp.width, height: vp.height });
+            await assertNumberUnitsOnSameRow(page, `kien_truc-step2-units-${vp.label}`);
+          }
+          await page.setViewportSize({ width: 1440, height: 900 });
         }
 
         // Representative section screenshot for this form across all 5 viewports
@@ -399,6 +517,7 @@ test.describe('AT-41-23 — User-facing UI content cleanup & 5-viewport visual Q
     }
 
     await captureAcrossViewports(page, 'admin-review');
+    await captureAt4125AcrossViewports(page, 'admin-review-contributor', true);
 
     // Category picker dialog
     await page.setViewportSize({ width: 1440, height: 900 });
