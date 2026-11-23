@@ -1,0 +1,3265 @@
+{
+ "generatedBy": "docs/module-4.1/tools/extract_inventory.py",
+ "sources": [
+  {
+   "code": "4.1.1",
+   "groupKey": "kien_truc",
+   "file": "261119 Khung dữ liệu.xlsx",
+   "sha256": "077f2b55ec2e289dcd4ef87d5b3d4ac5801aab0aef25209ac1dff0bca9c0e983",
+   "sheets": [
+    {
+     "name": "Sheet1",
+     "cells": [
+      {
+       "ref": "A1",
+       "text": "Khía cạnh theo công ước Di sản Nara"
+      },
+      {
+       "ref": "B1",
+       "text": "Nội dung"
+      },
+      {
+       "ref": "C1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "D1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "E1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "F1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "G1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "H1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "I1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "J1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "K1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "L1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "M1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "N1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "O1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "P1",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "A2",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B2",
+       "text": "Độ tuổi người cấp thông tin"
+      },
+      {
+       "ref": "A3",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B3",
+       "text": "Giới tính"
+      },
+      {
+       "ref": "A4",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B4",
+       "text": "Đối tượng"
+      },
+      {
+       "ref": "C4",
+       "text": "Người dân"
+      },
+      {
+       "ref": "D4",
+       "text": "Khách du lịch"
+      },
+      {
+       "ref": "E4",
+       "text": "Chuyên gia"
+      },
+      {
+       "ref": "F4",
+       "text": "Nhà quản lý"
+      },
+      {
+       "ref": "A5",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B5",
+       "text": "Tên công trình"
+      },
+      {
+       "ref": "A6",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B6",
+       "text": "Thể loại công trình"
+      },
+      {
+       "ref": "C6",
+       "text": "Công cộng"
+      },
+      {
+       "ref": "D6",
+       "text": "Nhà ở"
+      },
+      {
+       "ref": "E6",
+       "text": "Hạ tầng sản xuất"
+      },
+      {
+       "ref": "F6",
+       "text": "Khác"
+      },
+      {
+       "ref": "A7",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B7",
+       "text": "Địa chỉ"
+      },
+      {
+       "ref": "A8",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B8",
+       "text": "Vị trí địa lí"
+      },
+      {
+       "ref": "A9",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B9",
+       "text": "Diện tích đất"
+      },
+      {
+       "ref": "A10",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B10",
+       "text": "Diện tích xây dựng"
+      },
+      {
+       "ref": "A11",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B11",
+       "text": "Có được xếp hạng di tích hay không"
+      },
+      {
+       "ref": "C11",
+       "text": "Có"
+      },
+      {
+       "ref": "D11",
+       "text": "Không"
+      },
+      {
+       "ref": "A12",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B12",
+       "text": "Năm xếp hạng (nếu có)"
+      },
+      {
+       "ref": "A13",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B13",
+       "text": "Cấp độ được xếp hạng"
+      },
+      {
+       "ref": "A14",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B14",
+       "text": "Thông tin đơn vị quản lý (với công cộng) hoặc sở hữu (với công trình nhà ở)"
+      },
+      {
+       "ref": "A15",
+       "text": "Thông tin cơ bản"
+      },
+      {
+       "ref": "B15",
+       "text": "Chức năng công trình"
+      },
+      {
+       "ref": "C15",
+       "text": "Đình"
+      },
+      {
+       "ref": "D15",
+       "text": "Đền"
+      },
+      {
+       "ref": "E15",
+       "text": "Chùa"
+      },
+      {
+       "ref": "F15",
+       "text": "Miếu"
+      },
+      {
+       "ref": "G15",
+       "text": "Từ đường"
+      },
+      {
+       "ref": "H15",
+       "text": "Quán"
+      },
+      {
+       "ref": "I15",
+       "text": "Khác"
+      },
+      {
+       "ref": "B16",
+       "text": "Thời điểm khởi dựng công trình"
+      },
+      {
+       "ref": "C16",
+       "text": "Trước 1900"
+      },
+      {
+       "ref": "D16",
+       "text": "Từ 1900 đến 1954"
+      },
+      {
+       "ref": "E16",
+       "text": "Từ 1954-1986"
+      },
+      {
+       "ref": "F16",
+       "text": "Từ 1986 đến nay"
+      },
+      {
+       "ref": "A17",
+       "text": "Nguồn gốc tài liệu"
+      },
+      {
+       "ref": "B17",
+       "text": "Có giấy tờ chứng minh nguồn gốc công trình không"
+      },
+      {
+       "ref": "C17",
+       "text": "Văn tự"
+      },
+      {
+       "ref": "D17",
+       "text": "Gia phả"
+      },
+      {
+       "ref": "E17",
+       "text": "Thần phả"
+      },
+      {
+       "ref": "F17",
+       "text": "Bia"
+      },
+      {
+       "ref": "G17",
+       "text": "Sắc phong"
+      },
+      {
+       "ref": "H17",
+       "text": "Ảnh cũ"
+      },
+      {
+       "ref": "I17",
+       "text": "Trí nhớ"
+      },
+      {
+       "ref": "J17",
+       "text": "Khác"
+      },
+      {
+       "ref": "B18",
+       "text": "Ảnh chụp sắc phong"
+      },
+      {
+       "ref": "A19",
+       "text": "Tinh thần"
+      },
+      {
+       "ref": "B19",
+       "text": "Công trình có gắn với sự kiện hay nhân vật lịch sử nổi tiếng nào không"
+      },
+      {
+       "ref": "A20",
+       "text": "Tinh thần"
+      },
+      {
+       "ref": "B20",
+       "text": "Thể loại nhân vật hoặc sự kiện (nếu có)"
+      },
+      {
+       "ref": "C20",
+       "text": "Khoa bảng"
+      },
+      {
+       "ref": "D20",
+       "text": "Kháng chiến"
+      },
+      {
+       "ref": "E20",
+       "text": "Tổ nghề"
+      },
+      {
+       "ref": "F20",
+       "text": "Lễ hội"
+      },
+      {
+       "ref": "G20",
+       "text": "Khác"
+      },
+      {
+       "ref": "A21",
+       "text": "Tinh thần"
+      },
+      {
+       "ref": "B21",
+       "text": "Công trình có được ghi nhận trong tài liệu lịch sử không"
+      },
+      {
+       "ref": "C21",
+       "text": "Có"
+      },
+      {
+       "ref": "D21",
+       "text": "Không"
+      },
+      {
+       "ref": "A22",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B22",
+       "text": "Ảnh tổng thể từ cổng chính"
+      },
+      {
+       "ref": "A23",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B23",
+       "text": "Còn bao nhiêu công trình trong làng cùng loại hoặc cùng niên đại?"
+      },
+      {
+       "ref": "C23",
+       "text": "Từ 1 đến 3 cái"
+      },
+      {
+       "ref": "D23",
+       "text": "Từ 4 đến 10 cái"
+      },
+      {
+       "ref": "E23",
+       "text": "Nhiều hơn 10"
+      },
+      {
+       "ref": "A24",
+       "text": "Vị trí, bối cảnh"
+      },
+      {
+       "ref": "B24",
+       "text": "Ảnh bản vẽ tổng mặt bằng"
+      },
+      {
+       "ref": "A25",
+       "text": "Vị trí, bối cảnh"
+      },
+      {
+       "ref": "B25",
+       "text": "Dạng bố cục tổng mặt bằng"
+      },
+      {
+       "ref": "C25",
+       "text": "Chữ Nhất"
+      },
+      {
+       "ref": "D25",
+       "text": "Chữ Nhị"
+      },
+      {
+       "ref": "E25",
+       "text": "Chữ Tam"
+      },
+      {
+       "ref": "F25",
+       "text": "Chữ Đinh"
+      },
+      {
+       "ref": "G25",
+       "text": "Chữ Công"
+      },
+      {
+       "ref": "H25",
+       "text": "Nội Công Ngoại quốc"
+      },
+      {
+       "ref": "I25",
+       "text": "Khác"
+      },
+      {
+       "ref": "A26",
+       "text": "Vị trí, bối cảnh"
+      },
+      {
+       "ref": "B26",
+       "text": "Cảnh quan khuôn viên có những gì"
+      },
+      {
+       "ref": "C26",
+       "text": "Công trình"
+      },
+      {
+       "ref": "D26",
+       "text": "Vườn"
+      },
+      {
+       "ref": "E26",
+       "text": "Sân"
+      },
+      {
+       "ref": "F26",
+       "text": "Ao"
+      },
+      {
+       "ref": "G26",
+       "text": "Giếng"
+      },
+      {
+       "ref": "H26",
+       "text": "Ngõ"
+      },
+      {
+       "ref": "A27",
+       "text": "Vị trí, bối cảnh"
+      },
+      {
+       "ref": "B27",
+       "text": "So với thời điểm xây dựng, số lượng khối nhà trong khuôn viên thay đổi thế nào"
+      },
+      {
+       "ref": "C27",
+       "text": "Nhiều hơn 3-4 công trình"
+      },
+      {
+       "ref": "D27",
+       "text": "Nhiều hơn 1-2 công trình"
+      },
+      {
+       "ref": "E27",
+       "text": "Còn đủ"
+      },
+      {
+       "ref": "F27",
+       "text": "Ít hơn 1-2 công trình"
+      },
+      {
+       "ref": "G27",
+       "text": "Chỉ còn công trình chính"
+      },
+      {
+       "ref": "H27",
+       "text": "Phá đi xây lại hoàn toàn"
+      },
+      {
+       "ref": "A28",
+       "text": "Vị trí, bối cảnh"
+      },
+      {
+       "ref": "B28",
+       "text": "Chức năng của hạng mục khảo sát trong tổng thể (nếu là công trình công cộng)"
+      },
+      {
+       "ref": "C28",
+       "text": "Tam quan"
+      },
+      {
+       "ref": "D28",
+       "text": "Tả vu"
+      },
+      {
+       "ref": "E28",
+       "text": "Hữu vu"
+      },
+      {
+       "ref": "F28",
+       "text": "Phương đình"
+      },
+      {
+       "ref": "G28",
+       "text": "Đại đình"
+      },
+      {
+       "ref": "H28",
+       "text": "Tiền đường"
+      },
+      {
+       "ref": "I28",
+       "text": "Thiêu hương"
+      },
+      {
+       "ref": "J28",
+       "text": "Thượng điện"
+      },
+      {
+       "ref": "K28",
+       "text": "Hậu cung"
+      },
+      {
+       "ref": "L28",
+       "text": "Nhà tổ"
+      },
+      {
+       "ref": "M28",
+       "text": "Tháp tổ"
+      },
+      {
+       "ref": "N28",
+       "text": "Ban thờ"
+      },
+      {
+       "ref": "O28",
+       "text": "Trụ biểu"
+      },
+      {
+       "ref": "P28",
+       "text": "Khác"
+      },
+      {
+       "ref": "A29",
+       "text": "Vị trí, bối cảnh"
+      },
+      {
+       "ref": "B29",
+       "text": "Chức năng của hạng mục trong tổng thể (nếu là công trình nhà ở)"
+      },
+      {
+       "ref": "C29",
+       "text": "Cổng"
+      },
+      {
+       "ref": "D29",
+       "text": "Nhà chính"
+      },
+      {
+       "ref": "E29",
+       "text": "Nhà ngang"
+      },
+      {
+       "ref": "F29",
+       "text": "Nhà bếp"
+      },
+      {
+       "ref": "G29",
+       "text": "Khác"
+      },
+      {
+       "ref": "A30",
+       "text": "Vị trí, bối cảnh"
+      },
+      {
+       "ref": "B30",
+       "text": "Số lượng giải pháp chống nóng ẩm dân gian"
+      },
+      {
+       "ref": "C30",
+       "text": "Hướng Nam/Đông Nam,"
+      },
+      {
+       "ref": "D30",
+       "text": "Hiên rộng,"
+      },
+      {
+       "ref": "E30",
+       "text": "Mái vươn dài,"
+      },
+      {
+       "ref": "F30",
+       "text": "Nền cao,"
+      },
+      {
+       "ref": "G30",
+       "text": "Ao phía trước"
+      },
+      {
+       "ref": "A31",
+       "text": "Vị trí, bối cảnh"
+      },
+      {
+       "ref": "B31",
+       "text": "Bối cảnh xung quanh còn hài hòa không"
+      },
+      {
+       "ref": "B32",
+       "text": "Công trình có bị bởi các công trình xây mới hoặc cải tạo xung quanh lấn át không."
+      },
+      {
+       "ref": "C32",
+       "text": "Không"
+      },
+      {
+       "ref": "D32",
+       "text": "Hiện nay chưa nhưng sẽ có nguy cơ"
+      },
+      {
+       "ref": "E32",
+       "text": "Có"
+      },
+      {
+       "ref": "A33",
+       "text": "Vị trí, bối cảnh"
+      },
+      {
+       "ref": "B33",
+       "text": "Còn « không khí sống » truyền thống không: sân gạch, giếng, cây cau, chum vại, giàn cây, đồ nghề bày ra? Hoặc nghi trượng, đồ tế lễ, ở các công trình công cộng."
+      },
+      {
+       "ref": "A34",
+       "text": "Vị trí, bối cảnh"
+      },
+      {
+       "ref": "B34",
+       "text": "Cảm nhận của người quan sát về không gian khuôn viên"
+      },
+      {
+       "ref": "A36",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B36",
+       "text": "Đây có phải hạng mục xây dựng nguyên bản không"
+      },
+      {
+       "ref": "C36",
+       "text": "Có"
+      },
+      {
+       "ref": "D36",
+       "text": "Không"
+      },
+      {
+       "ref": "A37",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B37",
+       "text": "Công trình có còn ở đúng nền đất cũ, đúng hướng cũ không (không bị dỡ đi nơi khác, không xoay hướng)?"
+      },
+      {
+       "ref": "C37",
+       "text": "Đúng nền, đúng hướng"
+      },
+      {
+       "ref": "D37",
+       "text": "Đúng nền nhưng đổi hướng hoặc nâng nền"
+      },
+      {
+       "ref": "E37",
+       "text": "Đã dời đi nơi khác"
+      },
+      {
+       "ref": "A38",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B38",
+       "text": "Công trình có thể hiện rõ dấu vết thời gian không (ngói sẫm màu, rêu phong, bậc đá mòn, chữ khắc, điêu khắc cũ…)?"
+      },
+      {
+       "ref": "C38",
+       "text": "Rõ ở nhiều chỗ"
+      },
+      {
+       "ref": "D38",
+       "text": "Ở một vài chỗ"
+      },
+      {
+       "ref": "E38",
+       "text": "Không (mới làm, sơn phủ hoặc ốp mới)"
+      },
+      {
+       "ref": "A40",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B40",
+       "text": "Ảnh mặt đứng chính"
+      },
+      {
+       "ref": "A41",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B41",
+       "text": "Ảnh mặt bên"
+      },
+      {
+       "ref": "A42",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B42",
+       "text": "Ảnh các góc chính"
+      },
+      {
+       "ref": "A43",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B43",
+       "text": "Số tầng"
+      },
+      {
+       "ref": "A44",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B44",
+       "text": "Chiều cao"
+      },
+      {
+       "ref": "A45",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B45",
+       "text": "Vật liệu xây dựng mặt ngoài"
+      },
+      {
+       "ref": "C45",
+       "text": "Gạch"
+      },
+      {
+       "ref": "D45",
+       "text": "Tre, gỗ"
+      },
+      {
+       "ref": "E45",
+       "text": "Gốm"
+      },
+      {
+       "ref": "F45",
+       "text": "Đá"
+      },
+      {
+       "ref": "G45",
+       "text": "Đá ong"
+      },
+      {
+       "ref": "H45",
+       "text": "Đất"
+      },
+      {
+       "ref": "I45",
+       "text": "Khác"
+      },
+      {
+       "ref": "A46",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B46",
+       "text": "Màu sắc mặt ngoài nhà"
+      },
+      {
+       "ref": "C46",
+       "text": "Nguyên bản"
+      },
+      {
+       "ref": "D46",
+       "text": "Thay đổi khoảng 30%"
+      },
+      {
+       "ref": "E46",
+       "text": "Thay đổi khoảng 30%-50%"
+      },
+      {
+       "ref": "F46",
+       "text": "Thay đổi khoảng 50-100%"
+      },
+      {
+       "ref": "G46",
+       "text": "Thay đổi hoàn toàn"
+      },
+      {
+       "ref": "A47",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B47",
+       "text": "Ảnh các bộ phận chi tiết đặc biệt"
+      },
+      {
+       "ref": "A49",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B49",
+       "text": "Số tầng mái"
+      },
+      {
+       "ref": "A50",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B50",
+       "text": "Hình dạng mái"
+      },
+      {
+       "ref": "C50",
+       "text": "Bốn mái"
+      },
+      {
+       "ref": "D50",
+       "text": "Hai mái"
+      },
+      {
+       "ref": "A51",
+       "text": "Vật liệu"
+      },
+      {
+       "ref": "B51",
+       "text": "Vật liệu mái"
+      },
+      {
+       "ref": "C51",
+       "text": "Ngói mũi hài"
+      },
+      {
+       "ref": "D51",
+       "text": "Ngói âm dương"
+      },
+      {
+       "ref": "E51",
+       "text": "Ngói liệt"
+      },
+      {
+       "ref": "F51",
+       "text": "Ngói máy"
+      },
+      {
+       "ref": "G51",
+       "text": "Bê tông"
+      },
+      {
+       "ref": "H51",
+       "text": "Ngói ống"
+      },
+      {
+       "ref": "I51",
+       "text": "Khác"
+      },
+      {
+       "ref": "A52",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B52",
+       "text": "Cấu tạo mái"
+      },
+      {
+       "ref": "C52",
+       "text": "Mái gỗ"
+      },
+      {
+       "ref": "D52",
+       "text": "Mái bê tông"
+      },
+      {
+       "ref": "A53",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B53",
+       "text": "Màu sắc mái"
+      },
+      {
+       "ref": "A54",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B54",
+       "text": "Trên mái có trang trí không"
+      },
+      {
+       "ref": "A55",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B55",
+       "text": "Vật liệu nền sân"
+      },
+      {
+       "ref": "C55",
+       "text": "Gạch đỏ"
+      },
+      {
+       "ref": "D55",
+       "text": "Gạch hoa"
+      },
+      {
+       "ref": "E55",
+       "text": "Đá"
+      },
+      {
+       "ref": "F55",
+       "text": "Láng xi măng"
+      },
+      {
+       "ref": "G55",
+       "text": "Khác"
+      },
+      {
+       "ref": "A56",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B56",
+       "text": "Công trình có hiên không"
+      },
+      {
+       "ref": "A57",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B57",
+       "text": "Ảnh hiên"
+      },
+      {
+       "ref": "A58",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B58",
+       "text": "Vị trí hiên"
+      },
+      {
+       "ref": "C58",
+       "text": "Trước nhà"
+      },
+      {
+       "ref": "D58",
+       "text": "Bao quanh"
+      },
+      {
+       "ref": "E58",
+       "text": "Khác"
+      },
+      {
+       "ref": "A59",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B59",
+       "text": "Vật liệu lát tam cấp"
+      },
+      {
+       "ref": "A60",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B60",
+       "text": "Độ cao tam cấp so với nền sân"
+      },
+      {
+       "ref": "A61",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B61",
+       "text": "Độ sâu tam cấp"
+      },
+      {
+       "ref": "A62",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B62",
+       "text": "Có ngưỡng cửa không"
+      },
+      {
+       "ref": "C62",
+       "text": "Có"
+      },
+      {
+       "ref": "D62",
+       "text": "Không"
+      },
+      {
+       "ref": "A63",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B63",
+       "text": "Chiều cao ngưỡng cửa"
+      },
+      {
+       "ref": "A64",
+       "text": "Hình thức"
+      },
+      {
+       "ref": "B64",
+       "text": "Vật liệu ngưỡng cửa"
+      },
+      {
+       "ref": "C64",
+       "text": "Gạch đỏ"
+      },
+      {
+       "ref": "D64",
+       "text": "Gạch hoa"
+      },
+      {
+       "ref": "E64",
+       "text": "Đá"
+      },
+      {
+       "ref": "F64",
+       "text": "Láng xi măng"
+      },
+      {
+       "ref": "G64",
+       "text": "Khác"
+      },
+      {
+       "ref": "A65",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B65",
+       "text": "Vật liệu lát nền nhà"
+      },
+      {
+       "ref": "C65",
+       "text": "Gạch đỏ"
+      },
+      {
+       "ref": "D65",
+       "text": "Gạch hoa"
+      },
+      {
+       "ref": "E65",
+       "text": "Đá"
+      },
+      {
+       "ref": "F65",
+       "text": "Láng xi măng"
+      },
+      {
+       "ref": "G65",
+       "text": "Khác"
+      },
+      {
+       "ref": "A66",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B66",
+       "text": "Cách thức lát nền nhà"
+      },
+      {
+       "ref": "C66",
+       "text": "Lát caro"
+      },
+      {
+       "ref": "D66",
+       "text": "Lát công"
+      },
+      {
+       "ref": "E66",
+       "text": "Lát xiên"
+      },
+      {
+       "ref": "A67",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B67",
+       "text": "Ảnh chụp nền"
+      },
+      {
+       "ref": "A68",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B68",
+       "text": "Sơ đồ mặt bằng"
+      },
+      {
+       "ref": "A69",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B69",
+       "text": "Sơ đồ kết cấu"
+      },
+      {
+       "ref": "A70",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B70",
+       "text": "Số gian nhà"
+      },
+      {
+       "ref": "A71",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B71",
+       "text": "Ảnh trong nhà"
+      },
+      {
+       "ref": "A72",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B72",
+       "text": "Sự nguyên vẹn và rõ ràng của kết cấu truyền thống (vì kèo chồng rường, kẻ, bẩy; mộng và chốt, không dùng đinh)?"
+      },
+      {
+       "ref": "C72",
+       "text": "Nguyên bản"
+      },
+      {
+       "ref": "D72",
+       "text": "Thay đổi khoảng 30%"
+      },
+      {
+       "ref": "E72",
+       "text": "Thay đổi khoảng 30%-50%"
+      },
+      {
+       "ref": "F72",
+       "text": "Thay đổi khoảng 50-100%"
+      },
+      {
+       "ref": "G72",
+       "text": "Thay đổi hoàn toàn"
+      },
+      {
+       "ref": "A73",
+       "text": "Vật liệu"
+      },
+      {
+       "ref": "B73",
+       "text": "Vật liệu kết cấu chính của nhà"
+      },
+      {
+       "ref": "C73",
+       "text": "Gạch đỏ"
+      },
+      {
+       "ref": "D73",
+       "text": "Gõ"
+      },
+      {
+       "ref": "E73",
+       "text": "Đá"
+      },
+      {
+       "ref": "F73",
+       "text": "Đá ong"
+      },
+      {
+       "ref": "G73",
+       "text": "Bê tông"
+      },
+      {
+       "ref": "A74",
+       "text": "Vật liệu"
+      },
+      {
+       "ref": "B74",
+       "text": "Vật liệu có lấy tại chỗ hoặc do chính làng nghề làm ra không (gạch, ngói, gốm, đá ong, gỗ, tre)?"
+      },
+      {
+       "ref": "A75",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B75",
+       "text": "Ảnh kết cấu nhà"
+      },
+      {
+       "ref": "A76",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B76",
+       "text": "Chiều cao kết cấu"
+      },
+      {
+       "ref": "A77",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B77",
+       "text": "Đường kính cột kết cấu kính"
+      },
+      {
+       "ref": "A78",
+       "text": "Vật liệu"
+      },
+      {
+       "ref": "B78",
+       "text": "Vật liệu chân tảng"
+      },
+      {
+       "ref": "C78",
+       "text": "Đá"
+      },
+      {
+       "ref": "A79",
+       "text": "Vật liệu"
+      },
+      {
+       "ref": "B79",
+       "text": "Kích thước chân tảng"
+      },
+      {
+       "ref": "A80",
+       "text": "Vật liệu"
+      },
+      {
+       "ref": "B80",
+       "text": "Kiểu loại chân tảng"
+      },
+      {
+       "ref": "C80",
+       "text": "Chân bẹt"
+      },
+      {
+       "ref": "D80",
+       "text": "Chân bồng"
+      },
+      {
+       "ref": "E80",
+       "text": "Không có chân"
+      },
+      {
+       "ref": "A81",
+       "text": "Vật liệu"
+      },
+      {
+       "ref": "B81",
+       "text": "Ảnh chân tảng"
+      },
+      {
+       "ref": "A82",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B82",
+       "text": "Chân tảng hoa văn"
+      },
+      {
+       "ref": "A83",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B83",
+       "text": "Còn những loại trang trí nào"
+      },
+      {
+       "ref": "C83",
+       "text": "Chạm gỗ"
+      },
+      {
+       "ref": "D83",
+       "text": "Chạm đá"
+      },
+      {
+       "ref": "E83",
+       "text": "Đắp vữa"
+      },
+      {
+       "ref": "F83",
+       "text": "Chạm lộng"
+      },
+      {
+       "ref": "G83",
+       "text": "Khác"
+      },
+      {
+       "ref": "B84",
+       "text": "Công trình có những hiện vật nghi lễ nào"
+      },
+      {
+       "ref": "C84",
+       "text": "Hoành phi"
+      },
+      {
+       "ref": "D84",
+       "text": "Câu đối"
+      },
+      {
+       "ref": "E84",
+       "text": "Cửa bức bàn"
+      },
+      {
+       "ref": "F84",
+       "text": "Đại tự"
+      },
+      {
+       "ref": "G84",
+       "text": "Cửa võng"
+      },
+      {
+       "ref": "H84",
+       "text": "Kiệu"
+      },
+      {
+       "ref": "I84",
+       "text": "Chuông"
+      },
+      {
+       "ref": "J84",
+       "text": "Khánh"
+      },
+      {
+       "ref": "K84",
+       "text": "Tượng"
+      },
+      {
+       "ref": "L84",
+       "text": "Bia đá"
+      },
+      {
+       "ref": "M84",
+       "text": "Thiều châu"
+      },
+      {
+       "ref": "N84",
+       "text": "Bát bửu"
+      },
+      {
+       "ref": "O84",
+       "text": "Tự khí"
+      },
+      {
+       "ref": "P84",
+       "text": "Khác"
+      },
+      {
+       "ref": "A85",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B85",
+       "text": "Người làng có coi công trình này là đẹp và khéo léo so với các công trình cùng loại trong làng không?"
+      },
+      {
+       "ref": "A86",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B86",
+       "text": "Thời điểm tu bổ công trình gần nhất"
+      },
+      {
+       "ref": "A87",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B87",
+       "text": "Lần thực hiện tu bổ công trình gần nhất trong bao lâu"
+      },
+      {
+       "ref": "A88",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B88",
+       "text": "Hạng mục tu bổ sửa chữa"
+      },
+      {
+       "ref": "A89",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B89",
+       "text": "Lí do tu bổ sửa chữa"
+      },
+      {
+       "ref": "A90",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B90",
+       "text": "Ai bỏ tiền tu bổ sửa chữa"
+      },
+      {
+       "ref": "A91",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B91",
+       "text": "Ảnh chụp các vị trí tu bổ sửa chữa"
+      },
+      {
+       "ref": "A92",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B92",
+       "text": "Khi sửa chữa, công trình có được làm theo lối cũ (mộng, chốt) bởi thợ biết kỹ thuật truyền thống không?"
+      },
+      {
+       "ref": "C92",
+       "text": "Có, thợ trong làng hoặc vùng vẫn làm"
+      },
+      {
+       "ref": "D92",
+       "text": "Có sửa theo lối cũ nhưng không còn thợ địa phương"
+      },
+      {
+       "ref": "E92",
+       "text": "Không"
+      },
+      {
+       "ref": "A93",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B93",
+       "text": "Có hồ sơ bản vẽ tu bổ không"
+      },
+      {
+       "ref": "A94",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B94",
+       "text": "Hình thức công trình có đồng nhất, không bị cơi nới, sửa chữa hay lai ghép vật liệu hiện đại?"
+      },
+      {
+       "ref": "C94",
+       "text": "Nguyên bản"
+      },
+      {
+       "ref": "D94",
+       "text": "Thay đổi khoảng 30%"
+      },
+      {
+       "ref": "E94",
+       "text": "Thay đổi khoảng 30%-50%"
+      },
+      {
+       "ref": "F94",
+       "text": "Thay đổi khoảng 50-100%"
+      },
+      {
+       "ref": "G94",
+       "text": "Thay đổi hoàn toàn"
+      },
+      {
+       "ref": "A95",
+       "text": "Truyền thống, kỹ thuật, quản lý"
+      },
+      {
+       "ref": "B95",
+       "text": "Ảnh chụp các vị trí sửa chữa"
+      },
+      {
+       "ref": "A96",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B96",
+       "text": "Có không gian riêng phục vụ nghề không"
+      },
+      {
+       "ref": "C96",
+       "text": "Lò"
+      },
+      {
+       "ref": "D96",
+       "text": "Sân phơi"
+      },
+      {
+       "ref": "E96",
+       "text": "Kho"
+      },
+      {
+       "ref": "F96",
+       "text": "Gác lửng"
+      },
+      {
+       "ref": "G96",
+       "text": "Bể ngâm"
+      },
+      {
+       "ref": "H96",
+       "text": "Sân làm đất"
+      },
+      {
+       "ref": "I96",
+       "text": "Khác"
+      },
+      {
+       "ref": "A97",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B97",
+       "text": "Với đình, chùa có nơi thờ tổ nghề hoặc sân tổ chức lễ hội làng không"
+      },
+      {
+       "ref": "C97",
+       "text": "Thường xuyên, đúng chức năng"
+      },
+      {
+       "ref": "D97",
+       "text": "Thỉnh thoảng hoặc đã đổi một phần"
+      },
+      {
+       "ref": "E97",
+       "text": "Bỏ không hoặc đổi hẳn"
+      },
+      {
+       "ref": "A98",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B98",
+       "text": "Ảnh chụp các không gian phục vụ nghề hoặc lễ hội"
+      },
+      {
+       "ref": "A99",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B99",
+       "text": "Tại công trình, người đến có được giới thiệu, tìm hiểu về lịch sử, kiến trúc hoặc nghề của làng không?"
+      },
+      {
+       "ref": "C99",
+       "text": "Bảng thông tin"
+      },
+      {
+       "ref": "D99",
+       "text": "Người hướng dẫn"
+      },
+      {
+       "ref": "E99",
+       "text": "Chủ nhà kể"
+      },
+      {
+       "ref": "F99",
+       "text": "Trình diễn nghề"
+      },
+      {
+       "ref": "A100",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B100",
+       "text": "Công trình còn được dùng đúng chức năng gốc không? \nĐối với nhà ở: gian giữa còn là gian thờ, còn người ở. Đối với công trình công cộng đình, chùa: còn thờ cúng đều đặn."
+      },
+      {
+       "ref": "C100",
+       "text": "Thường xuyên, đúng chức năng"
+      },
+      {
+       "ref": "D100",
+       "text": "Thỉnh thoảng hoặc đã đổi một phần"
+      },
+      {
+       "ref": "E100",
+       "text": "Bỏ không hoặc đổi hẳn"
+      },
+      {
+       "ref": "A101",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B101",
+       "text": "Công trình có nằm trong tuyến rước lễ đặc biệt, liên kết với các công trình khác không"
+      },
+      {
+       "ref": "A102",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B102",
+       "text": "Các hoạt động chung diễn ra ở đây bao nhiêu lần (giỗ họ, họp họ, lễ hội, cúng tổ nghề, dạy nghề)?"
+      },
+      {
+       "ref": "C102",
+       "text": "Nhiều lần trong năm"
+      },
+      {
+       "ref": "D102",
+       "text": "1 lần mỗi năm"
+      },
+      {
+       "ref": "E102",
+       "text": "Không có"
+      },
+      {
+       "ref": "A103",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B103",
+       "text": "Các hoạt động đó đã duy trì liên tục được bao lâu?"
+      },
+      {
+       "ref": "C103",
+       "text": "Hơn 100 năm"
+      },
+      {
+       "ref": "D103",
+       "text": "Hơn 50 năm"
+      },
+      {
+       "ref": "E103",
+       "text": "Mới khôi phục hoặc đã mất"
+      },
+      {
+       "ref": "A104",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B104",
+       "text": "Người làng có gọi công trình bằng tên riêng, coi là nhà gốc, đình làng và dùng làm mốc chỉ đường không?"
+      },
+      {
+       "ref": "C104",
+       "text": "Cả làng gọi và dùng"
+      },
+      {
+       "ref": "D104",
+       "text": "Trong xóm hoặc dòng họ"
+      },
+      {
+       "ref": "E104",
+       "text": "Không"
+      },
+      {
+       "ref": "A105",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B105",
+       "text": "Có người trông nom, và cộng đồng có tham gia khi sửa chữa không (dòng họ, ban khánh tiết, thủ từ, làng góp công góp của)?"
+      },
+      {
+       "ref": "C105",
+       "text": "Có tổ chức hẳn hoi"
+      },
+      {
+       "ref": "D105",
+       "text": "Tự phát"
+      },
+      {
+       "ref": "E105",
+       "text": "Không có"
+      },
+      {
+       "ref": "A106",
+       "text": "Công năng"
+      },
+      {
+       "ref": "B106",
+       "text": "Trong lúc tham quan, có thấy người dân sinh hoạt, thờ cúng hoặc làm nghề tại công trình không?"
+      },
+      {
+       "ref": "C106",
+       "text": "Có, thấy rõ"
+      },
+      {
+       "ref": "D106",
+       "text": "Có dấu hiệu (bàn thờ có hương hoa, đồ nghề đang dùng)"
+      },
+      {
+       "ref": "E106",
+       "text": "Không (bỏ trống hoặc chỉ để trưng bày)"
+      }
+     ],
+     "merged": [],
+     "comments": []
+    }
+   ]
+  },
+  {
+   "code": "4.1.2",
+   "groupKey": "my_thuat",
+   "file": "4.1.2_Khung du lieu Mỹ thuật làng truyền thống.xlsx",
+   "sha256": "07a0cf079107ec60ea07970ea65b8f5c14f5f3ecc57e5c8e5f7d64b9896934c7",
+   "sheets": [
+    {
+     "name": "Gán mã đối tượng",
+     "cells": [
+      {
+       "ref": "E5",
+       "text": "BẢNG 01: KHUNG DỮ LIỆU ĐỐI TƯỢNG MỸ THUẬT"
+      },
+      {
+       "ref": "C6",
+       "text": "Ảnh Mỹ thuật làng (lên đến 4 ảnh)"
+      },
+      {
+       "ref": "D6",
+       "text": "Địa điểm (chọn 1 trong những hạng mục sau, đánh dấu vị trí trên bản đồ)"
+      },
+      {
+       "ref": "E6",
+       "text": "LOẠI HÌNH (chọn 1 trong những loại hình sau)"
+      },
+      {
+       "ref": "F6",
+       "text": "LOẠI HÌNH CHI TIẾT (chọn 1 trong những loại hình sau)"
+      },
+      {
+       "ref": "G6",
+       "text": "Cộng đồng"
+      },
+      {
+       "ref": "H6",
+       "text": "Tính Xác thực"
+      },
+      {
+       "ref": "I6",
+       "text": "Niên đại"
+      },
+      {
+       "ref": "J6",
+       "text": "Toàn vẹn"
+      },
+      {
+       "ref": "K6",
+       "text": "Độ hiếm"
+      },
+      {
+       "ref": "L6",
+       "text": "Tính thiêng"
+      },
+      {
+       "ref": "D7",
+       "text": "Công trình tôn giáo tín ngưỡng"
+      },
+      {
+       "ref": "E7",
+       "text": "Hội họa"
+      },
+      {
+       "ref": "F7",
+       "text": "Tranh dân gian"
+      },
+      {
+       "ref": "G7",
+       "text": "Mức độ nổi tiếng: Cả nước/ Vùng/ Cộng đồng Làng/ Ít được biết đến"
+      },
+      {
+       "ref": "H7",
+       "text": "Cổ/ Mới"
+      },
+      {
+       "ref": "I7",
+       "text": "Thế kỷ …"
+      },
+      {
+       "ref": "J7",
+       "text": "Tỷ lệ % đã biến đổi"
+      },
+      {
+       "ref": "K7",
+       "text": "Độc nhất/ Hiếm/ Phổ biến"
+      },
+      {
+       "ref": "L7",
+       "text": "Rất thiêng/ Thiêng/ Không thiêng"
+      },
+      {
+       "ref": "D8",
+       "text": "Nhà ở"
+      },
+      {
+       "ref": "F8",
+       "text": "Tranh thờ"
+      },
+      {
+       "ref": "D9",
+       "text": "Khu vực công cộng (cổng làng, điếm, quán, giếng,…)"
+      },
+      {
+       "ref": "F9",
+       "text": "Tranh tường hoặc các hình thức vẽ màu khác"
+      },
+      {
+       "ref": "E10",
+       "text": "Chạm khắc và trang trí"
+      },
+      {
+       "ref": "F10",
+       "text": "Trang trí gắn với bộ mái kiến trúc"
+      },
+      {
+       "ref": "F11",
+       "text": "Chạm khắc trực tiếp trên các cấu kiện kiến trúc"
+      },
+      {
+       "ref": "F12",
+       "text": "Trang trí rời gắn với cấu kiện kiến trúc"
+      },
+      {
+       "ref": "E13",
+       "text": "Điêu khắc"
+      },
+      {
+       "ref": "F13",
+       "text": "Tượng thờ"
+      },
+      {
+       "ref": "F14",
+       "text": "Tượng không thờ cúng"
+      },
+      {
+       "ref": "F15",
+       "text": "Phù điêu"
+      },
+      {
+       "ref": "E16",
+       "text": "Đồ thờ"
+      },
+      {
+       "ref": "F16",
+       "text": "Án thờ, sập thờ"
+      },
+      {
+       "ref": "F17",
+       "text": "Khám thờ"
+      },
+      {
+       "ref": "F18",
+       "text": "Đồ tự khí"
+      },
+      {
+       "ref": "F19",
+       "text": "Đồ tế khí"
+      },
+      {
+       "ref": "F20",
+       "text": "Đồ nghi trượng"
+      },
+      {
+       "ref": "E21",
+       "text": "Nhạc cụ nghi lễ"
+      },
+      {
+       "ref": "F21",
+       "text": "Chuông"
+      },
+      {
+       "ref": "F22",
+       "text": "Trống"
+      },
+      {
+       "ref": "F23",
+       "text": "Khánh"
+      },
+      {
+       "ref": "F24",
+       "text": "Mõ"
+      },
+      {
+       "ref": "E25",
+       "text": "Bia"
+      },
+      {
+       "ref": "F25",
+       "text": "Bia chữ"
+      },
+      {
+       "ref": "F26",
+       "text": "Bia phù điêu"
+      },
+      {
+       "ref": "F27",
+       "text": "Bia ma nhai"
+      }
+     ],
+     "merged": [
+      "E10:E12",
+      "E13:E15",
+      "E16:E20",
+      "E21:E24",
+      "E25:E27",
+      "E5:G5",
+      "E7:E9",
+      "G7:G27",
+      "H7:H27",
+      "I7:I27",
+      "J7:J27",
+      "K7:K27",
+      "L7:L27"
+     ],
+     "comments": []
+    }
+   ]
+  },
+  {
+   "code": "4.1.3",
+   "groupKey": "phi_vat_the",
+   "file": "4.1.3 _ Khung đánh giá_ phi vật thể.xlsx",
+   "sha256": "e1c30ce1bc139d0921ae53aeef7c14a3e85309e81f15dd4784b9ff61ede92ed7",
+   "sheets": [
+    {
+     "name": "Khung DSVH Phi vật thể",
+     "cells": [
+      {
+       "ref": "A2",
+       "text": "Khung dữ liệu di sản VH Phi vật thể"
+      },
+      {
+       "ref": "C3",
+       "text": "Tính độc đáo"
+      },
+      {
+       "ref": "U3",
+       "text": "Tiềm năng khai thác du lịch"
+      },
+      {
+       "ref": "AH3",
+       "text": "Tính bền vững"
+      },
+      {
+       "ref": "C4",
+       "text": "Được ghi nhận vào danh mục DSVH PVT cấp nào? (UNESCO, Quốc gia, tỉnh/ thành)"
+      },
+      {
+       "ref": "F4",
+       "text": "Mức độ được biết đến? (đo lường bằng độ phổ cập của thông tin được truyền tải trên các kênh thông tin đại chúng, website, mạng xã hội)"
+      },
+      {
+       "ref": "J4",
+       "text": "Có những chi tiết nào đặc trưng, tiêu biểu, đại diện cho địa phương, không ở đâu khác có? Bao nhiêu chi tiết đặc trưng như vậy trong tổng thể quy trình thực hành ?"
+      },
+      {
+       "ref": "K4",
+       "text": "Số lượng người dân địa phương tham gia thực hành di sản"
+      },
+      {
+       "ref": "N4",
+       "text": "Thực hành được truyền đời qua bao nhiêu thế hệ?"
+      },
+      {
+       "ref": "Q4",
+       "text": "Có sự tham gia của bao nhiêu nghệ nhân? (ghi rõ số lượng và tên tuổi, chụp lại bằng công nhận nghệ nhân (nếu có)"
+      },
+      {
+       "ref": "U4",
+       "text": "Cho phép sự tham gia trải nghiệm của khách du lịch vào bao nhiêu công đoạn trong quy trình?"
+      },
+      {
+       "ref": "X4",
+       "text": "Không gian thực hành đủ rộng? (sức chứa: dưới 500 người/ 500 người/ 1000 người/ hơn 1000 người)"
+      },
+      {
+       "ref": "Y4",
+       "text": "Thời gian tổ chức được linh hoạt trong năm, trong ngày? Khoảng thời gian trải nghiệm (dưới 1g/ 1-3g/ 3-6g/ hơn 6g)"
+      },
+      {
+       "ref": "AE4",
+       "text": "Mức độ kết nối bằng cách đi bộ với nhiều trải nghiệm di sản, cảnh quan hay hoạt động du lịch khác"
+      },
+      {
+       "ref": "AH4",
+       "text": "Mức độ cam kết trong bảo tồn di sản của cộng đồng? (1. Có văn bản chính sách về bảo tồn không? Mức độ ảnh hưởng của các chính sách này?...; 2. Các hình thức truyền dạy di sản: bao nhiêu hình thức? (lớp truyền dạy, đưa vào trường học, trong hộ gia đình…)"
+      },
+      {
+       "ref": "AJ4",
+       "text": "Các hoạt động thực hành di sản và tổ chức trải nghiệm di sản cho KDL có hành vi nào gây hại tới môi trường tự nhiên và xã hội? (Vd: sử dụng nhiều túi nilon, gây xả thải nhiều rác, gây tiếng ồn lớn, tổ chức các hoạt động tranh cướp gây mất an toàn…)"
+      },
+      {
+       "ref": "AL4",
+       "text": "Khách du lịch tiếp tục giới thiệu về thực hành di sản đến người khác?"
+      },
+      {
+       "ref": "C5",
+       "text": "UNESCO"
+      },
+      {
+       "ref": "D5",
+       "text": "Quốc gia"
+      },
+      {
+       "ref": "E5",
+       "text": "Địa phương (tỉnh/thành)"
+      },
+      {
+       "ref": "F5",
+       "text": "Quốc tế"
+      },
+      {
+       "ref": "G5",
+       "text": "Quốc gia"
+      },
+      {
+       "ref": "H5",
+       "text": "Tỉnh/thành"
+      },
+      {
+       "ref": "I5",
+       "text": "nội vùng"
+      },
+      {
+       "ref": "J5",
+       "text": "Bản mô tả 100 chữ về tính độc đáo của DS PVT:\n\nVd: Lễ hội Trò Trám (hay “Linh tinh tình phộc”) ở Phú Thọ là di sản văn hóa độc đáo của người Việt, tôn vinh tín ngưỡng phồn thực cổ xưa. Diễn ra đêm 11 và sáng 12 tháng Giêng âm lịch, lễ hội tái hiện sinh hoạt nông nghiệp lúa nước qua các trò diễn dân gian hài hước như “Tứ dân chi nghiệp”, kết hợp yếu tố cầu mùa màng bội thu, sinh sôi nảy nở. Nét đặc sắc nhất là sự kết hợp hài hòa giữa tính thiêng liêng của tế lễ và sự vui tươi, phóng khoáng, phản ánh bản sắc văn hóa của cư dân nông nghiệp Việt Nam một cách sinh động và ít nơi nào có."
+      },
+      {
+       "ref": "K5",
+       "text": "Chỉ một nhóm/ hội (ban khánh tiết, hội phụ lão, hội phụ nữ, thanh niên…)"
+      },
+      {
+       "ref": "L5",
+       "text": "2 nhóm hội trở lên"
+      },
+      {
+       "ref": "M5",
+       "text": "toàn thể cộng đồng tham gia"
+      },
+      {
+       "ref": "N5",
+       "text": "2 thế hệ (bố mẹ - con cháu)"
+      },
+      {
+       "ref": "O5",
+       "text": "3 thế hệ (ông bà - bố mẹ - con cháu)"
+      },
+      {
+       "ref": "P5",
+       "text": "hơn 3 thế hệ (cụ kị/ tổ tiên - ông bà - bố mẹ -con cháu)"
+      },
+      {
+       "ref": "Q5",
+       "text": "không có"
+      },
+      {
+       "ref": "R5",
+       "text": "1"
+      },
+      {
+       "ref": "S5",
+       "text": "2-3"
+      },
+      {
+       "ref": "T5",
+       "text": "nhiều (hơn 3)"
+      },
+      {
+       "ref": "U5",
+       "text": "Chỉ xem và nghe thuyết minh"
+      },
+      {
+       "ref": "V5",
+       "text": "Tham gia trải nghiệm 1 phần (ghi rõ đó là khâu nào trong quy trình thực hành di sản)"
+      },
+      {
+       "ref": "W5",
+       "text": "Tham gia trải nghiệm toàn bộ quá trình thực hành di sản"
+      },
+      {
+       "ref": "Y5",
+       "text": "Chỉ tổ chức vào 1 thời gian cố định trong năm (vd: lễ hội chỉ tổ chức vào 1 vài ngày đầu năm)"
+      },
+      {
+       "ref": "Z5",
+       "text": "Tổ chức được bất cứ thời gian nào trong năm"
+      },
+      {
+       "ref": "AA5",
+       "text": "Khoảng thời gian cho khách trải nghiệm dưới 1 tiếng"
+      },
+      {
+       "ref": "AB5",
+       "text": "Khoảng thời gian cho khách trải nghiệm 1-3g"
+      },
+      {
+       "ref": "AC5",
+       "text": "Khoảng thời gian cho khách trải nghiệm hơn 3-6g"
+      },
+      {
+       "ref": "AD5",
+       "text": "Khoảng thời gian cho khách trải nghiệm hơn 6g"
+      },
+      {
+       "ref": "AE5",
+       "text": "có thể liên kết với 1-3 điểm tham quan khác trong khu vực làng hoặc vùng lân cận"
+      },
+      {
+       "ref": "AF5",
+       "text": "Có thể liên kết với 3-5 điểm tham quan khác trong khu vực làng hoặc vùng lân cận"
+      },
+      {
+       "ref": "AG5",
+       "text": "Không thể liên kết với điểm tham quan nào trong khu vực làng hoặc vùng lân cận"
+      },
+      {
+       "ref": "AH5",
+       "text": "1. Có văn bản chính sách về bảo tồn không? Mức độ ảnh hưởng của các chính sách này?...;"
+      },
+      {
+       "ref": "AI5",
+       "text": "2. Các hình thức truyền dạy di sản: bao nhiêu hình thức? (chính thức thông qua trường học, không chính thức trong các hộ gia đình)"
+      },
+      {
+       "ref": "AJ5",
+       "text": "Các hoạt động cần cảnh báo về gây hại tới môi trường tự nhiên (xả thải nhiều rác, sử dụng nhiều túi nilon…)"
+      },
+      {
+       "ref": "AK5",
+       "text": "Các hoạt động cần cảnh báo về gây hại tới môi trường xã hội (gây tiếng ồn lớn, gây mất an ninh, an toàn…)"
+      },
+      {
+       "ref": "AL5",
+       "text": "Trải nghiệm rất hài lòng và chắc chắn sẽ giới thiệu"
+      },
+      {
+       "ref": "AM5",
+       "text": "Trải nghiệm khá hài lòng và có lẽ sẽ giới thiệu"
+      },
+      {
+       "ref": "AN5",
+       "text": "Bình thường và chưa biết có giới thiệu hay không"
+      },
+      {
+       "ref": "AO5",
+       "text": "Trải nghiệm không hài lòng và sẽ không giới thiệu"
+      },
+      {
+       "ref": "AP5",
+       "text": "Trải nghiệm rất không hài lòng và sẽ nói về những điều không hài lòng này với người khác"
+      },
+      {
+       "ref": "A6",
+       "text": "Thuộc tính"
+      },
+      {
+       "ref": "C6",
+       "text": "Ghi chép, mô tả"
+      },
+      {
+       "ref": "F6",
+       "text": "- Ghi chép, mô tả\n- Ảnh chụp các nền tảng lan toả thực hành di sản"
+      },
+      {
+       "ref": "J6",
+       "text": "Bản mô tả trong 100 chữ"
+      },
+      {
+       "ref": "K6",
+       "text": "Ghi chép, mô tả"
+      },
+      {
+       "ref": "N6",
+       "text": "Ghi chép, mô tả"
+      },
+      {
+       "ref": "Q6",
+       "text": "- Ghi chép, mô tả\n- Ảnh chụp bằng công nhận nghệ nhân"
+      },
+      {
+       "ref": "U6",
+       "text": "- Ghi chép, mô tả quy trình thực hành di sản và công đoạn mà khách du lịch có thể tham gia\n- Ảnh chụp các thực hành di sản, đặc biệt ở công đoạn khách du lịch có thể tham gia"
+      },
+      {
+       "ref": "Y6",
+       "text": "Ghi chép, mô tả"
+      },
+      {
+       "ref": "AE6",
+       "text": "- Ghi chép, mô tả\n- Ảnh chụp các điểm liên kết\n- Sơ đồ/ bản đồ tuyến liên kết"
+      },
+      {
+       "ref": "AH6",
+       "text": "- Ghi chép, mô tả\n- Ảnh chụp/ scan các văn bản chính sách có liên quan"
+      },
+      {
+       "ref": "AJ6",
+       "text": "- Ghi chép, mô tả\n- Ảnh chụp minh chứng các thực hành có tác động gây hại đến môi trường"
+      },
+      {
+       "ref": "AL6",
+       "text": "Ghi chép, mô tả"
+      },
+      {
+       "ref": "A7",
+       "text": "Lễ hội truyền thống"
+      },
+      {
+       "ref": "A8",
+       "text": "Ẩm thực truyền thống"
+      },
+      {
+       "ref": "A9",
+       "text": "Nghệ thuật trình diễn dân gian"
+      },
+      {
+       "ref": "B9",
+       "text": "Chèo"
+      },
+      {
+       "ref": "B10",
+       "text": "Múa rối nước"
+      },
+      {
+       "ref": "B11",
+       "text": "Quan họ"
+      },
+      {
+       "ref": "B12",
+       "text": "Ca Trù"
+      },
+      {
+       "ref": "B13",
+       "text": "Xẩm"
+      },
+      {
+       "ref": "B14",
+       "text": "Khác"
+      },
+      {
+       "ref": "A15",
+       "text": "Tín ngưỡng và tập quán xã hội"
+      },
+      {
+       "ref": "B15",
+       "text": "Tín ngưỡng thờ Mẫu"
+      },
+      {
+       "ref": "B16",
+       "text": "Tín ngưỡng phồn thực"
+      },
+      {
+       "ref": "B17",
+       "text": "Tín ngưỡng thờ thành hoàng làng"
+      },
+      {
+       "ref": "B18",
+       "text": "Khác"
+      },
+      {
+       "ref": "A19",
+       "text": "Trò chơi dân gian"
+      },
+      {
+       "ref": "A20",
+       "text": "Tri thức dân gian (nghề thuốc, chữa bệnh, may đo trang phục…)"
+      },
+      {
+       "ref": "B20",
+       "text": "Tri thức dân gian về chữa bệnh bằng lá thuốc (thuốc Nam)"
+      },
+      {
+       "ref": "B21",
+       "text": "Tri thức dân gian về may đo trang phục truyền thống"
+      },
+      {
+       "ref": "B22",
+       "text": "Khác"
+      },
+      {
+       "ref": "A23",
+       "text": "Ngữ văn dân gian (chuyện kể, thần thoại, cổ tích…)"
+      }
+     ],
+     "merged": [
+      "A15:A18",
+      "A19:B19",
+      "A20:A22",
+      "A23:B23",
+      "A6:B6",
+      "A7:B7",
+      "A8:B8",
+      "A9:A14",
+      "AE4:AG4",
+      "AE6:AG6",
+      "AH3:AP3",
+      "AH4:AI4",
+      "AH6:AI6",
+      "AJ4:AK4",
+      "AJ6:AK6",
+      "AL4:AP4",
+      "AL6:AP6",
+      "C3:T3",
+      "C4:E4",
+      "C6:E6",
+      "F4:I4",
+      "F6:I6",
+      "K4:M4",
+      "K6:M6",
+      "N4:P4",
+      "N6:P6",
+      "Q4:T4",
+      "Q6:T6",
+      "U3:AG3",
+      "U4:W4",
+      "U6:W6",
+      "Y4:AD4",
+      "Y6:AD6"
+     ],
+     "comments": [
+      {
+       "ref": "X4",
+       "text": "[redacted editorial note]"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "4.1.4",
+   "groupKey": "canh_quan",
+   "file": "4.1.4_ khung dữ liệu tổ hợp cảnh quan 20261007.xlsx",
+   "sha256": "0ba312ee4594005a8dda55138a7ac081a254971f45075c46d6b27a655a3ee512",
+   "sheets": [
+    {
+     "name": "Sheet1",
+     "cells": [
+      {
+       "ref": "A1",
+       "text": "Nhóm đối tượng"
+      },
+      {
+       "ref": "B2",
+       "text": "Tiêu chí"
+      },
+      {
+       "ref": "C2",
+       "text": "Chỉ báo"
+      },
+      {
+       "ref": "A3",
+       "text": "Không gian làng"
+      },
+      {
+       "ref": "B3",
+       "text": "Niên đại"
+      },
+      {
+       "ref": "C3",
+       "text": "Thời điểm hình thành làng: \n- Trước phong kiến\n- Thời phong kiến 938-1884: \n- Thời Pháp thuộc: 1885-1954\n- Thời kỳ 1954 - 1986\n- Thời kỳ 1986 - 1993: \n- Sau năm 1993:"
+      },
+      {
+       "ref": "B4",
+       "text": "Gần/ trong làng có núi"
+      },
+      {
+       "ref": "C4",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "B5",
+       "text": "Gần/ trong làng có đồi"
+      },
+      {
+       "ref": "C5",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "B6",
+       "text": "Gần/ trong làng có sông"
+      },
+      {
+       "ref": "C6",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "B7",
+       "text": "Gần/ trong làng có suối"
+      },
+      {
+       "ref": "C7",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "B8",
+       "text": "Địa điểm lập làng"
+      },
+      {
+       "ref": "C8",
+       "text": "Làng gắn với sự kiện văn hóa lịch sử đặc biệt có ý nghĩa quốc gia\nLàng gắn với sự kiện văn hóa lịch sử có ý nghĩa cấp tỉnh\nLàng thông thường"
+      },
+      {
+       "ref": "B9",
+       "text": "Vật liệu xây dựng"
+      },
+      {
+       "ref": "C9",
+       "text": "Vật liệu truyền thống đặc trưng được sử dụng phổ biến\nVật liệu truyền thống đặc trưng có sử dụng nhưng hạn chế:  \nVật liệu truyền thống đặc trưng có nhưng không sử dụng: \nKhông có vật liệu truyền thống đặc trưng"
+      },
+      {
+       "ref": "B10",
+       "text": "Quan niệm dân gian về măt bằng  làng"
+      },
+      {
+       "ref": "C10",
+       "text": "Mặt bằng cả làng có hình thức biểu trưng (Mô tả)\nMặt bẳng cả làng không có hình thức biểu tượng"
+      },
+      {
+       "ref": "A11",
+       "text": "Công trình tín ngưỡng"
+      },
+      {
+       "ref": "B11",
+       "text": "Đình"
+      },
+      {
+       "ref": "C11",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "D11",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E11",
+       "text": "Được xếp hạng di tích cấp Quốc gia đặc biệt/ cấp quốc gia/ cấp tỉnh"
+      },
+      {
+       "ref": "F11",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B12",
+       "text": "Chùa"
+      },
+      {
+       "ref": "C12",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "D12",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E12",
+       "text": "Được xếp hạng di tích cấp Quốc gia đặc biệt/ cấp quốc gia/ cấp tỉnh"
+      },
+      {
+       "ref": "F12",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B13",
+       "text": "Đền"
+      },
+      {
+       "ref": "C13",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "D13",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E13",
+       "text": "Được xếp hạng di tích cấp Quốc gia đặc biệt/ cấp quốc gia/ cấp tỉnh"
+      },
+      {
+       "ref": "F13",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B14",
+       "text": "Miếu"
+      },
+      {
+       "ref": "C14",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "D14",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E14",
+       "text": "Được xếp hạng di tích cấp Quốc gia đặc biệt/ cấp quốc gia/ cấp tỉnh"
+      },
+      {
+       "ref": "F14",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "A15",
+       "text": "Công trình cộng đồng"
+      },
+      {
+       "ref": "B15",
+       "text": "Cổng làng"
+      },
+      {
+       "ref": "C15",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "D15",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E15",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B16",
+       "text": "Cổng xóm"
+      },
+      {
+       "ref": "C16",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "D16",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E16",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B17",
+       "text": "Chợ"
+      },
+      {
+       "ref": "C17",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "D17",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E17",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B18",
+       "text": "Cầu đá"
+      },
+      {
+       "ref": "C18",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "D18",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E18",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B19",
+       "text": "Bến thuyền"
+      },
+      {
+       "ref": "C19",
+       "text": "Có/ không"
+      },
+      {
+       "ref": "D19",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E19",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "A20",
+       "text": "Nhà cổ"
+      },
+      {
+       "ref": "B20",
+       "text": "Nhà cổ"
+      },
+      {
+       "ref": "C20",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "D20",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "A21",
+       "text": "Giao thông và cảnh quan tự nhiên"
+      },
+      {
+       "ref": "B21",
+       "text": "Giao thông trong làng"
+      },
+      {
+       "ref": "C21",
+       "text": "Hình xương cá"
+      },
+      {
+       "ref": "C22",
+       "text": "Hình răng lược"
+      },
+      {
+       "ref": "C23",
+       "text": "Có đường mới cắt qua làng"
+      },
+      {
+       "ref": "B24",
+       "text": "Đường/Ngõ"
+      },
+      {
+       "ref": "C24",
+       "text": "Có lát vật liệu truyền thống"
+      },
+      {
+       "ref": "D24",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "B25",
+       "text": "Cây"
+      },
+      {
+       "ref": "C25",
+       "text": "Cây cổ thụ"
+      },
+      {
+       "ref": "D25",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E25",
+       "text": "Có hoạt động xung quanh cây/ Không có hoạt động"
+      },
+      {
+       "ref": "F25",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "C26",
+       "text": "Cây di sản"
+      },
+      {
+       "ref": "B27",
+       "text": "Giếng"
+      },
+      {
+       "ref": "C27",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E27",
+       "text": "Có hoạt động xung quanh giếng/ Không có hoạt động"
+      },
+      {
+       "ref": "F27",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B28",
+       "text": "Hồ/ ao cảnh quan"
+      },
+      {
+       "ref": "C28",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "E28",
+       "text": "Có hoạt động xung quanh ao/ Không có hoạt đôngj"
+      },
+      {
+       "ref": "F28",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "A29",
+       "text": "Tổ hợp cảnh quan đặc trưng"
+      },
+      {
+       "ref": "B29",
+       "text": "Đường làng - ao - hàng rào duối/dâm bụt"
+      },
+      {
+       "ref": "C29",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "D29",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B30",
+       "text": "Đường làng gắn với hoạt động sản xuất;"
+      },
+      {
+       "ref": "C30",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "D30",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B31",
+       "text": "Cổng làng - cây cổ thụ - ao;"
+      },
+      {
+       "ref": "C31",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "D31",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B32",
+       "text": "Cổng làng - lũy tre - cây cổ thụ;"
+      },
+      {
+       "ref": "C32",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "D32",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B33",
+       "text": "Đình - mặt nước/khoảng xanh - cây cổ thụ"
+      },
+      {
+       "ref": "C33",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "D33",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B34",
+       "text": "Quán - cây (bàng / gạo) - cánh đồng"
+      },
+      {
+       "ref": "C34",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "D34",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B35",
+       "text": "Sông - bến nước"
+      },
+      {
+       "ref": "C35",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "D35",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B36",
+       "text": "Sông - Cầu - Cây cổ thụ"
+      },
+      {
+       "ref": "C36",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "D36",
+       "text": "Ảnh"
+      },
+      {
+       "ref": "B37",
+       "text": "Bến sông - chợ - cây cổ thụ"
+      },
+      {
+       "ref": "C37",
+       "text": "Địa điểm"
+      },
+      {
+       "ref": "D37",
+       "text": "Ảnh"
+      }
+     ],
+     "merged": [
+      "A11:A14",
+      "A15:A19",
+      "A1:A2",
+      "A21:A26",
+      "A29:A37",
+      "A3:A8",
+      "B1:D1",
+      "B21:B23",
+      "B25:B26",
+      "D25:D26",
+      "E1:F1",
+      "E25:E26",
+      "F25:F26"
+     ],
+     "comments": []
+    }
+   ]
+  },
+  {
+   "code": "4.1.5",
+   "groupKey": "san_pham",
+   "file": "4.1.5_Khung dữ liệu sản phẩm.xlsx",
+   "sha256": "6fc89d1f57792c22e7332b13872136b1e94cb92d973f1277b6e140bf821c655f",
+   "sheets": [
+    {
+     "name": "Sheet1",
+     "cells": [
+      {
+       "ref": "B2",
+       "text": "Doanh thu sản phẩm trong năm"
+      },
+      {
+       "ref": "D2",
+       "text": "Tốc độ tăng trưởng doanh thu trong 3 năm gần nhất"
+      },
+      {
+       "ref": "E2",
+       "text": "Tỷ lệ sản phẩm tiêu thụ ngoài địa phương"
+      },
+      {
+       "ref": "F2",
+       "text": "Số lao động tham gia sản xuất"
+      },
+      {
+       "ref": "G2",
+       "text": "Tuổi nghề và truyền thống nghề"
+      },
+      {
+       "ref": "I2",
+       "text": "Gắn với di sản văn hóa, lễ hội và nghệ nhân"
+      },
+      {
+       "ref": "J2",
+       "text": "Câu chuyện về sản phẩm"
+      },
+      {
+       "ref": "L2",
+       "text": "Khả năng tổ chức trải nghiệm cho khách du lịch"
+      },
+      {
+       "ref": "N2",
+       "text": "Số lượt khách trải nghiệm trong năm"
+      },
+      {
+       "ref": "O2",
+       "text": "Khả năng tham gia của khách trong quá trình sản xuất"
+      },
+      {
+       "ref": "Q2",
+       "text": "Mức độ hấp dẫn và hài lòng của khách du lịch (tối đa 7 điểm)"
+      },
+      {
+       "ref": "R2",
+       "text": "Chứng nhận chất lượng và thương hiệu"
+      },
+      {
+       "ref": "S2",
+       "text": "Truy xuất nguồn gốc bằng mã Q"
+      },
+      {
+       "ref": "T2",
+       "text": "Bán hàng trên nền tảng số"
+      },
+      {
+       "ref": "U2",
+       "text": "Bao bì, nhãn mác"
+      },
+      {
+       "ref": "V2",
+       "text": "Sử dụng nguyên liệu địa phương"
+      },
+      {
+       "ref": "W2",
+       "text": "Thân thiện môi trường"
+      },
+      {
+       "ref": "X2",
+       "text": "Sử dụng lao động địa phương"
+      },
+      {
+       "ref": "B3",
+       "text": "Mức doanh thu năm"
+      },
+      {
+       "ref": "C3",
+       "text": "Minh chứng"
+      },
+      {
+       "ref": "D3",
+       "text": "Mức tăng trưởng bình quân năm"
+      },
+      {
+       "ref": "E3",
+       "text": "Tỷ lệ tiêu thụ ngoài địa phương"
+      },
+      {
+       "ref": "F3",
+       "text": "Số lao động tham gia"
+      },
+      {
+       "ref": "G3",
+       "text": "Thời gian hình thành nghề/sản phẩm"
+      },
+      {
+       "ref": "H3",
+       "text": "Minh chứng"
+      },
+      {
+       "ref": "I3",
+       "text": "Mức độ gắn kết"
+      },
+      {
+       "ref": "J3",
+       "text": "Mức đánh giá"
+      },
+      {
+       "ref": "K3",
+       "text": "Dấu hiệu nhận biết"
+      },
+      {
+       "ref": "L3",
+       "text": "Mức độ hoàn thiện"
+      },
+      {
+       "ref": "M3",
+       "text": "Nội dung xem xét"
+      },
+      {
+       "ref": "N3",
+       "text": "Số lượt khách/năm"
+      },
+      {
+       "ref": "O3",
+       "text": "Mức độ tham gia"
+      },
+      {
+       "ref": "P3",
+       "text": "Mô tả"
+      },
+      {
+       "ref": "Q3",
+       "text": "Tỷ lệ khách hài lòng"
+      },
+      {
+       "ref": "R3",
+       "text": "Tình trạng hồ sơ"
+      },
+      {
+       "ref": "V3",
+       "text": "Tỷ lệ nguyên liệu có nguồn gốc tại địa phương"
+      },
+      {
+       "ref": "B4",
+       "text": "- Trên 5 tỷ đồng"
+      },
+      {
+       "ref": "C4",
+       "text": "Báo cáo doanh thu hoặc dữ liệu bán hàng có thể kiểm tra"
+      },
+      {
+       "ref": "D4",
+       "text": "- Trên 10%"
+      },
+      {
+       "ref": "E4",
+       "text": "- Trên 70%"
+      },
+      {
+       "ref": "F4",
+       "text": "- Trên 50 người"
+      },
+      {
+       "ref": "G4",
+       "text": "- Trên 100 năm"
+      },
+      {
+       "ref": "H4",
+       "text": "Tư liệu lịch sử, hồ sơ địa phương, tư liệu cộng đồng"
+      },
+      {
+       "ref": "I4",
+       "text": "Thể hiện rõ, có gắn kết ở nhiều nội dung liên quan"
+      },
+      {
+       "ref": "J4",
+       "text": "- Tốt"
+      },
+      {
+       "ref": "K4",
+       "text": "Câu chuyện rõ ràng, có căn cứ; nêu được nguồn gốc, con người, nguyên liệu, kỹ thuật và ý nghĩa văn hóa"
+      },
+      {
+       "ref": "L4",
+       "text": "- Có quy trình trải nghiệm tương đối hoàn chỉnh"
+      },
+      {
+       "ref": "M4",
+       "text": "Đón khách; giới thiệu sản phẩm/làng nghề; giới thiệu quy trình; thực hành; hoàn thiện; giới thiệu hoặc mua sản phẩm; kết thúc"
+      },
+      {
+       "ref": "N4",
+       "text": "- Trên 5.000 lượt"
+      },
+      {
+       "ref": "O4",
+       "text": "- Cao"
+      },
+      {
+       "ref": "P4",
+       "text": "Khách trực tiếp thực hiện một hoặc nhiều công đoạn phù hợp, có hướng dẫn và tạo ra sản phẩm hoặc bán thành phẩm"
+      },
+      {
+       "ref": "Q4",
+       "text": "- Trên 90%"
+      },
+      {
+       "ref": "R4",
+       "text": "- Có từ 02 chứng nhận/căn cứ phù hợp trở lên"
+      },
+      {
+       "ref": "S4",
+       "text": "Có/Không"
+      },
+      {
+       "ref": "T4",
+       "text": "Có/Không"
+      },
+      {
+       "ref": "U4",
+       "text": "Có/Không"
+      },
+      {
+       "ref": "V4",
+       "text": "- Trên 70%"
+      },
+      {
+       "ref": "B5",
+       "text": "- Từ 2 tỷ đồng đến 5 tỷ đồng"
+      },
+      {
+       "ref": "C5",
+       "text": "Như trên"
+      },
+      {
+       "ref": "D5",
+       "text": "- Từ 5% đến 10%"
+      },
+      {
+       "ref": "E5",
+       "text": "- Từ 40% đến 70%"
+      },
+      {
+       "ref": "F5",
+       "text": "- Từ 20 đến 50 người"
+      },
+      {
+       "ref": "G5",
+       "text": "- Từ 50 đến 100 năm"
+      },
+      {
+       "ref": "H5",
+       "text": "Tài liệu"
+      },
+      {
+       "ref": "I5",
+       "text": "- Có gắn kết nhưng phạm vi hoặc mức độ còn hạn chế"
+      },
+      {
+       "ref": "J5",
+       "text": "- Khá"
+      },
+      {
+       "ref": "K5",
+       "text": "Có nội dung giới thiệu nhưng  chưa thể hiện rõ nét riêng"
+      },
+      {
+       "ref": "L5",
+       "text": "- Mới thực hiện một phần quy trình"
+      },
+      {
+       "ref": "M5",
+       "text": "Có một số hoạt động nhưng chưa kết nối thành quy trình ổn định"
+      },
+      {
+       "ref": "N5",
+       "text": "- Từ 1.000 đến 5.000 lượt"
+      },
+      {
+       "ref": "O5",
+       "text": "- Trung bình"
+      },
+      {
+       "ref": "P5",
+       "text": "Khách thực hiện một thao tác đơn giản hoặc tham gia hạn chế"
+      },
+      {
+       "ref": "Q5",
+       "text": "- Từ 70% đến 90%"
+      },
+      {
+       "ref": "R5",
+       "text": "- Có 01 chứng nhận/căn cứ phù hợp"
+      },
+      {
+       "ref": "V5",
+       "text": "- Từ 40% đến 70%"
+      },
+      {
+       "ref": "B6",
+       "text": "- Từ 1 tỷ đồng đến dưới 2 tỷ đồng"
+      },
+      {
+       "ref": "C6",
+       "text": "Như trên"
+      },
+      {
+       "ref": "D6",
+       "text": "- Dưới 5%"
+      },
+      {
+       "ref": "E6",
+       "text": "- Dưới 40%"
+      },
+      {
+       "ref": "F6",
+       "text": "- Dưới 20 người"
+      },
+      {
+       "ref": "G6",
+       "text": "- Dưới 50 năm"
+      },
+      {
+       "ref": "H6",
+       "text": "Hồ sơ hình thành, quá trình phát triển"
+      },
+      {
+       "ref": "I6",
+       "text": "- Chưa có minh chứng về sự gắn kết"
+      },
+      {
+       "ref": "J6",
+       "text": "- Trung bình"
+      },
+      {
+       "ref": "K6",
+       "text": "Thông tin sơ lược, chưa tạo được liên kết rõ giữa sản phẩm và địa phương"
+      },
+      {
+       "ref": "L6",
+       "text": "Chưa tổ chức được hoạt động trải nghiệm"
+      },
+      {
+       "ref": "M6",
+       "text": "Cần ghi rõ lý do và điều kiện cần hoàn thiện"
+      },
+      {
+       "ref": "N6",
+       "text": "- Dưới 1.000 lượt"
+      },
+      {
+       "ref": "O6",
+       "text": "- Thấp"
+      },
+      {
+       "ref": "P6",
+       "text": "Khách chủ yếu quan sát, nghe giới thiệu"
+      },
+      {
+       "ref": "Q6",
+       "text": "- Dưới 70%"
+      },
+      {
+       "ref": "R6",
+       "text": "- Chưa có chứng nhận/căn cứ phù hợp"
+      },
+      {
+       "ref": "V6",
+       "text": "- Dưới 40% hoặc không có minh chứng"
+      },
+      {
+       "ref": "B7",
+       "text": "- Dưới 1 tỷ đồng"
+      },
+      {
+       "ref": "C7",
+       "text": "Như trên"
+      },
+      {
+       "ref": "D7",
+       "text": "- Doanh thu giảm, không có đủ chuỗi số liệu hoặc sản phẩm mới"
+      },
+      {
+       "ref": "G7",
+       "text": "- Không đủ căn cứ xác định"
+      },
+      {
+       "ref": "B8",
+       "text": "- Chưa có doanh thu hoặc không đủ căn cứ xác định"
+      }
+     ],
+     "merged": [
+      "B2:C2",
+      "G2:H2",
+      "J2:K2",
+      "L2:M2",
+      "O2:P2"
+     ],
+     "comments": []
+    }
+   ]
+  }
+ ]
+}
