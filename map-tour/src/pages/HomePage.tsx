@@ -151,6 +151,18 @@ export function HomePage() {
         </div>
       </section>
 
+      <section className="home__contribute" aria-label="Đóng góp thông tin về làng">
+        <div className="home__contribute-inner">
+          <p className="home__contribute-text">
+            Bạn có tư liệu, hình ảnh hay câu chuyện về {village?.name ?? 'làng'}? Hãy ghi lại để Ban quản lý xem xét
+            lưu giữ.
+          </p>
+          <Link className="home__cta home__cta--story" to={APP_ROUTES.contribute}>
+            Đóng góp thông tin
+          </Link>
+        </div>
+      </section>
+
       <footer className="home__footer-note">
         Điểm thí điểm của đề tài nghiên cứu du lịch thông minh làng truyền thống vùng đồng bằng sông Hồng. Dữ liệu
         toạ độ hiện là minh hoạ, chưa phải kết quả khảo sát thực địa.

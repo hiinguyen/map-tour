@@ -7,6 +7,7 @@ const ADMIN_LINKS = [
   { to: '/admin/sites', label: 'Điểm tham quan' },
   { to: '/admin/heritage-buildings', label: 'Công trình di sản' },
   { to: '/admin/data', label: 'Dữ liệu khác' },
+  { to: '/admin/surveys', label: 'Hồ sơ người dân gửi' },
 ];
 
 

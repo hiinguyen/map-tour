@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { VillageLayout } from './components/VillageLayout';
 import { VillagesPortalPage } from './pages/VillagesPortalPage';
 import { HomePage } from './pages/HomePage';
@@ -28,6 +28,12 @@ const AdminHeritageBuildingsPage = lazy(() =>
 const AdminGenericPage = lazy(() =>
   import('./pages/AdminGenericPage').then((m) => ({ default: m.AdminGenericPage })),
 );
+const AdminSurveyListPage = lazy(() =>
+  import('./pages/AdminSurveyListPage').then((m) => ({ default: m.AdminSurveyListPage })),
+);
+const AdminSurveyEditPage = lazy(() =>
+  import('./pages/AdminSurveyEditPage').then((m) => ({ default: m.AdminSurveyEditPage })),
+);
 const VillageIntroductionPage = lazy(() =>
   import('./pages/VillageIntroductionPage').then((m) => ({ default: m.VillageIntroductionPage })),
 );
@@ -36,6 +42,15 @@ const LandmarkDetailPage = lazy(() =>
 );
 const ArchitectureHighlightsPage = lazy(() =>
   import('./pages/ArchitectureHighlightsPage').then((m) => ({ default: m.ArchitectureHighlightsPage })),
+);
+const ContributeLandingPage = lazy(() =>
+  import('./pages/ContributeLandingPage').then((m) => ({ default: m.ContributeLandingPage })),
+);
+const ContributeStartPage = lazy(() =>
+  import('./pages/ContributeStartPage').then((m) => ({ default: m.ContributeStartPage })),
+);
+const ContributeWizardPage = lazy(() =>
+  import('./pages/ContributeWizardPage').then((m) => ({ default: m.ContributeWizardPage })),
 );
 
 export function App() {
@@ -60,6 +75,13 @@ export function App() {
             <Route path="di-san/:landmarkId" element={<LandmarkDetailPage />} />
             <Route path={APP_ROUTES.architecture} element={<ArchitectureHighlightsPage />} />
             <Route path="360" element={<Experience3DPage />} />
+            <Route path={APP_ROUTES.contribute} element={<ContributeLandingPage />} />
+            <Route path={`${APP_ROUTES.contribute}/moi/:formKey`} element={<ContributeStartPage />} />
+            <Route path={`${APP_ROUTES.contribute}/ho-so/:recordId`} element={<ContributeWizardPage />} />
+            <Route
+              path={`${APP_ROUTES.contribute}/tiep-tuc`}
+              element={<Navigate to={`../${APP_ROUTES.contribute}`} replace />}
+            />
           </Route>
           <Route path="/admin/import" element={<AdminImportPage />} />
           <Route path="/admin/kml" element={<AdminKmlImportPage />} />
@@ -67,6 +89,8 @@ export function App() {
           <Route path="/admin/sites" element={<AdminSitesPage />} />
           <Route path="/admin/heritage-buildings" element={<AdminHeritageBuildingsPage />} />
           <Route path="/admin/data" element={<AdminGenericPage />} />
+          <Route path="/admin/surveys" element={<AdminSurveyListPage />} />
+          <Route path="/admin/surveys/:surveyId" element={<AdminSurveyEditPage />} />
         </Routes>
       </Suspense>
     </div>
