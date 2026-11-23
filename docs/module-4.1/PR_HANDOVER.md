@@ -67,7 +67,7 @@ Lần chạy cuối: 2026-11-23. Toàn bộ chạy trên DB nhúng local, dữ l
 
 | Bộ | Kết quả |
 |---|---|
-| `npm --prefix map-tour/server test` (unit và integration, PostgreSQL nhúng) | 18 file, 223/223 |
+| `npm --prefix map-tour/server test` (unit và integration, PostgreSQL nhúng) | 18 file, 226/226 |
 | Typecheck server và frontend; `npm --prefix map-tour run build` | Sạch |
 | `npm --prefix map-tour run e2e` (Playwright, Chromium) | 26/26, không test nào bị bỏ qua (gồm `ui-content.spec.ts`: không còn ghi chú kỹ thuật trên mọi phần của 5 biểu mẫu và màn quản trị) |
 | `docs/module-4.1/acceptance/claude_acceptance.mjs` | 300/300 |
