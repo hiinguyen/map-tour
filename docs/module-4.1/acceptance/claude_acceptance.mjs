@@ -1,9 +1,37 @@
 // Claude coordinator — independent API acceptance for Module 4.1 (not part of the code under test).
 // CR-01 / AT-41-20 version: records are created and filled through the PUBLIC API (in-session write token); admins only edit submitted records and review.
+// Usage: run via `npm --prefix map-tour/server run acceptance` (starts an isolated ephemeral DB).
+// NEVER run against `dev:local` persistent — this script refuses any server whose /api/health does not report dataset === 'ephemeral'.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:8797';
+
+async function assertEphemeralTarget(base) {
+  let res;
+  let body = null;
+  try {
+    res = await fetch(`${base}/api/health`);
+    body = await res.json();
+  } catch (err) {
+    console.error(
+      `Từ chối chạy: máy chủ đích không phải cơ sở dữ liệu tạm (ephemeral) — không thể đọc ${base}/api/health (${err instanceof Error ? err.message : String(err)}). ` +
+      'Hãy chạy qua: npm --prefix map-tour/server run acceptance',
+    );
+    process.exit(2);
+  }
+  if (!res.ok || body?.dataset !== 'ephemeral') {
+    const actual = body?.dataset ?? 'không có (production hoặc không phải dev:local --ephemeral)';
+    console.error(
+      `Từ chối chạy: máy chủ đích không phải cơ sở dữ liệu tạm (ephemeral) ` +
+      `(${base}/api/health trả status=${res.status}, dataset=${JSON.stringify(actual)}). ` +
+      'Hãy chạy qua: npm --prefix map-tour/server run acceptance',
+    );
+    process.exit(2);
+  }
+}
+await assertEphemeralTarget(BASE);
+
 const KEY = fs.readFileSync(process.env.KEY_FILE, 'utf8').trim();
 const H = { 'x-admin-key': KEY };
 const results = [];

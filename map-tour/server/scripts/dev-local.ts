@@ -168,8 +168,10 @@ async function main() {
 
     try {
       if (httpServer) {
+        const srv = httpServer;
         await new Promise<void>((resolve) => {
-          httpServer?.close(() => resolve());
+          srv.close(() => resolve());
+          srv.closeAllConnections?.();
         });
       }
       if (dbPoolEnd) {
@@ -191,6 +193,11 @@ async function main() {
     }
   };
 
+  // Replace embedded-postgres's competing async-exit-hook SIGINT/SIGTERM listeners so
+  // cleanup() always finishes stopping Postgres and removing the ephemeral temp dir
+  // before the process exits.
+  process.removeAllListeners('SIGINT');
+  process.removeAllListeners('SIGTERM');
   process.on('SIGINT', () => {
     void cleanup(0);
   });
@@ -239,6 +246,7 @@ async function main() {
     process.env.ADMIN_IMPORT_KEY = adminKey;
     process.env.UPLOADS_DIR = uploadsDir;
     process.env.SURVEY_UPLOADS_DIR = surveyUploadsDir;
+    process.env.LOCAL_DATASET = options.ephemeral ? 'ephemeral' : 'persistent';
 
     const [{ createApp }, { pool }] = await Promise.all([
       import('../src/app.js'),

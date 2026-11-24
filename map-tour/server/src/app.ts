@@ -12,6 +12,15 @@ import { adminKmlRouter } from './routes/adminKml.js';
 import { adminSurveysRouter } from './routes/adminSurveys.js';
 import { createPublicSurveysRouter } from './routes/publicSurveys.js';
 
+export type LocalDatasetMode = 'ephemeral' | 'persistent';
+
+export function resolveLocalDataset(raw: string | undefined): LocalDatasetMode | undefined {
+  if (raw === 'ephemeral' || raw === 'persistent') {
+    return raw;
+  }
+  return undefined;
+}
+
 export function createApp(): express.Express {
   const app = express();
 
@@ -24,7 +33,8 @@ export function createApp(): express.Express {
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok' });
+    const dataset = resolveLocalDataset(process.env.LOCAL_DATASET);
+    res.json(dataset ? { status: 'ok', dataset } : { status: 'ok' });
   });
   // Serves admin-uploaded files (village cover images) — mounted under /api so
   // the existing "/api -> backend" proxy rule (vite.config.ts dev server,

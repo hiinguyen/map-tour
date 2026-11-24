@@ -1,10 +1,37 @@
 // CR-02 category probe (independent coordinator check). Self-contained: every run creates its own
 // fixture records through the public API, so it can be re-run any number of times on the same DB.
-// Usage: BASE=http://127.0.0.1:8787 node docs/module-4.1/acceptance/category_probe.mjs <admin-key-file>
+// Usage: run via `npm --prefix map-tour/server run acceptance` (starts an isolated ephemeral DB).
+// NEVER run against `dev:local` persistent — this script refuses any server whose /api/health does not report dataset === 'ephemeral'.
 // EXPECT_RETURN=blocked (default, AT-41-22: public records cannot be returned) | allowed (pre-AT-41-22).
-// Local/isolated databases only — it creates and reviews records.
 import fs from 'node:fs';
-const B=process.env.BASE??'http://127.0.0.1:8787', K=fs.readFileSync(process.argv[2],'utf8').trim();
+const B=process.env.BASE??'http://127.0.0.1:8787';
+
+async function assertEphemeralTarget(base) {
+  let res;
+  let body = null;
+  try {
+    res = await fetch(`${base}/api/health`);
+    body = await res.json();
+  } catch (err) {
+    console.error(
+      `Từ chối chạy: máy chủ đích không phải cơ sở dữ liệu tạm (ephemeral) — không thể đọc ${base}/api/health (${err instanceof Error ? err.message : String(err)}). ` +
+      'Hãy chạy qua: npm --prefix map-tour/server run acceptance',
+    );
+    process.exit(2);
+  }
+  if (!res.ok || body?.dataset !== 'ephemeral') {
+    const actual = body?.dataset ?? 'không có (production hoặc không phải dev:local --ephemeral)';
+    console.error(
+      `Từ chối chạy: máy chủ đích không phải cơ sở dữ liệu tạm (ephemeral) ` +
+      `(${base}/api/health trả status=${res.status}, dataset=${JSON.stringify(actual)}). ` +
+      'Hãy chạy qua: npm --prefix map-tour/server run acceptance',
+    );
+    process.exit(2);
+  }
+}
+await assertEphemeralTarget(B);
+
+const K=fs.readFileSync(process.argv[2]??process.env.KEY_FILE,'utf8').trim();
 const A={'x-admin-key':K,'content-type':'application/json'};
 let pass=0,fail=0; const ok=(n,c,d='')=>{c?pass++:fail++; if(!c) console.log('FAIL',n,d)};
 const api=async(m,p,b,h=A)=>{const r=await fetch(B+p,{method:m,headers:h,body:b?JSON.stringify(b):undefined});let j=null;try{j=await r.json()}catch{};return {s:r.status,j}};

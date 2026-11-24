@@ -70,8 +70,7 @@ Lần chạy cuối: 2026-11-23. Toàn bộ chạy trên DB nhúng local, dữ l
 | `npm --prefix map-tour/server test` (unit và integration, PostgreSQL nhúng) | 18 file, 226/226 |
 | Typecheck server và frontend; `npm --prefix map-tour run build` | Sạch |
 | `npm --prefix map-tour run e2e` (Playwright, Chromium) | 26/26, không test nào bị bỏ qua (gồm `ui-content.spec.ts`: không còn ghi chú kỹ thuật trên mọi phần của 5 biểu mẫu và màn quản trị) |
-| `docs/module-4.1/acceptance/claude_acceptance.mjs` | 300/300 |
-| `docs/module-4.1/acceptance/category_probe.mjs` (CR-02) | 49/49; chạy lặp lại trên cùng DB vẫn đạt |
+| `npm --prefix map-tour/server run acceptance` (`claude_acceptance.mjs` + `category_probe.mjs` trên DB nhúng tạm ở cổng trống; tuyệt đối không chạy vào `dev:local` persistent — cả hai script tự chặn với mã thoát 2 nếu không phải `ephemeral`) | 300/300 và 49/49 |
 
 ## 6. Ảnh tiêu biểu (`docs/ui/evidence/`, xem README)
 
@@ -88,7 +87,8 @@ Lần chạy cuối: 2026-11-23. Toàn bộ chạy trên DB nhúng local, dữ l
 npm --prefix map-tour/server ci && npm --prefix map-tour ci
 npm --prefix map-tour/server run dev:local   # PostgreSQL nhúng + API 127.0.0.1:8787; khoá quản trị ở map-tour/server/.local-pg/admin-key.txt
 npm --prefix map-tour run dev                # http://localhost:5173 — người dân: /lang/<slug>/dong-gop · quản trị: /admin/surveys
-npm --prefix map-tour run e2e                # tự khởi động DB nhúng + API + Vite
+npm --prefix map-tour run e2e                # tự khởi động DB nhúng tạm + API + Vite
+npm --prefix map-tour/server run acceptance  # tự khởi động DB nhúng tạm ở cổng trống, chạy nghiệm thu + probe rồi dọn sạch (không đụng .local-pg)
 ```
 
 ## 8. Rủi ro cần xem trước khi merge

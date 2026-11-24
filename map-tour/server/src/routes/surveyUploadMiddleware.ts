@@ -28,6 +28,9 @@ export function createEvidenceUploadMiddleware(surveyUploadsDir: string) {
 
   return function handleEvidenceUpload(req: Request, res: Response, next: NextFunction): void {
     upload.single('file')(req, res, (error: unknown) => {
+      if (error && (res.headersSent || res.destroyed)) {
+        return;
+      }
       if (error instanceof multer.MulterError) {
         if (error.code === 'LIMIT_FILE_SIZE') {
           res.status(413).json({ error: 'Dung lượng tệp vượt quá giới hạn tối đa 20 MB.' });

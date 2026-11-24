@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
-import type http from 'node:http';
+import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
@@ -904,6 +904,117 @@ describe('Public Survey Contribution API integration tests', () => {
       'application/pdf',
     );
     expect(upDoc.res.status).toBe(201);
+  });
+
+  it('handles multer 2.5 limits & cleanup: >20 MB returns 413 Vietnamese message, wrong field name returns 400, aborted upload leaves .incoming empty', async () => {
+    const created = await createPublicRecord({ formKey: 'san_pham', title: 'Kiểm thử multer 2.5' });
+    expect(created.res.status).toBe(201);
+    const id = (created.body.record as { id: string }).id;
+    const token = created.body.token as string;
+    const incomingDir = getIncomingUploadsDir(env.surveyUploadsDir);
+
+    // 1. Oversize upload (>20 MB) -> 413 with existing Vietnamese message and no leftover temp file
+    const oversizeBuf = Buffer.alloc(20 * 1024 * 1024 + 1024, 0x20);
+    oversizeBuf.write('%PDF-1.4\n', 0, 'ascii');
+    const oversize = await uploadPublicFile(
+      id,
+      token,
+      'minh_chung_doanh_thu',
+      oversizeBuf,
+      'too-large.pdf',
+      'application/pdf',
+    );
+    expect(oversize.res.status).toBe(413);
+    expect(oversize.body).toEqual({ error: 'Dung lượng tệp vượt quá giới hạn tối đa 20 MB.' });
+    expect(await fs.readdir(incomingDir)).toEqual([]);
+
+    // 2. Wrong multipart field name (expected "file") -> 400 (LIMIT_UNEXPECTED_FILE) and no leftover temp file
+    const wrongFieldForm = new FormData();
+    wrongFieldForm.append('wrong_field', new Blob([REAL_PDF_BYTES], { type: 'application/pdf' }), 'doc.pdf');
+    const wrongFieldRes = await fetch(
+      `${baseUrl}/api/public/surveys/${id}/media?field=minh_chung_doanh_thu`,
+      {
+        method: 'POST',
+        headers: tokenHeaders(token),
+        body: wrongFieldForm,
+      },
+    );
+    expect(wrongFieldRes.status).toBe(400);
+    const wrongFieldBody = (await wrongFieldRes.json()) as { error?: string };
+    expect(String(wrongFieldBody.error)).toContain('Lỗi tải tệp lên:');
+    expect(await fs.readdir(incomingDir)).toEqual([]);
+
+    // 3. Aborted mid-stream upload -> DiskStorage creates temp file, client drops socket, multer cleans up .incoming
+    const boundary = '----mtAbortBoundary7MA4YWxkTrZu0gW';
+    const partHeader = Buffer.from(
+      `--${boundary}\r\n` +
+        'Content-Disposition: form-data; name="file"; filename="aborted.pdf"\r\n' +
+        'Content-Type: application/pdf\r\n\r\n',
+      'utf-8',
+    );
+    const partialChunk = Buffer.alloc(256 * 1024, 0x41);
+    partialChunk.write('%PDF-1.4\n', 0, 'ascii');
+    const declaredTotalLength = partHeader.length + 2 * 1024 * 1024;
+
+    const targetUrl = new URL(`${baseUrl}/api/public/surveys/${id}/media?field=minh_chung_doanh_thu`);
+    await new Promise<void>((resolve, reject) => {
+      const req = http.request(
+        {
+          hostname: targetUrl.hostname,
+          port: targetUrl.port,
+          path: `${targetUrl.pathname}${targetUrl.search}`,
+          method: 'POST',
+          headers: {
+            'x-survey-token': token,
+            'content-type': `multipart/form-data; boundary=${boundary}`,
+            'content-length': String(declaredTotalLength),
+          },
+        },
+        () => {
+          // Response not expected when client aborts before body finishes.
+        },
+      );
+
+      let aborted = false;
+      req.on('error', (err) => {
+        if (aborted) {
+          resolve();
+        } else {
+          reject(err);
+        }
+      });
+
+      req.write(partHeader);
+      req.write(partialChunk, () => {
+        // Wait briefly until multer's DiskStorage has created the .upload temp file, then abort the socket.
+        const deadline = Date.now() + 2000;
+        const waitForDiskFile = async () => {
+          while (Date.now() < deadline) {
+            const entries = await fs.readdir(incomingDir);
+            if (entries.length > 0) break;
+            await new Promise((r) => setTimeout(r, 20));
+          }
+          aborted = true;
+          req.destroy();
+          resolve();
+        };
+        void waitForDiskFile().catch(reject);
+      });
+    });
+
+    // Wait for multer's abort cleanup to unlink the temp file from .incoming
+    const cleanupDeadline = Date.now() + 3000;
+    let remaining: string[] = [];
+    while (Date.now() < cleanupDeadline) {
+      remaining = await fs.readdir(incomingDir);
+      if (remaining.length === 0) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(remaining).toEqual([]);
+
+    // Server remains healthy after aborted upload
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    expect(healthRes.status).toBe(200);
   });
 
   it('enforces in-memory rate limits with 429 and Retry-After header when env limits are low', async () => {

@@ -198,7 +198,7 @@ URL cũ `/lang/:slug/dong-gop/tiep-tuc` tự chuyển hướng về `/lang/:slug
 | `npm --prefix map-tour/server test` | 18 file / **212 test PASS** (76 test cũ không đổi; integration chạy trên PostgreSQL nhúng tạm, gồm migration 017–018, API công khai, duyệt, danh mục) |
 | `npm --prefix map-tour/server run typecheck` · `npm --prefix map-tour run typecheck` · `npm --prefix map-tour run build` | sạch |
 | `npm --prefix map-tour run e2e` | **25/25 PASS** (Playwright 1.63, Chromium; tự khởi động DB nhúng + API + Vite; 5 nhóm tạo qua trang người dân, phân loại + duyệt ở trang quản trị; `typography.spec.ts` kiểm font/dấu tiếng Việt trên 6 viewport) |
-| `node docs/module-4.1/acceptance/claude_acceptance.mjs` (cần `KEY_FILE`, `BASE` của một API local) | **295/295** (CR-01/CR-02: nhập qua API công khai, quản trị sửa, gán danh mục, duyệt; `/resume` → 404), 258/258 trường lưu–đọc lại đúng |
+| `npm --prefix map-tour/server run acceptance` (chạy `claude_acceptance.mjs` + `category_probe.mjs` trên DB nhúng tạm ở cổng trống; tuyệt đối không chạy trực tiếp vào `dev:local` persistent) | **300/300** + **49/49** (CR-01/CR-02: nhập qua API công khai, quản trị sửa, gán danh mục, duyệt; `/resume` → 404; cả hai script tự từ chối thoát mã 2 nếu `/api/health` không báo `dataset: 'ephemeral'`), 258/258 trường lưu–đọc lại đúng |
 
 Không cần Docker. Lần chạy đầu `embedded-postgres` dùng binary trong `node_modules`. Chạy e2e **không** ghi đè bằng chứng đã commit; muốn
 tạo lại bằng chứng: `E2E_WRITE_EVIDENCE=1 npm --prefix map-tour run e2e`.
