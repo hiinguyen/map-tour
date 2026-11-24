@@ -1183,21 +1183,38 @@ function AdminSurveyEditContent() {
                     >
                       {record.categories.primary.path.join(' › ')}
                     </p>
+                    {(() => {
+                      const primaryCatNode = resourceCatalogue.find(
+                        (n) => n.code === record.categories.primary?.code,
+                      );
+                      return primaryCatNode && !primaryCatNode.selectable ? (
+                        <div className="survey-category-card__inactive-note">
+                          <span className="survey-cat-badge survey-cat-badge--inactive">Ngừng sử dụng</span>
+                          <span>Danh mục đã ngừng sử dụng nhưng vẫn giữ nguyên trên hồ sơ cũ.</span>
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
                   {record.categories.secondary.length > 0 && (
                     <div className="survey-category-card__group">
                       <span className="survey-category-card__label">Mục phụ</span>
                       <div className="survey-cat-chips" data-testid="secondary-category-chips">
-                        {record.categories.secondary.map((sec) => (
-                          <span
-                            key={sec.code}
-                            className="survey-cat-chip survey-cat-chip--readonly"
-                            title={sec.path.join(' › ')}
-                            data-category-code={sec.code}
-                          >
-                            {sec.name}
-                          </span>
-                        ))}
+                        {record.categories.secondary.map((sec) => {
+                          const secNode = resourceCatalogue.find((n) => n.code === sec.code);
+                          return (
+                            <span
+                              key={sec.code}
+                              className="survey-cat-chip survey-cat-chip--readonly"
+                              title={sec.path.join(' › ')}
+                              data-category-code={sec.code}
+                            >
+                              <span>{sec.name}</span>
+                              {secNode && !secNode.selectable && (
+                                <span className="survey-cat-badge survey-cat-badge--inactive">Ngừng sử dụng</span>
+                              )}
+                            </span>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

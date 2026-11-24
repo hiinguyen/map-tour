@@ -75,6 +75,7 @@ export type FieldErrorCode =
   | 'unknown_field'
   | 'wrong_bucket'
   | 'invalid_type'
+  | 'invalid_format'
   | 'invalid_option'
   | 'invalid_parent'
   | 'too_long'
@@ -84,7 +85,9 @@ export type FieldErrorCode =
   | 'duplicate'
   | 'detail_not_allowed'
   | 'required'
-  | 'required_on_approve';
+  | 'required_on_approve'
+  | 'max_depth_exceeded'
+  | 'category_not_selectable';
 
 export interface FieldError {
   field: string;
@@ -107,6 +110,8 @@ export type SurveyEventAction =
   | 'media_removed'
   | 'categorized';
 
+export type ResourceCategoryOrigin = 'standard' | 'admin';
+
 export interface ResourceCategoryRef {
   code: string;
   name: string;
@@ -121,7 +126,77 @@ export interface ResourceCategoryNode {
   examples: string | null;
   sortOrder: number;
   isLeaf: boolean;
+  isActive: boolean;
+  isSelectable: boolean;
+  selectable: boolean;
+  origin: ResourceCategoryOrigin;
+  usageCount: number;
+  branchUsageCount: number;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
   path: string[];
+}
+
+export interface CreateResourceCategoryInput {
+  code?: string;
+  parentCode: string | null;
+  name: string;
+  examples?: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
+  isSelectable?: boolean;
+  note?: string;
+}
+
+export interface UpdateResourceCategoryInput {
+  revision: number;
+  name?: string;
+  examples?: string | null;
+  sortOrder?: number;
+  parentCode?: string | null;
+  isSelectable?: boolean;
+  note?: string;
+}
+
+export interface ResourceCategoryToggleResultDto {
+  category: ResourceCategoryNode;
+  affectedRecordCount: number;
+  affectedBranchRecordCount: number;
+  descendantCount: number;
+}
+
+export interface ResourceCategoryImpactDto {
+  code: string;
+  name: string;
+  origin: ResourceCategoryOrigin;
+  isActive: boolean;
+  isLeaf: boolean;
+  usageCount: number;
+  branchUsageCount: number;
+  descendantCount: number;
+  currentParentCode: string | null;
+  currentPath: string[];
+  targetParentCode: string | null;
+  targetPath: string[] | null;
+  moveAllowed: boolean | null;
+  moveBlockCode: string | null;
+  moveBlockReason: string | null;
+}
+
+export type ResourceCategoryEventAction = 'created' | 'updated' | 'moved' | 'deactivated' | 'reactivated';
+
+export interface ResourceCategoryEventDto {
+  id: string;
+  categoryCode: string;
+  action: ResourceCategoryEventAction;
+  actor: 'admin';
+  actorLabel: string;
+  requestId: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  note: string | null;
+  createdAt: string;
 }
 
 export interface SurveyCategories {

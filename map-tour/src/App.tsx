@@ -34,6 +34,9 @@ const AdminSurveyListPage = lazy(() =>
 const AdminSurveyEditPage = lazy(() =>
   import('./pages/AdminSurveyEditPage').then((m) => ({ default: m.AdminSurveyEditPage })),
 );
+const AdminResourceCategoriesPage = lazy(() =>
+  import('./pages/AdminResourceCategoriesPage').then((m) => ({ default: m.AdminResourceCategoriesPage })),
+);
 const VillageIntroductionPage = lazy(() =>
   import('./pages/VillageIntroductionPage').then((m) => ({ default: m.VillageIntroductionPage })),
 );
@@ -91,6 +94,7 @@ export function App() {
           <Route path="/admin/data" element={<AdminGenericPage />} />
           <Route path="/admin/surveys" element={<AdminSurveyListPage />} />
           <Route path="/admin/surveys/:surveyId" element={<AdminSurveyEditPage />} />
+          <Route path="/admin/resource-categories" element={<AdminResourceCategoriesPage />} />
         </Routes>
       </Suspense>
     </div>
