@@ -2,7 +2,6 @@ import type { Pool } from 'pg';
 import type { FieldError, FormDef, FormKey } from './formTypes.js';
 import {
   buildCategoryRef,
-  escapeLikePrefix,
   fetchPrimaryCategoriesForRecords,
   fetchRecordCategories,
   formatCategoryChangeNote,
@@ -10,6 +9,7 @@ import {
   isValidCategoryCodeFormat,
   loadResourceCategoryLookup,
   MAX_SECONDARY_CATEGORIES,
+  type ResourceCategoryNodeDto,
   type ResourceCategoryRefDto,
   type SurveyCategoriesDto,
 } from './resourceCategories.js';
@@ -158,6 +158,7 @@ function toAdminRecordDto(
   events: SurveyEventDto[],
   submittedSnapshot: SurveySubmittedSnapshotDto | null,
   categories: SurveyCategoriesDto,
+  catByCode?: ReadonlyMap<string, ResourceCategoryNodeDto>,
 ): SurveyRecordDto {
   return {
     id: row.id,
@@ -185,7 +186,7 @@ function toAdminRecordDto(
       craftProductId: row.linked_craft_product_id,
     },
     categories,
-    suggestedCategoryCodes: getSuggestedCategoryCodes(row.form_key),
+    suggestedCategoryCodes: getSuggestedCategoryCodes(row.form_key, catByCode),
     media: mapMediaRowsToDto(
       row.id,
       form,
@@ -240,15 +241,22 @@ export async function listSurveys(
       throw new SurveyHttpError(400, 'Mã danh mục tài nguyên lọc không hợp lệ.');
     }
     params.push(filters.category);
-    const exactParam = params.length;
-    params.push(`${escapeLikePrefix(filters.category)}.%`);
-    const prefixParam = params.length;
+    const rootParam = params.length;
     clauses.push(
       `EXISTS (
+        WITH RECURSIVE branch AS (
+          SELECT code
+            FROM tourism_resource_categories
+           WHERE code = $${rootParam}
+          UNION ALL
+          SELECT c.code
+            FROM tourism_resource_categories c
+            JOIN branch b ON c.parent_code = b.code
+        )
         SELECT 1
           FROM survey_record_categories src
+          JOIN branch b ON b.code = src.category_code
          WHERE src.record_id = sr.id
-           AND (src.category_code = $${exactParam} OR src.category_code LIKE $${prefixParam} ESCAPE '\\')
       )`,
     );
   }
@@ -314,12 +322,21 @@ export async function getSurvey(pool: Pool, id: string): Promise<SurveyRecordDto
   }
 
   const form = requireForm(row.form_key);
+  const catLookup = await loadResourceCategoryLookup(pool);
   const [mediaRows, eventInfo, categories] = await Promise.all([
     fetchRecordMedia(pool, row.id),
     fetchRecordEvents(pool, row.id),
-    fetchRecordCategories(pool, row.id),
+    fetchRecordCategories(pool, row.id, catLookup),
   ]);
-  return toAdminRecordDto(row, form, mediaRows, eventInfo.events, eventInfo.submittedSnapshot, categories);
+  return toAdminRecordDto(
+    row,
+    form,
+    mediaRows,
+    eventInfo.events,
+    eventInfo.submittedSnapshot,
+    categories,
+    catLookup.byCode,
+  );
 }
 
 export async function adminSaveSurvey(
@@ -494,9 +511,10 @@ export async function adminSaveSurvey(
       actor: 'admin',
     });
 
+    const catLookup = await loadResourceCategoryLookup(client);
     const mediaRows = await fetchRecordMedia(client, updated.id);
     const eventInfo = await fetchRecordEvents(client, updated.id);
-    const categories = await fetchRecordCategories(client, updated.id);
+    const categories = await fetchRecordCategories(client, updated.id, catLookup);
     return toAdminRecordDto(
       { ...updated, village_name: villageName },
       form,
@@ -504,6 +522,7 @@ export async function adminSaveSurvey(
       eventInfo.events,
       eventInfo.submittedSnapshot,
       categories,
+      catLookup.byCode,
     );
   });
 }
@@ -550,8 +569,17 @@ export async function setSurveyCategories(
     }
 
     const catLookup = await loadResourceCategoryLookup(client);
+    const currentCategories = await fetchRecordCategories(client, existing.id, catLookup);
+    const currentPrimaryCode = currentCategories.primary?.code ?? null;
+    const currentSecondaryCodes = currentCategories.secondary.map((c) => c.code);
+    const currentAssignedCodes = new Set<string>(currentSecondaryCodes);
+    if (currentPrimaryCode !== null) {
+      currentAssignedCodes.add(currentPrimaryCode);
+    }
+
     const errors: FieldError[] = [];
     let errorCode: string | undefined;
+    let hasNotSelectableError = false;
 
     let normalizedPrimary: string | null = null;
     let primaryWasOmittedOrNull = false;
@@ -579,6 +607,13 @@ export async function setSurveyCategories(
           field: 'primary',
           code: 'invalid_option',
           message: `Danh mục chính: mã "${code}" là mục nhóm, chỉ được chọn mục lá`,
+        });
+      } else if (!node.selectable && !currentAssignedCodes.has(code)) {
+        hasNotSelectableError = true;
+        errors.push({
+          field: 'primary',
+          code: 'category_not_selectable',
+          message: `Danh mục chính: mã "${code}" hiện không còn được phép chọn cho lần gán mới`,
         });
       } else {
         normalizedPrimary = code;
@@ -648,6 +683,13 @@ export async function setSurveyCategories(
             code: 'invalid_option',
             message: `Danh mục phụ: mã "${code}" là mục nhóm, chỉ được chọn mục lá`,
           });
+        } else if (!node.selectable && !currentAssignedCodes.has(code)) {
+          hasNotSelectableError = true;
+          errors.push({
+            field: 'secondary',
+            code: 'category_not_selectable',
+            message: `Danh mục phụ: mã "${code}" hiện không còn được phép chọn cho lần gán mới`,
+          });
         } else if (!isDup) {
           validSecondary.push(code);
         }
@@ -669,6 +711,8 @@ export async function setSurveyCategories(
         code: 'required',
         message: 'Danh mục chính: hồ sơ đã duyệt không được bỏ trống danh mục tài nguyên chính',
       });
+    } else if (!errorCode && hasNotSelectableError) {
+      errorCode = 'category_not_selectable';
     }
 
     if (errors.length > 0) {
@@ -676,7 +720,9 @@ export async function setSurveyCategories(
         400,
         errorCode === 'category_required'
           ? 'Hồ sơ đã duyệt không được bỏ trống danh mục tài nguyên chính.'
-          : 'Dữ liệu danh mục tài nguyên không hợp lệ.',
+          : errorCode === 'category_not_selectable'
+            ? 'Danh mục tài nguyên đã ngừng sử dụng hoặc không được phép chọn cho lần gán mới.'
+            : 'Dữ liệu danh mục tài nguyên không hợp lệ.',
         { code: errorCode, errors },
       );
     }
@@ -688,9 +734,6 @@ export async function setSurveyCategories(
     );
 
     const form = requireForm(existing.form_key);
-    const currentCategories = await fetchRecordCategories(client, existing.id, catLookup);
-    const currentPrimaryCode = currentCategories.primary?.code ?? null;
-    const currentSecondaryCodes = currentCategories.secondary.map((c) => c.code);
 
     const isUnchanged =
       currentPrimaryCode === normalizedPrimary &&
@@ -710,6 +753,7 @@ export async function setSurveyCategories(
         eventInfo.events,
         eventInfo.submittedSnapshot,
         currentCategories,
+        catLookup.byCode,
       );
     }
 
@@ -776,6 +820,7 @@ export async function setSurveyCategories(
       eventInfo.events,
       eventInfo.submittedSnapshot,
       nextCategories,
+      catLookup.byCode,
     );
   });
 }
@@ -939,12 +984,13 @@ export async function reviewSurvey(
       note: finalNote,
     });
 
+    const catLookup = await loadResourceCategoryLookup(client);
     const villageRes = await client.query<{ name: string }>('SELECT name FROM villages WHERE id = $1', [
       updated.village_id,
     ]);
     const mediaRows = await fetchRecordMedia(client, updated.id);
     const eventInfo = await fetchRecordEvents(client, updated.id);
-    const categories = await fetchRecordCategories(client, updated.id);
+    const categories = await fetchRecordCategories(client, updated.id, catLookup);
     return toAdminRecordDto(
       { ...updated, village_name: villageRes.rows[0]?.name ?? '' },
       form,
@@ -952,6 +998,7 @@ export async function reviewSurvey(
       eventInfo.events,
       eventInfo.submittedSnapshot,
       categories,
+      catLookup.byCode,
     );
   });
 }

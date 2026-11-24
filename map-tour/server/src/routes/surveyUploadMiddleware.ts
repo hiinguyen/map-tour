@@ -50,7 +50,7 @@ export function createEvidenceUploadMiddleware(surveyUploadsDir: string) {
 
 export function handleSurveyError(error: unknown, res: Response, next: NextFunction): void {
   if (error instanceof SurveyHttpError) {
-    const body: Record<string, unknown> = { error: error.message };
+    const body: Record<string, unknown> = { ...(error.details ?? {}), error: error.message };
     if (error.code) body.code = error.code;
     if (error.errors) body.errors = error.errors;
     res.status(error.status).json(body);

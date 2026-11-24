@@ -107,6 +107,7 @@ export type FieldErrorCode =
   | 'unknown_field'
   | 'wrong_bucket'
   | 'invalid_type'
+  | 'invalid_format'
   | 'invalid_option'
   | 'invalid_parent'
   | 'too_long'
@@ -116,7 +117,9 @@ export type FieldErrorCode =
   | 'duplicate'
   | 'detail_not_allowed'
   | 'required'
-  | 'required_on_approve';
+  | 'required_on_approve'
+  | 'max_depth_exceeded'
+  | 'category_not_selectable';
 
 export interface FieldError {
   field: string;

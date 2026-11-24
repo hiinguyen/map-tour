@@ -322,10 +322,11 @@ describe('Migration 018: tourism resource categories (CR-02, expand-only)', () =
         [],
         '23514',
       );
+      // Migration 019 relaxed level from `1..4 AND level = segments` to `level BETWEEN 1 AND 6`
       await expectPgErrorCode(
         client,
         `INSERT INTO tourism_resource_categories (code, parent_code, level, name, sort_order, is_leaf)
-         VALUES ('3.1', '1', 3, 'Sai cấp', 99, true)`,
+         VALUES ('3.1', '1', 7, 'Sai cấp', 99, true)`,
         [],
         '23514',
       );
@@ -443,6 +444,13 @@ describe('Migration 018: tourism resource categories (CR-02, expand-only)', () =
 
   it('supports documented rollback SQL and cleanly re-applies migration 018', async () => {
     const migration018Sql = await fs.readFile(MIGRATION_018_PATH, 'utf-8');
+    const migration019Path = path.join(MIGRATIONS_DIR, '019_resource_category_management.sql');
+    const has019 = await pool
+      .query<{ filename: string }>(
+        `SELECT filename FROM schema_migrations WHERE filename = '019_resource_category_management.sql'`,
+      )
+      .then((r) => (r.rowCount ?? 0) > 0);
+    const migration019Sql = has019 ? await fs.readFile(migration019Path, 'utf-8') : null;
     const villageId = await getSeededVillageId();
 
     // Seed a temporary record + category + categorized event so rollback deletes them cleanly
@@ -465,6 +473,17 @@ describe('Migration 018: tourism resource categories (CR-02, expand-only)', () =
          VALUES ($1, 'categorized', 'admin', 'Chính: 1.1.1.1', '{"primary":"1.1.1.1","secondary":[]}'::jsonb)`,
         [tempRecId],
       );
+
+      // If migration 019 is applied (dependent table tourism_resource_category_events), drop 019 first
+      if (has019) {
+        await pool.query(`
+          BEGIN;
+          DROP TABLE IF EXISTS tourism_resource_category_events;
+          DROP TRIGGER IF EXISTS trg_tourism_resource_categories_updated_at ON tourism_resource_categories;
+          DELETE FROM schema_migrations WHERE filename = '019_resource_category_management.sql';
+          COMMIT;
+        `);
+      }
 
       // Run documented rollback SQL
       await pool.query(ROLLBACK_018_SQL);
@@ -500,6 +519,14 @@ describe('Migration 018: tourism resource categories (CR-02, expand-only)', () =
         `INSERT INTO schema_migrations (filename) VALUES ('018_tourism_resource_categories.sql')
          ON CONFLICT (filename) DO NOTHING`,
       );
+
+      if (migration019Sql) {
+        await pool.query(migration019Sql);
+        await pool.query(
+          `INSERT INTO schema_migrations (filename) VALUES ('019_resource_category_management.sql')
+           ON CONFLICT (filename) DO NOTHING`,
+        );
+      }
 
       const reappliedCount = await pool.query<{ count: string }>(
         'SELECT count(*)::text AS count FROM tourism_resource_categories',

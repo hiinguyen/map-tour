@@ -47,13 +47,19 @@ export class SurveyHttpError extends Error {
   readonly status: number;
   readonly code?: string;
   readonly errors?: FieldError[];
+  readonly details?: Record<string, unknown>;
 
-  constructor(status: number, message: string, options?: { code?: string; errors?: FieldError[] }) {
+  constructor(
+    status: number,
+    message: string,
+    options?: { code?: string; errors?: FieldError[]; details?: Record<string, unknown> },
+  ) {
     super(message);
     this.name = 'SurveyHttpError';
     this.status = status;
     this.code = options?.code;
     this.errors = options?.errors;
+    this.details = options?.details;
   }
 }
 

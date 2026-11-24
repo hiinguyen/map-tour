@@ -2,12 +2,15 @@ import type { Pool, PoolClient } from 'pg';
 import type { FormKey } from './formTypes.js';
 
 export const MAX_SECONDARY_CATEGORIES = 3;
+export const MAX_CATEGORY_DEPTH = 6;
 
 export const CATEGORY_CODE_REGEX = /^[1-9](\.[1-9][0-9]?)*$/;
 
+export type ResourceCategoryOrigin = 'standard' | 'admin';
+
 /**
  * Form-key -> suggested leaf category codes (CR-02 §4).
- * Advisory only: admins may pick any leaf in the catalogue.
+ * Advisory only: admins may pick any effective-selectable leaf in the catalogue.
  */
 export const RESOURCE_CATEGORY_SUGGESTIONS: Readonly<Record<FormKey, readonly string[]>> = {
   kien_truc: ['1.1.1.1', '1.1.1.2', '1.1.1.3', '1.1.1.4'],
@@ -52,6 +55,15 @@ export interface ResourceCategoryNodeDto {
   examples: string | null;
   sortOrder: number;
   isLeaf: boolean;
+  isActive: boolean;
+  isSelectable: boolean;
+  selectable: boolean;
+  origin: ResourceCategoryOrigin;
+  usageCount: number;
+  branchUsageCount: number;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
   path: string[];
 }
 
@@ -68,6 +80,14 @@ interface ResourceCategoryRow {
   examples: string | null;
   sort_order: number;
   is_leaf: boolean;
+  is_active: boolean;
+  is_selectable: boolean;
+  origin: ResourceCategoryOrigin;
+  revision: number;
+  created_at: Date;
+  updated_at: Date;
+  usage_count: number;
+  branch_usage_count: number;
 }
 
 interface RecordCategoryRow {
@@ -84,8 +104,27 @@ export function escapeLikePrefix(prefix: string): string {
   return prefix.replace(/[\\%_]/g, '\\$&');
 }
 
-export function getSuggestedCategoryCodes(formKey: FormKey): string[] {
-  return [...RESOURCE_CATEGORY_SUGGESTIONS[formKey]];
+export function getSuggestedCategoryCodes(
+  formKey: FormKey,
+  byCode?: ReadonlyMap<string, ResourceCategoryNodeDto>,
+): string[] {
+  const base = RESOURCE_CATEGORY_SUGGESTIONS[formKey];
+  if (!byCode) {
+    return [...base];
+  }
+  return base.filter((code) => byCode.get(code)?.selectable === true);
+}
+
+export function buildSelectableSuggestions(
+  byCode: ReadonlyMap<string, ResourceCategoryNodeDto>,
+): Record<FormKey, string[]> {
+  return {
+    kien_truc: getSuggestedCategoryCodes('kien_truc', byCode),
+    my_thuat: getSuggestedCategoryCodes('my_thuat', byCode),
+    phi_vat_the: getSuggestedCategoryCodes('phi_vat_the', byCode),
+    canh_quan: getSuggestedCategoryCodes('canh_quan', byCode),
+    san_pham: getSuggestedCategoryCodes('san_pham', byCode),
+  };
 }
 
 export function toCategoryRef(node: ResourceCategoryNodeDto): ResourceCategoryRefDto {
@@ -98,13 +137,39 @@ export function toCategoryRef(node: ResourceCategoryNodeDto): ResourceCategoryRe
 
 /**
  * Returns the full tourism resource category tree as a flat list in pre-order
- * (parents before children, siblings ordered by sort_order), with full ancestor path names.
+ * (parents before children, siblings ordered by sort_order), with full ancestor path names,
+ * effective selectability (leaf && active && selectable && all ancestors active),
+ * direct usageCount, and recursive branchUsageCount (distinct records in subtree).
  */
 export async function listResourceCategories(client: Pool | PoolClient): Promise<ResourceCategoryNodeDto[]> {
   const res = await client.query<ResourceCategoryRow>(
-    `SELECT code, parent_code, level, name, examples, sort_order, is_leaf
-       FROM tourism_resource_categories
-      ORDER BY level ASC, sort_order ASC, code ASC`,
+    `WITH RECURSIVE tree AS (
+       SELECT code AS root_code, code AS descendant_code
+         FROM tourism_resource_categories
+       UNION ALL
+       SELECT t.root_code, c.code AS descendant_code
+         FROM tree t
+         JOIN tourism_resource_categories c ON c.parent_code = t.descendant_code
+     ),
+     branch_counts AS (
+       SELECT t.root_code AS code, COUNT(DISTINCT src.record_id)::int AS branch_usage_count
+         FROM tree t
+         LEFT JOIN survey_record_categories src ON src.category_code = t.descendant_code
+        GROUP BY t.root_code
+     ),
+     direct_counts AS (
+       SELECT category_code AS code, COUNT(*)::int AS usage_count
+         FROM survey_record_categories
+        GROUP BY category_code
+     )
+     SELECT c.code, c.parent_code, c.level, c.name, c.examples, c.sort_order, c.is_leaf,
+            c.is_active, c.is_selectable, c.origin, c.revision, c.created_at, c.updated_at,
+            COALESCE(dc.usage_count, 0)::int AS usage_count,
+            COALESCE(bc.branch_usage_count, 0)::int AS branch_usage_count
+       FROM tourism_resource_categories c
+       LEFT JOIN direct_counts dc ON dc.code = c.code
+       LEFT JOIN branch_counts bc ON bc.code = c.code
+      ORDER BY c.level ASC, c.sort_order ASC, c.code ASC`,
   );
 
   const childrenByParent = new Map<string | null, ResourceCategoryRow[]>();
@@ -119,11 +184,13 @@ export async function listResourceCategories(client: Pool | PoolClient): Promise
   }
 
   const ordered: ResourceCategoryNodeDto[] = [];
-  const visit = (parentCode: string | null, ancestorPath: string[]): void => {
+  const visit = (parentCode: string | null, ancestorPath: string[], ancestorsActive: boolean): void => {
     const children = childrenByParent.get(parentCode);
     if (!children) return;
     for (const child of children) {
       const nextPath = [...ancestorPath, child.name];
+      const effectiveActive = ancestorsActive && child.is_active;
+      const selectable = child.is_leaf && child.is_selectable && effectiveActive;
       ordered.push({
         code: child.code,
         parentCode: child.parent_code,
@@ -132,13 +199,22 @@ export async function listResourceCategories(client: Pool | PoolClient): Promise
         examples: child.examples,
         sortOrder: child.sort_order,
         isLeaf: child.is_leaf,
+        isActive: child.is_active,
+        isSelectable: child.is_selectable,
+        selectable,
+        origin: child.origin,
+        usageCount: child.usage_count,
+        branchUsageCount: child.branch_usage_count,
+        revision: child.revision,
+        createdAt: child.created_at.toISOString(),
+        updatedAt: child.updated_at.toISOString(),
         path: nextPath,
       });
-      visit(child.code, nextPath);
+      visit(child.code, nextPath, effectiveActive);
     }
   };
 
-  visit(null, []);
+  visit(null, [], true);
   return ordered;
 }
 
