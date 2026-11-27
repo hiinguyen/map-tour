@@ -109,12 +109,29 @@ describe('Module 4.2 — Resource Excel export, round-trip & catalog HTTP integr
   it('requires x-admin-key (401) on export and API catalog endpoints', async () => {
     for (const p of [
       '/api/admin/resource-exports.xlsx',
+      '/api/admin/api-catalog.json',
       '/api/admin/api-catalog.xlsx',
       '/api/admin/openapi.json',
     ]) {
       const res = await fetch(`${baseUrl}${p}`);
       expect(res.status, `GET ${p} without key`).toBe(401);
     }
+
+    const catJsonRes = await fetch(`${baseUrl}/api/admin/api-catalog.json`, {
+      headers: authHeaders(),
+    });
+    expect(catJsonRes.status).toBe(200);
+    const catJson = (await catJsonRes.json()) as {
+      version: string;
+      scope: string;
+      counts: Record<string, number>;
+      groups: string[];
+      entries: Array<{ id: string; method: string; path: string; readiness: string }>;
+    };
+    expect(catJson.version).toBeTruthy();
+    expect(catJson.entries.length).toBeGreaterThan(60);
+    expect(catJson.entries.some((e) => e.path === '/api/admin/api-catalog.json')).toBe(true);
+    expect(JSON.stringify(catJson)).not.toContain(adminKey);
 
     // Also verify 200 on admin catalog endpoints with valid key
     const catXlsxRes = await fetch(`${baseUrl}/api/admin/api-catalog.xlsx`, {

@@ -46,6 +46,18 @@ const AdminResourceCreatePage = lazy(() =>
 const AdminResourceDetailPage = lazy(() =>
   import('./pages/AdminResourceDetailPage').then((m) => ({ default: m.AdminResourceDetailPage })),
 );
+const AdminResourceTemplatesPage = lazy(() =>
+  import('./pages/AdminResourceTemplatesPage').then((m) => ({ default: m.AdminResourceTemplatesPage })),
+);
+const AdminResourceImportPage = lazy(() =>
+  import('./pages/AdminResourceImportPage').then((m) => ({ default: m.AdminResourceImportPage })),
+);
+const AdminResourceExportPage = lazy(() =>
+  import('./pages/AdminResourceExportPage').then((m) => ({ default: m.AdminResourceExportPage })),
+);
+const AdminApiCatalogPage = lazy(() =>
+  import('./pages/AdminApiCatalogPage').then((m) => ({ default: m.AdminApiCatalogPage })),
+);
 const VillageIntroductionPage = lazy(() =>
   import('./pages/VillageIntroductionPage').then((m) => ({ default: m.VillageIntroductionPage })),
 );
@@ -107,6 +119,10 @@ export function App() {
           <Route path="/admin/resources" element={<AdminResourcesListPage />} />
           <Route path="/admin/resources/new" element={<AdminResourceCreatePage />} />
           <Route path="/admin/resources/:resourceId" element={<AdminResourceDetailPage />} />
+          <Route path="/admin/resource-import" element={<AdminResourceImportPage />} />
+          <Route path="/admin/resource-export" element={<AdminResourceExportPage />} />
+          <Route path="/admin/resource-templates" element={<AdminResourceTemplatesPage />} />
+          <Route path="/admin/api-catalog" element={<AdminApiCatalogPage />} />
         </Routes>
       </Suspense>
     </div>

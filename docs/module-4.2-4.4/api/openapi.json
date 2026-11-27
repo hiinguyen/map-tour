@@ -4,7 +4,7 @@
     "title": "Map Tour — Danh mục API Tài nguyên Du lịch & Dữ liệu Làng",
     "version": "1.0.0",
     "description": "Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.\n\nTài liệu sinh tự động từ sổ đăng ký API nguồn sự thật duy nhất. Các API đang tạm chặn hoặc dự kiến được liệt kê ở mục x-planned.",
-    "x-generated-at": "2026-11-27T10:34:40.834Z"
+    "x-generated-at": "2026-11-27T12:11:58.150Z"
   },
   "servers": [
     {
@@ -5622,6 +5622,55 @@
         "responses": {
           "200": {
             "description": "JSON OpenAPI 3.0.3 cho các API đang hoạt động kèm danh sách x-planned cho API dự kiến/tạm chặn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/api-catalog.json": {
+      "get": {
+        "operationId": "get_CAT_API_03",
+        "tags": [
+          "Danh mục API & Tài liệu"
+        ],
+        "summary": "Danh mục API dạng JSON",
+        "description": "Trả toàn bộ sổ đăng ký danh mục API dạng JSON (bao gồm mức sẵn sàng, nhóm, xác thực và ví dụ an toàn) phục vụ trang Danh mục API quản trị.\n\nGhi chú: Không chứa khoá thật hay thông tin bí mật; mọi ví dụ đều dùng <ADMIN_KEY>.",
+        "x-api-id": "CAT-API-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { version, scope, counts, readinessLabels, groups, entries[] }",
             "content": {
               "application/json": {
                 "schema": {

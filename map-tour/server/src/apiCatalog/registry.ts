@@ -1435,6 +1435,26 @@ export const API_CATALOG_ENTRIES: readonly ApiCatalogEntry[] = [
     notes: 'Không chứa khoá thật; ví dụ dùng <ADMIN_KEY>.',
     responseSchemaRef: 'GenericObject',
   },
+  {
+    id: 'CAT-API-03',
+    group: 'Danh mục API & Tài liệu',
+    name: 'Danh mục API dạng JSON',
+    purpose: 'Trả toàn bộ sổ đăng ký danh mục API dạng JSON (bao gồm mức sẵn sàng, nhóm, xác thực và ví dụ an toàn) phục vụ trang Danh mục API quản trị.',
+    method: 'GET',
+    path: '/api/admin/api-catalog.json',
+    audience: 'Quản trị viên, nhóm tích hợp',
+    auth: 'Header x-admin-key',
+    authKind: 'admin_key',
+    params: 'Header: x-admin-key',
+    returns: 'JSON { version, scope, counts, readinessLabels, groups, entries[] }',
+    statusCodes: '200, 401, 500',
+    paging: 'Không áp dụng',
+    exampleRequest: 'GET /api/admin/api-catalog.json -H "x-admin-key: <ADMIN_KEY>"',
+    exampleResponse: '{"version":"1.0.0","counts":{"LIVE":68},"entries":[...]}',
+    readiness: 'LIVE',
+    notes: 'Không chứa khoá thật hay thông tin bí mật; mọi ví dụ đều dùng <ADMIN_KEY>.',
+    responseSchemaRef: 'GenericObject',
+  },
 
   // =========================================================================
   // 11. Các API ĐANG TẠM CHẶN (BLOCKED) & DỰ KIẾN (PLANNED)

@@ -107,6 +107,7 @@ function isInCatalogScope(routePath: string): boolean {
     routePath === '/api/admin/resource-imports' ||
     routePath.startsWith('/api/admin/resource-imports/') ||
     routePath === '/api/admin/resource-exports.xlsx' ||
+    routePath === '/api/admin/api-catalog.json' ||
     routePath === '/api/admin/api-catalog.xlsx' ||
     routePath === '/api/admin/openapi.json'
   );

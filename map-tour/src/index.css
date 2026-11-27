@@ -547,6 +547,12 @@ img {
   margin-top: 1.25rem;
 }
 
+.admin-nav-wrap {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .admin-nav {
   display: flex;
   flex-wrap: wrap;
@@ -586,6 +592,56 @@ a.admin-nav__item:focus-visible {
   background: var(--color-primary);
   color: var(--color-on-primary);
   cursor: default;
+}
+
+/* Compact single-row scrollable strip on tablet/mobile (<= 768px) across every admin page */
+@media (max-width: 768px) {
+  .admin-nav-wrap {
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+  }
+
+  .admin-nav-wrap::after {
+    content: '';
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    bottom: 1px;
+    width: 2.25rem;
+    border-radius: 0 var(--radius-full) var(--radius-full) 0;
+    background: linear-gradient(90deg, rgba(251, 241, 232, 0), var(--color-surface-container-low) 78%);
+    pointer-events: none;
+  }
+
+  .admin-nav,
+  .survey-page .admin-nav,
+  .cat-mgmt-page .admin-nav,
+  .res-page .admin-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    width: 100%;
+    max-width: 100%;
+    padding: 0.28rem 2rem 0.28rem 0.3rem;
+    gap: 0.28rem;
+    border-radius: var(--radius-full);
+  }
+
+  .admin-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .admin-nav__item {
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+    min-height: 40px;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.84rem;
+  }
 }
 
 /* --- Admin key gate --- */
