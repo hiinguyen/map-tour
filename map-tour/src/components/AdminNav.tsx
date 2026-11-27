@@ -9,6 +9,7 @@ const ADMIN_LINKS = [
   { to: '/admin/data', label: 'Dữ liệu khác' },
   { to: '/admin/surveys', label: 'Hồ sơ người dân gửi' },
   { to: '/admin/resource-categories', label: 'Danh mục tài nguyên' },
+  { to: '/admin/resources', label: 'Quản lý tài nguyên' },
 ];
 
 
