@@ -11,6 +11,7 @@ import { adminGenericRouter } from './routes/adminGeneric.js';
 import { adminKmlRouter } from './routes/adminKml.js';
 import { adminSurveysRouter } from './routes/adminSurveys.js';
 import { adminResourcesRouter } from './routes/adminResources.js';
+import { adminResourceImportsRouter } from './routes/adminResourceImports.js';
 import { createPublicSurveysRouter } from './routes/publicSurveys.js';
 
 export type LocalDatasetMode = 'ephemeral' | 'persistent';
@@ -32,6 +33,7 @@ export function createApp(): express.Express {
   app.use('/api/public/surveys', express.json({ limit: '1mb' }));
   app.use('/api/admin/surveys', express.json({ limit: '1mb' }));
   app.use('/api/admin/resources', express.json({ limit: '1mb' }));
+  app.use('/api/admin/resource-imports', express.json({ limit: '1mb' }));
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => {
@@ -55,6 +57,7 @@ export function createApp(): express.Express {
   app.use('/api', adminKmlRouter);
   app.use('/api', adminSurveysRouter);
   app.use('/api', adminResourcesRouter);
+  app.use('/api', adminResourceImportsRouter);
 
   // Shared body-parser error mapping across all JSON routes (Module 4.1 and pre-existing routes):
   // maps oversized bodies and malformed JSON to 413/400 JSON instead of falling through to 500.

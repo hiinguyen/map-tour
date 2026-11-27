@@ -50,3 +50,26 @@ ALTER TABLE media ADD CONSTRAINT media_owner_entity_type_check CHECK (
 DELETE FROM schema_migrations WHERE filename = '020_tourism_resources.sql';
 COMMIT;
 ```
+
+## 3. Phạm vi backend Module 4.2 — Mẫu Excel & Nhập dữ liệu (AT-42-01)
+
+- **Migration `migrations/021_resource_imports.sql`** (chỉ mở rộng, chạy lại không lỗi):
+  - Bảng `resource_import_batches` (nhật ký lô nhập, checksum SHA-256, không lưu file gốc) và `resource_import_rows` (dữ liệu chuẩn hoá, lỗi/cảnh báo theo cột, trạng thái outcome).
+  - Bổ sung khoá ngoại `tourism_resources.import_batch_id → resource_import_batches(id) ON DELETE SET NULL`.
+- **Sinh mẫu Excel động (`TR-1`):** 5 sheet (`Hướng dẫn`, `Dữ liệu tài nguyên`, `Danh mục tham chiếu`, `Mô tả trường`, `Thông tin mẫu`), hỗ trợ mẫu chung, 6 mẫu nhóm, mẫu cho mọi mục lá chọn được (kể cả do quản trị thêm) và mẫu thử nhiều dòng có dữ liệu giả lập gắn tiền tố `[Mẫu]`.
+- **Trình nhập an toàn (`.xlsx`, `.xml`, `.json`):** nhận diện theo magic bytes, kiểm tra zip bomb/macro/công thức/XXE/DTD/độ sâu/số key/ký tự điều khiển/URL HTTPS, đối chiếu trùng trong file và trong CSDL, xác nhận trong 1 transaction và không bao giờ ghi đè tài nguyên có sẵn.
+
+## Rollback 021
+
+> **Cảnh báo:** Chỉ hoàn tác khi muốn gỡ vùng đệm và nhật ký nhập tài nguyên của Module 4.2. Các tài nguyên đã tạo trong `tourism_resources` được giữ nguyên nhưng `import_batch_id` sẽ đặt về `NULL`.
+
+```sql
+BEGIN;
+DROP INDEX IF EXISTS idx_tourism_resources_import_batch_id;
+ALTER TABLE tourism_resources DROP CONSTRAINT IF EXISTS fk_tourism_resources_import_batch;
+UPDATE tourism_resources SET import_batch_id = NULL WHERE import_batch_id IS NOT NULL;
+DROP TABLE IF EXISTS resource_import_rows;
+DROP TABLE IF EXISTS resource_import_batches;
+DELETE FROM schema_migrations WHERE filename = '021_resource_imports.sql';
+COMMIT;
+```

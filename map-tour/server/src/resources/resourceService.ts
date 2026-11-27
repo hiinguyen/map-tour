@@ -472,7 +472,7 @@ async function ensureVillageExists(client: Pool | PoolClient, villageId: unknown
   return res.rows[0].id;
 }
 
-async function insertResourceEvent(
+export async function insertResourceEvent(
   client: PoolClient,
   params: {
     resourceId: string;
@@ -722,7 +722,7 @@ async function fetchEntityMediaForResource(
   }));
 }
 
-async function findDuplicateResourcesOnClient(
+export async function findDuplicateResourcesOnClient(
   client: Pool | PoolClient,
   params: {
     name?: string | null;

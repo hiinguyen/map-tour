@@ -489,6 +489,13 @@ describe('Migration 020: tourism resources registry (Module 4.4, expand-only)', 
 
   it('supports documented rollback SQL (restores 016 media CHECK, leaves 019 untouched) and cleanly re-applies', async () => {
     const migration020Sql = await fs.readFile(MIGRATION_020_PATH, 'utf-8');
+    const migration021Path = path.join(MIGRATIONS_DIR, '021_resource_imports.sql');
+    const has021 = await pool
+      .query<{ filename: string }>(
+        `SELECT filename FROM schema_migrations WHERE filename = '021_resource_imports.sql'`,
+      )
+      .then((r) => (r.rowCount ?? 0) > 0);
+    const migration021Sql = has021 ? await fs.readFile(migration021Path, 'utf-8') : null;
     const villageRes = await pool.query<{ id: string }>(
       'SELECT id FROM villages ORDER BY created_at ASC LIMIT 1',
     );
@@ -508,6 +515,18 @@ describe('Migration 020: tourism resources registry (Module 4.4, expand-only)', 
     );
 
     try {
+      if (has021) {
+        await pool.query(`
+          BEGIN;
+          DROP INDEX IF EXISTS idx_tourism_resources_import_batch_id;
+          ALTER TABLE tourism_resources DROP CONSTRAINT IF EXISTS fk_tourism_resources_import_batch;
+          DROP TABLE IF EXISTS resource_import_rows;
+          DROP TABLE IF EXISTS resource_import_batches;
+          DELETE FROM schema_migrations WHERE filename = '021_resource_imports.sql';
+          COMMIT;
+        `);
+      }
+
       await pool.query(ROLLBACK_020_SQL);
 
       const remainingTables = await pool.query<{ tablename: string }>(
@@ -556,6 +575,13 @@ describe('Migration 020: tourism resources registry (Module 4.4, expand-only)', 
         `INSERT INTO schema_migrations (filename) VALUES ('020_tourism_resources.sql')
          ON CONFLICT (filename) DO NOTHING`,
       );
+      if (migration021Sql) {
+        await pool.query(migration021Sql);
+        await pool.query(
+          `INSERT INTO schema_migrations (filename) VALUES ('021_resource_imports.sql')
+           ON CONFLICT (filename) DO NOTHING`,
+        );
+      }
     }
 
     // Verify 020 works again after re-apply
