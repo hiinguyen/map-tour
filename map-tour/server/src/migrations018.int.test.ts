@@ -451,6 +451,13 @@ describe('Migration 018: tourism resource categories (CR-02, expand-only)', () =
       )
       .then((r) => (r.rowCount ?? 0) > 0);
     const migration019Sql = has019 ? await fs.readFile(migration019Path, 'utf-8') : null;
+    const migration020Path = path.join(MIGRATIONS_DIR, '020_tourism_resources.sql');
+    const has020 = await pool
+      .query<{ filename: string }>(
+        `SELECT filename FROM schema_migrations WHERE filename = '020_tourism_resources.sql'`,
+      )
+      .then((r) => (r.rowCount ?? 0) > 0);
+    const migration020Sql = has020 ? await fs.readFile(migration020Path, 'utf-8') : null;
     const villageId = await getSeededVillageId();
 
     // Seed a temporary record + category + categorized event so rollback deletes them cleanly
@@ -473,6 +480,21 @@ describe('Migration 018: tourism resource categories (CR-02, expand-only)', () =
          VALUES ($1, 'categorized', 'admin', 'Chính: 1.1.1.1', '{"primary":"1.1.1.1","secondary":[]}'::jsonb)`,
         [tempRecId],
       );
+
+      // If migration 020 is applied (dependent table tourism_resource_category_assignments), drop 020 first
+      if (has020) {
+        await pool.query(`
+          BEGIN;
+          DROP TABLE IF EXISTS tourism_resource_events;
+          DROP TABLE IF EXISTS tourism_resource_survey_links;
+          DROP TABLE IF EXISTS tourism_resource_category_assignments;
+          DROP TRIGGER IF EXISTS trg_tourism_resources_updated_at ON tourism_resources;
+          DROP TABLE IF EXISTS tourism_resources;
+          DROP SEQUENCE IF EXISTS tourism_resource_code_seq;
+          DELETE FROM schema_migrations WHERE filename = '020_tourism_resources.sql';
+          COMMIT;
+        `);
+      }
 
       // If migration 019 is applied (dependent table tourism_resource_category_events), drop 019 first
       if (has019) {
@@ -524,6 +546,14 @@ describe('Migration 018: tourism resource categories (CR-02, expand-only)', () =
         await pool.query(migration019Sql);
         await pool.query(
           `INSERT INTO schema_migrations (filename) VALUES ('019_resource_category_management.sql')
+           ON CONFLICT (filename) DO NOTHING`,
+        );
+      }
+
+      if (migration020Sql) {
+        await pool.query(migration020Sql);
+        await pool.query(
+          `INSERT INTO schema_migrations (filename) VALUES ('020_tourism_resources.sql')
            ON CONFLICT (filename) DO NOTHING`,
         );
       }

@@ -20,6 +20,9 @@ const uploadsDir = path.resolve(process.env.UPLOADS_DIR ?? path.join(serverRootD
 const surveyUploadsDir = path.resolve(
   process.env.SURVEY_UPLOADS_DIR ?? path.join(serverRootDir, 'private-uploads/surveys'),
 );
+const resourceUploadsDir = path.resolve(
+  process.env.RESOURCE_UPLOADS_DIR ?? path.join(serverRootDir, 'private-uploads/resources'),
+);
 
 function isPathInsideOrEqual(candidate: string, parent: string): boolean {
   const rel = path.relative(parent, candidate);
@@ -29,6 +32,12 @@ function isPathInsideOrEqual(candidate: string, parent: string): boolean {
 if (isPathInsideOrEqual(surveyUploadsDir, uploadsDir)) {
   throw new Error(
     `SURVEY_UPLOADS_DIR (${surveyUploadsDir}) must not be inside or equal to public UPLOADS_DIR (${uploadsDir})`,
+  );
+}
+
+if (isPathInsideOrEqual(resourceUploadsDir, uploadsDir)) {
+  throw new Error(
+    `RESOURCE_UPLOADS_DIR (${resourceUploadsDir}) must not be inside or equal to public UPLOADS_DIR (${uploadsDir})`,
   );
 }
 
@@ -50,4 +59,6 @@ export const env = {
   uploadsDir,
   // Private directory for Module 4.1 survey evidence files — never served via /api/uploads.
   surveyUploadsDir,
+  // Private directory for Module 4.4 tourism resource media — never served via /api/uploads (OPEN-03).
+  resourceUploadsDir,
 };

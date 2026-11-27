@@ -205,3 +205,19 @@ export function distanceMeters(p1: LatLng, p2: LatLng): number {
   return Math.sqrt(dLat * dLat + dLng * dLng);
 }
 
+/**
+ * Khoảng cách Haversine trên mặt cầu WGS84 giữa hai điểm [lat, lng], tính bằng mét.
+ */
+export function haversineMeters(p1: LatLng, p2: LatLng): number {
+  const lat1 = p1[0] * DEG_TO_RAD;
+  const lat2 = p2[0] * DEG_TO_RAD;
+  const dLat = (p2[0] - p1[0]) * DEG_TO_RAD;
+  const dLng = (p2[1] - p1[1]) * DEG_TO_RAD;
+  const sinHalfLat = Math.sin(dLat / 2);
+  const sinHalfLng = Math.sin(dLng / 2);
+  const a =
+    sinHalfLat * sinHalfLat +
+    Math.cos(lat1) * Math.cos(lat2) * sinHalfLng * sinHalfLng;
+  return 2 * EARTH_RADIUS_M * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+}
+
