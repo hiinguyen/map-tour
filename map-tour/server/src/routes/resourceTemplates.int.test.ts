@@ -7,6 +7,7 @@ import { pool } from '../db.js';
 import { env } from '../env.js';
 import {
   buildFieldSpecsForTemplate,
+  RESOURCE_GROUP_LABELS,
   SHEET_NAMES,
   TEMPLATE_VERSION,
 } from '../resourceImport/fieldSpec.js';
@@ -135,6 +136,16 @@ describe('Module 4.2 — Dynamic Excel resource template API integration tests',
     expect(genMeta.get('template_version')).toBe(TEMPLATE_VERSION);
     expect(genMeta.get('template_kind')).toBe('general');
     expect(genMeta.get('selectable_category_count')).toBe('36');
+    expect(genMeta.get('timezone')).toBe('Giờ Việt Nam (UTC+7)');
+    const genMetaSheet = genWb.getWorksheet(SHEET_NAMES.META)!;
+    let genAtCell: ExcelJS.Cell | undefined;
+    genMetaSheet.eachRow((row) => {
+      if (String(row.getCell(1).value ?? '') === 'generated_at') {
+        genAtCell = row.getCell(2);
+      }
+    });
+    expect(genAtCell?.value).toBeInstanceOf(Date);
+    expect(genAtCell?.numFmt).toBe('dd/mm/yyyy hh:mm');
 
     // Verify all 6 group templates
     for (const group of ALL_RESOURCE_GROUPS) {
@@ -166,6 +177,27 @@ describe('Module 4.2 — Dynamic Excel resource template API integration tests',
       const meta = readMetaMap(wb);
       expect(meta.get('template_kind')).toBe('group');
       expect(meta.get('group')).toBe(group);
+
+      // Addendum check: user-facing sheets contain Vietnamese labels, not internal jargon or machine keys in titles
+      const guideTitle = String(wb.getWorksheet(SHEET_NAMES.GUIDE)!.getCell('A1').value ?? '');
+      expect(guideTitle).toContain(RESOURCE_GROUP_LABELS[group].toUpperCase());
+      expect(guideTitle).not.toContain(`(${group})`);
+
+      const guideAndSpecText: string[] = [];
+      for (const sheetName of [SHEET_NAMES.GUIDE, SHEET_NAMES.FIELD_SPEC]) {
+        wb.getWorksheet(sheetName)!.eachRow((row) => {
+          row.eachCell((cell) => {
+            if (typeof cell.value === 'string') guideAndSpecText.push(cell.value);
+          });
+        });
+      }
+      const combinedUserText = guideAndSpecText.join('\n');
+      expect(combinedUserText).toContain('Chờ kiểm tra');
+      expect(combinedUserText).not.toContain('pending_review');
+      expect(combinedUserText).not.toContain('(A-3)');
+      expect(combinedUserText).not.toContain('(A-11)');
+      expect(combinedUserText).not.toContain('Module 4.2');
+      expect(combinedUserText).not.toContain('Chung (4.4)');
     }
   });
 

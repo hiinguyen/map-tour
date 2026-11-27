@@ -76,7 +76,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Tối đa 200 ký tự; duy nhất theo nguồn dữ liệu',
     allowedValues: [],
     example: 'SVH-2026-001',
-    sourceRef: 'Chung (4.4)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -87,7 +87,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Bắt buộc, 1–300 ký tự',
     allowedValues: [],
     example: 'Đình làng Ước Lễ',
-    sourceRef: 'Chung (4.4)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -98,7 +98,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Bắt buộc; chọn theo slug hoặc tên làng duy nhất trong hệ thống',
     allowedValues: [],
     example: 'lang-uoc-le',
-    sourceRef: 'Chung (villages)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -112,7 +112,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
       label: RESOURCE_GROUP_LABELS[g],
     })),
     example: 'kien_truc',
-    sourceRef: 'Chung (A-3)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -123,7 +123,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Bắt buộc; chỉ chọn mã mục lá đang sử dụng',
     allowedValues: [],
     example: '1.1.1.1',
-    sourceRef: 'Danh mục 4.3',
+    sourceRef: 'Danh mục tài nguyên',
     isAttribute: false,
   },
   {
@@ -134,7 +134,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Tối đa 3 mã mục lá, cách nhau bằng dấu ";"',
     allowedValues: [],
     example: '1.1.1.3; 1.1.1.5',
-    sourceRef: 'Danh mục 4.3',
+    sourceRef: 'Danh mục tài nguyên',
     isAttribute: false,
   },
   {
@@ -145,7 +145,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Tối đa 500 ký tự',
     allowedValues: [],
     example: 'Công trình tín ngưỡng truyền thống tiêu biểu của làng.',
-    sourceRef: 'Chung (4.4)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -156,7 +156,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Tối đa 20.000 ký tự',
     allowedValues: [],
     example: 'Giới thiệu lịch sử hình thành, kiến trúc và giá trị văn hóa của tài nguyên.',
-    sourceRef: 'Chung (4.4)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -167,7 +167,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Tối đa 500 ký tự',
     allowedValues: [],
     example: 'Thôn Ước Lễ, xã Dân Hòa, huyện Thanh Oai, Hà Nội',
-    sourceRef: 'Chung (4.4)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -178,7 +178,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Số thập phân -90..90; đi kèm kinh độ (Đồng bằng sông Hồng: 19.8..21.8)',
     allowedValues: [],
     example: '20.827225',
-    sourceRef: 'Chung (A-11)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -189,7 +189,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Số thập phân -180..180; đi kèm vĩ độ (Đồng bằng sông Hồng: 105.0..107.2)',
     allowedValues: [],
     example: '105.810244',
-    sourceRef: 'Chung (A-11)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -200,7 +200,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Tối đa 2.000 ký tự',
     allowedValues: [],
     example: 'Tổng hợp từ hồ sơ kiểm kê năm 2026',
-    sourceRef: 'Chung (4.4)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -211,7 +211,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Tối đa 2.000 ký tự (mô tả bằng chữ)',
     allowedValues: [],
     example: 'Quyết định xếp hạng di tích số 123/QĐ-BVHTTDL',
-    sourceRef: 'Nhập liệu (4.2)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
   {
@@ -222,7 +222,7 @@ export const COMMON_COLUMN_SPECS: readonly ImportColumnSpec[] = [
     limits: 'Tối đa 5 URL https://, mỗi URL ≤ 500 ký tự, cách nhau bằng ";"',
     allowedValues: [],
     example: 'https://example.gov.vn/ho-so/dinh-uoc-le',
-    sourceRef: 'Nhập liệu (4.2)',
+    sourceRef: 'Thông tin chung',
     isAttribute: false,
   },
 ];
@@ -286,11 +286,12 @@ export function buildAttributeColumnSpecs(resourceGroup: ResourceGroup): ImportC
   }
 
   return fields.map((field) => {
+    const fieldLabel = getFieldDisplayLabel(field);
     const allowedValues: ImportOptionSpec[] =
       field.type === 'boolean'
         ? [
-            { value: 'Có', label: 'Có (true)' },
-            { value: 'Không', label: 'Không (false)' },
+            { value: 'Có', label: 'Có' },
+            { value: 'Không', label: 'Không' },
           ]
         : field.options
           ? field.options.map((opt) => ({
@@ -301,13 +302,13 @@ export function buildAttributeColumnSpecs(resourceGroup: ResourceGroup): ImportC
 
     return {
       key: `attr.${field.key}`,
-      label: getFieldDisplayLabel(field),
+      label: fieldLabel,
       type: field.type as ImportColumnType,
       required: false,
       limits: describeFieldLimits(field),
       allowedValues,
       example: exampleForField(field),
-      sourceRef: `${form.code} · ${field.key}`,
+      sourceRef: `Biểu mẫu ${form.code} – ${fieldLabel}`,
       isAttribute: true,
       attrFieldKey: field.key,
       fieldDef: field,

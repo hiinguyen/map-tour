@@ -73,3 +73,9 @@ DROP TABLE IF EXISTS resource_import_batches;
 DELETE FROM schema_migrations WHERE filename = '021_resource_imports.sql';
 COMMIT;
 ```
+
+## 4. Phạm vi backend Module 4.2 — Xuất Excel, Public API v1 & Danh mục API (AT-42-02)
+
+- **Xuất Excel theo bộ lọc (`GET /api/admin/resource-exports.xlsx`):** dùng chung bộ dựng truy vấn với `GET /api/admin/resources`, ghi streaming 3 sheet (`Tài nguyên`, `Điều kiện xuất`, `Danh mục`), giữ mã dạng text, ngày dạng `Date`, toạ độ 6 chữ số thập phân, chống formula injection (`'`), giới hạn 5.000 dòng (`413 export_too_large`), không bao giờ xuất dữ liệu nhạy cảm hay trường hạn chế. Khi truyền `group=`, tự động bổ sung các cột thuộc tính chuyên ngành của nhóm đó.
+- **Public API v1 (`/api/v1/*`):** chỉ đọc (`GET`), không yêu cầu khoá, bật CORS `*` không gửi credentials, giới hạn 120 yêu cầu/phút/IP, luôn trả `X-Request-Id` và cấu trúc lỗi chuẩn `{ error: { code, message, details? } }` không lộ stack trace. Cung cấp làng, điểm bản đồ (tương đồng `toTourSite()` + `villageSlug` + `updatedAt`) và cây danh mục chuẩn (không số liệu hồ sơ). Không mở route `/api/v1/resources` (BLOCKED chờ quy tắc công bố).
+- **Danh mục API & Tài liệu tích hợp (`map-tour/server/src/apiCatalog/`):** sổ đăng ký nguồn sự thật duy nhất (`registry.ts`) sinh đồng bộ `MAP_TOUR_API_CATALOG.xlsx` (17 cột tiếng Việt + `Hướng dẫn` + `Thông tin`), `openapi.json` (OpenAPI 3.0.3 kèm `x-planned`) và `API_GUIDE.md` qua lệnh `npm --prefix map-tour/server run api:catalog` (lưu bản tĩnh tại `docs/module-4.2-4.4/api/`), đồng thời tải trực tiếp qua `GET /api/admin/api-catalog.xlsx` và `GET /api/admin/openapi.json`.

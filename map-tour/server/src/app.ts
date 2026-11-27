@@ -12,9 +12,21 @@ import { adminKmlRouter } from './routes/adminKml.js';
 import { adminSurveysRouter } from './routes/adminSurveys.js';
 import { adminResourcesRouter } from './routes/adminResources.js';
 import { adminResourceImportsRouter } from './routes/adminResourceImports.js';
+import { createAdminResourceExportsRouter } from './routes/adminResourceExports.js';
+import { adminApiCatalogRouter } from './routes/adminApiCatalog.js';
+import { createApiV1Router } from './routes/apiV1.js';
 import { createPublicSurveysRouter } from './routes/publicSurveys.js';
 
 export type LocalDatasetMode = 'ephemeral' | 'persistent';
+
+export interface CreateAppOptions {
+  /** Injectable max export rows for GET /api/admin/resource-exports.xlsx (default 5,000). */
+  maxExportRows?: number;
+  /** Injectable rate-limit max requests for /api/v1/* (default 120). */
+  apiV1RateLimitMax?: number;
+  /** Injectable rate-limit window (ms) for /api/v1/* (default 60,000). */
+  apiV1RateLimitWindowMs?: number;
+}
 
 export function resolveLocalDataset(raw: string | undefined): LocalDatasetMode | undefined {
   if (raw === 'ephemeral' || raw === 'persistent') {
@@ -23,8 +35,20 @@ export function resolveLocalDataset(raw: string | undefined): LocalDatasetMode |
   return undefined;
 }
 
-export function createApp(): express.Express {
+export function createApp(options?: CreateAppOptions): express.Express {
   const app = express();
+
+  // Public versioned read-only API v1 MUST be mounted BEFORE global cors() and admin routers:
+  // it sets its own CORS (*, GET/HEAD/OPTIONS only, no credentials), rate limit, 404/405 envelope,
+  // and stack-trace-free error handler so preflight OPTIONS and unknown /api/v1/* paths never leak
+  // into global cors({ origin: env.corsOrigin }) or admin auth.
+  app.use(
+    '/api/v1',
+    createApiV1Router({
+      rateLimitMax: options?.apiV1RateLimitMax,
+      rateLimitWindowMs: options?.apiV1RateLimitWindowMs,
+    }),
+  );
 
   app.use(cors({ origin: env.corsOrigin }));
   // Module 4.1 survey payloads (e.g. 4.1.4 geo_points with labels) can legitimately exceed Express's
@@ -58,6 +82,8 @@ export function createApp(): express.Express {
   app.use('/api', adminSurveysRouter);
   app.use('/api', adminResourcesRouter);
   app.use('/api', adminResourceImportsRouter);
+  app.use('/api', createAdminResourceExportsRouter({ maxExportRows: options?.maxExportRows }));
+  app.use('/api', adminApiCatalogRouter);
 
   // Shared body-parser error mapping across all JSON routes (Module 4.1 and pre-existing routes):
   // maps oversized bodies and malformed JSON to 413/400 JSON instead of falling through to 500.

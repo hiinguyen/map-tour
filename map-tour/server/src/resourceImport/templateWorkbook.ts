@@ -8,6 +8,10 @@ import {
 } from '../survey/resourceCategories.js';
 import { SurveyHttpError } from '../survey/surveyCommon.js';
 import {
+  toVietnamExcelDate,
+  VIETNAM_TIMEZONE_LABEL,
+} from '../resourceExport/exportWorkbook.js';
+import {
   buildFieldSpecsForTemplate,
   deriveGroupForCategory,
   RESOURCE_GROUP_LABELS,
@@ -218,9 +222,10 @@ async function buildWorkbook(params: {
   sampleRows?: Array<Record<string, string | number>>;
   title: string;
 }): Promise<Buffer> {
+  const now = new Date();
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Map Tour Resource Platform';
-  wb.created = new Date();
+  wb.created = toVietnamExcelDate(now);
 
   const specs = buildFieldSpecsForTemplate(params.kind, params.group);
 
@@ -243,17 +248,17 @@ async function buildWorkbook(params: {
     ['Phiên bản cấu trúc', TEMPLATE_VERSION],
     [
       'Mục đích',
-      'Dùng để nhập hàng loạt tài nguyên du lịch vào vùng đệm xem trước (Module 4.2), sau đó xác nhận để tạo mới tài nguyên ở trạng thái chờ duyệt (pending_review).',
+      'Dùng để nhập hàng loạt tài nguyên du lịch vào vùng đệm xem trước, sau đó xác nhận để tạo mới tài nguyên ở trạng thái "Chờ kiểm tra".',
     ],
     ['Bước 1', 'Đọc mô tả từng cột tại sheet "Mô tả trường" và tra mã hợp lệ tại sheet "Danh mục tham chiếu".'],
     ['Bước 2', 'Nhập dữ liệu vào sheet "Dữ liệu tài nguyên", bắt đầu từ DÒNG 3.'],
     ['Bước 3', 'Không chỉnh sửa, xoá hoặc đổi vị trí DÒNG 1 (khoá máy) và không đổi tên sheet.'],
-    ['Bước 4', 'Điền đủ các cột bắt buộc có dấu (*) màu đậm: name, village_slug, resource_group, primary_category.'],
-    ['Bước 5', 'Tải file lên mục "Nhập tài nguyên" trong khu quản trị, nhập tên nguồn dữ liệu và kiểm tra bảng xem trước theo từng dòng/cột.'],
+    ['Bước 4', 'Điền đủ các cột bắt buộc có dấu (*) màu đậm: Tên tài nguyên, Làng, Nhóm tài nguyên, Danh mục chính.'],
+    ['Bước 5', 'Tải tệp lên mục "Nhập tài nguyên" trong khu quản trị, nhập tên nguồn dữ liệu và kiểm tra bảng xem trước theo từng dòng/cột.'],
     ['Bước 6', 'Xác nhận nhập: hệ thống chỉ tạo mới các dòng hợp lệ (dòng nghi trùng cần chọn thủ công "Vẫn tạo mới"; không ghi đè tài nguyên có sẵn).'],
     [
       'Quy tắc dữ liệu',
-      'Tối đa 2.000 dòng/file, dung lượng ≤ 10 MB. Toạ độ dùng hệ thập phân WGS84 (Đồng bằng sông Hồng: vĩ độ 19.8..21.8, kinh độ 105.0..107.2). Nhiều giá trị (danh mục phụ, trường chọn nhiều, URL) ngăn cách bằng dấu chấm phẩy ";". Trường đúng/sai điền "Có" hoặc "Không". URL minh chứng chỉ nhận https:// (tối đa 5 URL).',
+      'Tối đa 2.000 dòng/tệp, dung lượng ≤ 10 MB. Toạ độ dùng hệ thập phân WGS84 (Đồng bằng sông Hồng: vĩ độ 19.8..21.8, kinh độ 105.0..107.2). Nhiều giá trị (danh mục phụ, trường chọn nhiều, liên kết minh chứng) ngăn cách bằng dấu chấm phẩy ";". Trường đúng/sai điền "Có" hoặc "Không". Liên kết minh chứng chỉ nhận https:// (tối đa 5 liên kết).',
     ],
     [
       'An toàn tệp',
@@ -261,7 +266,7 @@ async function buildWorkbook(params: {
     ],
     [
       'Lỗi thường gặp',
-      '1) Sai mã làng hoặc tên làng không duy nhất; 2) Chọn danh mục cha hoặc danh mục ngừng sử dụng; 3) Nhập vĩ độ nhưng thiếu kinh độ; 4) Trùng mã external_ref hoặc trùng tên trong cùng file; 5) Ô chứa công thức Excel.',
+      '1) Sai mã làng hoặc tên làng không duy nhất; 2) Chọn danh mục cha hoặc danh mục ngừng sử dụng; 3) Nhập vĩ độ nhưng thiếu kinh độ; 4) Trùng mã tham chiếu ngoài hoặc trùng tên trong cùng tệp; 5) Ô chứa công thức Excel.',
     ],
   ];
 
@@ -286,13 +291,13 @@ async function buildWorkbook(params: {
   // =========================================================================
   const refSheet = wb.addWorksheet(SHEET_NAMES.REFERENCE);
   refSheet.getRow(1).values = [
-    'village_slug',
-    'ten_lang',
-    'resource_group',
-    'ten_nhom',
-    'category_code',
-    'duong_dan_danh_muc',
-    'gia_tri_dung_sai',
+    'Mã làng',
+    'Tên làng',
+    'Mã nhóm',
+    'Tên nhóm tài nguyên',
+    'Mã danh mục',
+    'Đường dẫn danh mục',
+    'Giá trị đúng/sai',
   ];
   refSheet.getRow(1).font = { bold: true };
 
@@ -328,7 +333,7 @@ async function buildWorkbook(params: {
     if (spec.isAttribute && spec.type === 'single' && spec.allowedValues.length > 0) {
       const colIdx = nextRefCol;
       nextRefCol += 1;
-      refSheet.getRow(1).getCell(colIdx).value = spec.key;
+      refSheet.getRow(1).getCell(colIdx).value = spec.label;
       spec.allowedValues.forEach((opt, idx) => {
         refSheet.getRow(idx + 2).getCell(colIdx).value = opt.value;
       });
@@ -471,7 +476,7 @@ async function buildWorkbook(params: {
     'Giới hạn',
     'Giá trị hợp lệ',
     'Ví dụ',
-    'Nguồn 4.1',
+    'Nguồn trường',
   ];
   specSheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
   specSheet.getRow(1).fill = {
@@ -484,7 +489,9 @@ async function buildWorkbook(params: {
     const row = specSheet.getRow(idx + 2);
     const allowedText =
       spec.allowedValues.length > 0
-        ? spec.allowedValues.map((o) => `${o.value} (${o.label})`).join('; ')
+        ? spec.allowedValues
+            .map((o) => (o.value === o.label ? o.value : `${o.value} (${o.label})`))
+            .join('; ')
         : '';
     row.values = [
       spec.key,
@@ -517,21 +524,25 @@ async function buildWorkbook(params: {
   metaSheet.getRow(1).values = ['Thuộc tính', 'Giá trị'];
   metaSheet.getRow(1).font = { bold: true };
 
-  const metaEntries: Array<[string, string | number]> = [
+  const metaEntries: Array<[string, string | number | Date, boolean?]> = [
     ['template_version', TEMPLATE_VERSION],
     ['template_kind', params.kind],
     ['group', params.group ?? ''],
     ['category_code', params.categoryNode?.code ?? ''],
-    ['generated_at', new Date().toISOString()],
+    ['generated_at', toVietnamExcelDate(now), true],
+    ['timezone', VIETNAM_TIMEZONE_LABEL],
     ['selectable_category_count', params.selectableLeaves.length],
     ['sample_row_count', params.sampleRows?.length ?? 0],
     ['security_note', 'Máy chủ không tin thông tin này; mọi dòng dữ liệu đều được kiểm tra lại khi nhập.'],
   ];
 
-  metaEntries.forEach(([k, v], idx) => {
+  metaEntries.forEach(([k, v, isDate], idx) => {
     const r = metaSheet.getRow(idx + 2);
     r.getCell(1).value = k;
     r.getCell(2).value = v;
+    if (isDate) {
+      r.getCell(2).numFmt = 'dd/mm/yyyy hh:mm';
+    }
   });
 
   const arrayBuffer = await wb.xlsx.writeBuffer();
@@ -586,7 +597,7 @@ export async function generateGroupTemplate(
     villages,
     selectableLeaves,
     byCode: lookup.byCode,
-    title: `NHÓM ${RESOURCE_GROUP_LABELS[group].toUpperCase()} (${group})`,
+    title: `NHÓM ${RESOURCE_GROUP_LABELS[group].toUpperCase()}`,
   });
 
   return {

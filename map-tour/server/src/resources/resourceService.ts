@@ -110,7 +110,7 @@ const EFFECTIVE_LAT_EXPR =
 const EFFECTIVE_LNG_EXPR =
   'COALESCE(r.position_lng, s.position_lng, hb_s.position_lng, dai_s.position_lng)';
 
-const ENTITY_JOINS_SQL = `
+export const ENTITY_JOINS_SQL = `
   JOIN villages v ON v.id = r.village_id
   LEFT JOIN sites s ON s.id = r.linked_site_id
   LEFT JOIN heritage_buildings hb ON hb.id = r.linked_heritage_building_id
@@ -123,7 +123,7 @@ const ENTITY_JOINS_SQL = `
   LEFT JOIN media cover_m ON cover_m.id = r.cover_media_id
 `;
 
-const RESOURCE_SELECT_COLUMNS = `
+export const RESOURCE_SELECT_COLUMNS = `
   r.id, r.code, r.village_id, v.name AS village_name, v.slug AS village_slug,
   r.resource_group,
   r.name AS raw_name,
@@ -151,7 +151,7 @@ const RESOURCE_SELECT_COLUMNS = `
   r.revision, r.created_at, r.updated_at
 `;
 
-interface JoinedResourceRow {
+export interface JoinedResourceRow {
   id: string;
   code: string;
   village_id: string;
@@ -266,7 +266,7 @@ function isRowLinked(row: {
   );
 }
 
-function extractLinkedEntity(row: JoinedResourceRow): LinkedEntitySummaryDto | null {
+export function extractLinkedEntity(row: JoinedResourceRow): LinkedEntitySummaryDto | null {
   if (row.linked_site_id) {
     return { type: 'site', id: row.linked_site_id, name: row.linked_site_name ?? '' };
   }
@@ -314,7 +314,7 @@ function extractOverrides(row: JoinedResourceRow): OverridableField[] {
   return overrides;
 }
 
-function deriveNature(
+export function deriveNature(
   resourceGroup: ResourceGroup,
   primaryCode: string | null,
   catByCode: ReadonlyMap<string, ResourceCategoryNodeDto>,
@@ -449,13 +449,18 @@ function parseOptionalRevision(raw: unknown): number | undefined {
 async function resolveVillageFilter(
   client: Pool | PoolClient,
   rawVillage: string,
-): Promise<{ id: string } | null> {
+): Promise<{ id: string; name: string; slug: string | null } | null> {
   if (isUuid(rawVillage)) {
-    return { id: rawVillage };
+    const res = await client.query<{ id: string; name: string; slug: string | null }>(
+      'SELECT id, name, slug FROM villages WHERE id = $1',
+      [rawVillage],
+    );
+    return res.rows[0] ?? null;
   }
-  const res = await client.query<{ id: string }>('SELECT id FROM villages WHERE slug = $1', [
-    rawVillage,
-  ]);
+  const res = await client.query<{ id: string; name: string; slug: string | null }>(
+    'SELECT id, name, slug FROM villages WHERE slug = $1',
+    [rawVillage],
+  );
   return res.rows[0] ?? null;
 }
 
@@ -498,7 +503,7 @@ export async function insertResourceEvent(
   );
 }
 
-async function fetchCategoriesForResources(
+export async function fetchCategoriesForResources(
   client: Pool | PoolClient,
   resourceIds: readonly string[],
   catLookup: {
@@ -547,7 +552,7 @@ async function fetchCategoriesForResources(
   return result;
 }
 
-async function fetchCountsForResources(
+export async function fetchCountsForResources(
   client: Pool | PoolClient,
   resourceIds: readonly string[],
 ): Promise<{ surveyCounts: Map<string, number>; mediaCounts: Map<string, number> }> {
@@ -1010,8 +1015,27 @@ async function fetchLinkedEntityName(
 
 function parseIsoTimestampFilter(raw: string, fieldName: string, endOfDayIfDateOnly: boolean): string {
   const trimmed = raw.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    const candidate = endOfDayIfDateOnly ? `${trimmed}T23:59:59.999Z` : `${trimmed}T00:00:00.000Z`;
+  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (dateOnlyMatch) {
+    const year = Number(dateOnlyMatch[1]);
+    const month = Number(dateOnlyMatch[2]);
+    const day = Number(dateOnlyMatch[3]);
+    const check = new Date(Date.UTC(year, month - 1, day));
+    if (
+      month < 1 ||
+      month > 12 ||
+      day < 1 ||
+      day > 31 ||
+      check.getUTCFullYear() !== year ||
+      check.getUTCMonth() !== month - 1 ||
+      check.getUTCDate() !== day
+    ) {
+      throw new SurveyHttpError(400, `Tham số ${fieldName} không đúng định dạng ngày.`);
+    }
+    // Interpret date-only filters as Vietnam calendar days (Asia/Ho_Chi_Minh, UTC+7, no DST)
+    const candidate = endOfDayIfDateOnly
+      ? `${trimmed}T23:59:59.999+07:00`
+      : `${trimmed}T00:00:00.000+07:00`;
     const dt = new Date(candidate);
     if (Number.isNaN(dt.getTime())) {
       throw new SurveyHttpError(400, `Tham số ${fieldName} không đúng định dạng ngày.`);
@@ -1072,12 +1096,35 @@ export interface ListResourcesFilters {
   pageSize?: string;
 }
 
-export async function listResources(
+export interface BuiltResourceListQuery {
+  empty: boolean;
+  cteSql: string;
+  natureJoinSql: string;
+  whereSql: string;
+  orderBySql: string;
+  params: unknown[];
+  needsEntityJoinsForCount: boolean;
+  sortKey: 'name' | 'updated_at' | 'code';
+  orderKey: 'asc' | 'desc';
+  resolvedVillage: { id: string; name: string; slug: string | null } | null;
+  resolvedGroup: ResourceGroup | null;
+  resolvedStatus: ResourceStatus | null;
+  resolvedNature: ResourceNature | null;
+  resolvedLinked: boolean | null;
+  resolvedCategoryCode: string | null;
+  resolvedUpdatedFrom: string | null;
+  resolvedUpdatedTo: string | null;
+  resolvedQ: string | null;
+}
+
+/**
+ * Shared filter/sort SQL builder for BOTH `GET /api/admin/resources` and
+ * `GET /api/admin/resource-exports.xlsx` (single source of truth).
+ */
+export async function buildResourceListQuery(
   pool: Pool,
   filters: ListResourcesFilters,
-): Promise<ListResourcesResultDto> {
-  const { page, pageSize, offset } = parsePagination(filters.page, filters.pageSize);
-
+): Promise<BuiltResourceListQuery> {
   const sortKey = filters.sort && filters.sort !== '' ? filters.sort : 'updated_at';
   if (sortKey !== 'name' && sortKey !== 'updated_at' && sortKey !== 'code') {
     throw new SurveyHttpError(400, 'Tham số sort chỉ chấp nhận name, updated_at hoặc code.');
@@ -1091,18 +1138,51 @@ export async function listResources(
 
   const clauses: string[] = [];
   const params: unknown[] = [];
+  let resolvedVillage: { id: string; name: string; slug: string | null } | null = null;
+  let resolvedGroup: ResourceGroup | null = null;
+  let resolvedStatus: ResourceStatus | null = null;
+  let resolvedNature: ResourceNature | null = null;
+  let resolvedLinked: boolean | null = null;
+  let resolvedCategoryCode: string | null = null;
+  let resolvedUpdatedFrom: string | null = null;
+  let resolvedUpdatedTo: string | null = null;
+  let resolvedQ: string | null = null;
+  let needsEntityJoinsForCount = false;
+
+  const makeEmpty = (): BuiltResourceListQuery => ({
+    empty: true,
+    cteSql: '',
+    natureJoinSql: '',
+    whereSql: '',
+    orderBySql: 'r.updated_at DESC, r.code ASC',
+    params: [],
+    needsEntityJoinsForCount: false,
+    sortKey,
+    orderKey,
+    resolvedVillage,
+    resolvedGroup,
+    resolvedStatus,
+    resolvedNature,
+    resolvedLinked,
+    resolvedCategoryCode,
+    resolvedUpdatedFrom,
+    resolvedUpdatedTo,
+    resolvedQ,
+  });
 
   if (filters.village !== undefined && filters.village !== '') {
     const resolved = await resolveVillageFilter(pool, filters.village);
     if (!resolved) {
-      return { items: [], total: 0, page, pageSize };
+      return makeEmpty();
     }
+    resolvedVillage = resolved;
     params.push(resolved.id);
     clauses.push(`r.village_id = $${params.length}`);
   }
 
   if (filters.group !== undefined && filters.group !== '') {
     const group = parseResourceGroup(filters.group);
+    resolvedGroup = group;
     params.push(group);
     clauses.push(`r.resource_group = $${params.length}`);
   }
@@ -1111,16 +1191,19 @@ export async function listResources(
     if (!RESOURCE_STATUS_SET.has(filters.status as ResourceStatus)) {
       throw new SurveyHttpError(400, 'Trạng thái lọc không hợp lệ.');
     }
+    resolvedStatus = filters.status as ResourceStatus;
     params.push(filters.status);
     clauses.push(`r.status = $${params.length}`);
   }
 
   if (filters.linked !== undefined && filters.linked !== '') {
     if (filters.linked === 'true') {
+      resolvedLinked = true;
       clauses.push(
         `num_nonnulls(r.linked_site_id, r.linked_heritage_building_id, r.linked_decorative_art_item_id, r.linked_intangible_heritage_item_id, r.linked_craft_product_id) = 1`,
       );
     } else if (filters.linked === 'false') {
+      resolvedLinked = false;
       clauses.push(
         `num_nonnulls(r.linked_site_id, r.linked_heritage_building_id, r.linked_decorative_art_item_id, r.linked_intangible_heritage_item_id, r.linked_craft_product_id) = 0`,
       );
@@ -1133,23 +1216,32 @@ export async function listResources(
     if (!isValidCategoryCodeFormat(filters.category)) {
       throw new SurveyHttpError(400, 'Mã danh mục tài nguyên lọc không hợp lệ.');
     }
-    params.push(filters.category);
-    const rootParam = params.length;
+    resolvedCategoryCode = filters.category;
+    const branchRes = await pool.query<{ code: string }>(
+      `WITH RECURSIVE branch AS (
+         SELECT code
+           FROM tourism_resource_categories
+          WHERE code = $1
+         UNION ALL
+         SELECT c.code
+           FROM tourism_resource_categories c
+           JOIN branch b ON c.parent_code = b.code
+       )
+       SELECT code FROM branch`,
+      [filters.category],
+    );
+    const branchCodes = branchRes.rows.map((row) => row.code);
+    if (branchCodes.length === 0) {
+      return makeEmpty();
+    }
+    params.push(branchCodes);
+    const branchParam = params.length;
     clauses.push(
       `EXISTS (
-        WITH RECURSIVE branch AS (
-          SELECT code
-            FROM tourism_resource_categories
-           WHERE code = $${rootParam}
-          UNION ALL
-          SELECT c.code
-            FROM tourism_resource_categories c
-            JOIN branch b ON c.parent_code = b.code
-        )
         SELECT 1
           FROM tourism_resource_category_assignments trca
-          JOIN branch b ON b.code = trca.category_code
          WHERE trca.resource_id = r.id
+           AND trca.category_code = ANY($${branchParam}::text[])
       )`,
     );
   }
@@ -1158,6 +1250,7 @@ export async function listResources(
     if (!RESOURCE_NATURE_SET.has(filters.nature as ResourceNature)) {
       throw new SurveyHttpError(400, 'Tham số nature chỉ chấp nhận culture hoặc nature.');
     }
+    resolvedNature = filters.nature as ResourceNature;
     params.push(filters.nature);
     const natureParam = params.length;
     clauses.push(
@@ -1174,19 +1267,23 @@ export async function listResources(
 
   if (filters.updatedFrom !== undefined && filters.updatedFrom !== '') {
     const iso = parseIsoTimestampFilter(filters.updatedFrom, 'updatedFrom', false);
+    resolvedUpdatedFrom = iso;
     params.push(iso);
     clauses.push(`r.updated_at >= $${params.length}::timestamptz`);
   }
 
   if (filters.updatedTo !== undefined && filters.updatedTo !== '') {
     const iso = parseIsoTimestampFilter(filters.updatedTo, 'updatedTo', true);
+    resolvedUpdatedTo = iso;
     params.push(iso);
     clauses.push(`r.updated_at <= $${params.length}::timestamptz`);
   }
 
   if (filters.q !== undefined && filters.q.trim() !== '') {
+    resolvedQ = filters.q.trim();
     const normalizedQ = normalizeNameKey(filters.q);
     if (normalizedQ.length > 0) {
+      needsEntityJoinsForCount = true;
       const pattern = `%${escapeLikePrefix(normalizedQ)}%`;
       params.push(pattern);
       const qParam = params.length;
@@ -1231,14 +1328,47 @@ export async function listResources(
         ? `r.code ${direction}`
         : `r.updated_at ${direction}, r.code ASC`;
 
+  return {
+    empty: false,
+    cteSql,
+    natureJoinSql,
+    whereSql,
+    orderBySql,
+    params,
+    needsEntityJoinsForCount,
+    sortKey,
+    orderKey,
+    resolvedVillage,
+    resolvedGroup,
+    resolvedStatus,
+    resolvedNature,
+    resolvedLinked,
+    resolvedCategoryCode,
+    resolvedUpdatedFrom,
+    resolvedUpdatedTo,
+    resolvedQ,
+  };
+}
+
+export async function listResources(
+  pool: Pool,
+  filters: ListResourcesFilters,
+): Promise<ListResourcesResultDto> {
+  const { page, pageSize, offset } = parsePagination(filters.page, filters.pageSize);
+  const query = await buildResourceListQuery(pool, filters);
+  if (query.empty) {
+    return { items: [], total: 0, page, pageSize };
+  }
+
+  const countFromJoins = query.needsEntityJoinsForCount ? ENTITY_JOINS_SQL : '';
   const countRes = await pool.query<{ total: number }>(
-    `${cteSql}
+    `${query.cteSql}
      SELECT COUNT(*)::int AS total
        FROM tourism_resources r
-       ${ENTITY_JOINS_SQL}
-       ${natureJoinSql}
-       ${whereSql}`,
-    params,
+       ${countFromJoins}
+       ${query.natureJoinSql}
+       ${query.whereSql}`,
+    query.params,
   );
   const total = countRes.rows[0]?.total ?? 0;
 
@@ -1246,15 +1376,15 @@ export async function listResources(
     return { items: [], total: 0, page, pageSize };
   }
 
-  const listParams = [...params, pageSize, offset];
+  const listParams = [...query.params, pageSize, offset];
   const rowsRes = await pool.query<JoinedResourceRow>(
-    `${cteSql}
+    `${query.cteSql}
      SELECT ${RESOURCE_SELECT_COLUMNS}
        FROM tourism_resources r
        ${ENTITY_JOINS_SQL}
-       ${natureJoinSql}
-       ${whereSql}
-      ORDER BY ${orderBySql}
+       ${query.natureJoinSql}
+       ${query.whereSql}
+      ORDER BY ${query.orderBySql}
       LIMIT $${listParams.length - 1}
      OFFSET $${listParams.length}`,
     listParams,

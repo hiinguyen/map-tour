@@ -1,0 +1,5731 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Map Tour — Danh mục API Tài nguyên Du lịch & Dữ liệu Làng",
+    "version": "1.0.0",
+    "description": "Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.\n\nTài liệu sinh tự động từ sổ đăng ký API nguồn sự thật duy nhất. Các API đang tạm chặn hoặc dự kiến được liệt kê ở mục x-planned.",
+    "x-generated-at": "2026-11-27T10:34:40.834Z"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8787",
+      "description": "Máy chủ phát triển cục bộ"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "AdminKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-admin-key",
+        "description": "Khoá quản trị gửi qua header x-admin-key (ví dụ: x-admin-key: <ADMIN_KEY>)."
+      },
+      "SurveyToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-survey-token",
+        "description": "Mã phiên chỉnh sửa hồ sơ đóng góp khảo sát gửi qua header x-survey-token."
+      }
+    },
+    "parameters": {
+      "PageParam": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "Số trang (>= 1, mặc định 1)",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      },
+      "PageSizeParam": {
+        "name": "pageSize",
+        "in": "query",
+        "required": false,
+        "description": "Số bản ghi mỗi trang (1..100, mặc định 20)",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "UpdatedSinceParam": {
+        "name": "updatedSince",
+        "in": "query",
+        "required": false,
+        "description": "Mốc thời gian ISO 8601 để đồng bộ tăng dần (ví dụ 2026-01-01T00:00:00Z)",
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "SearchQueryParam": {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "description": "Từ khoá tìm kiếm không phân biệt dấu tiếng Việt",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {
+      "ApiV1ErrorEnvelope": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "invalid_parameter"
+              },
+              "message": {
+                "type": "string",
+                "example": "Tham số pageSize phải từ 1 đến 100."
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      },
+      "StandardError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "ephemeral",
+              "persistent"
+            ]
+          }
+        }
+      },
+      "ApiV1Meta": {
+        "type": "object",
+        "required": [
+          "version",
+          "name",
+          "endpoints",
+          "pagination",
+          "rateLimit"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "example": "v1"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "endpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "defaultPageSize": {
+                "type": "integer"
+              },
+              "maxPageSize": {
+                "type": "integer"
+              }
+            }
+          },
+          "rateLimit": {
+            "type": "object",
+            "properties": {
+              "maxRequests": {
+                "type": "integer"
+              },
+              "windowSeconds": {
+                "type": "integer"
+              }
+            }
+          },
+          "documentation": {
+            "type": "object",
+            "properties": {
+              "openapi": {
+                "type": "string"
+              },
+              "catalog": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "VillageSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "mainOccupations"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "adminLocation": {
+            "type": "string",
+            "nullable": true
+          },
+          "mainOccupations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "foundedPeriod": {
+            "type": "string",
+            "nullable": true
+          },
+          "coverUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "VillageSummaryList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/VillageSummary"
+        }
+      },
+      "VillageSummaryV1": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/VillageSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "updatedAt"
+            ],
+            "properties": {
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "PaginatedVillagesV1": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VillageSummaryV1"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        }
+      },
+      "TourSite": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "category",
+          "description",
+          "village",
+          "position"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "point",
+              "area"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "village": {
+            "type": "string"
+          },
+          "position": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "boundary": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "areaM2": {
+            "type": "number"
+          },
+          "spanM": {
+            "type": "number"
+          },
+          "estimatedRadiusM": {
+            "type": "number"
+          },
+          "landAreaM2": {
+            "type": "number"
+          },
+          "panorama": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "attribution": {
+                "type": "string"
+              }
+            }
+          },
+          "cover": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "attribution": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "TourSiteList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TourSite"
+        }
+      },
+      "TourSiteV1": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TourSite"
+          },
+          {
+            "type": "object",
+            "required": [
+              "villageSlug",
+              "updatedAt"
+            ],
+            "properties": {
+              "villageSlug": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "PaginatedSitesV1": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TourSiteV1"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        }
+      },
+      "PublicCategory": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "level",
+          "isLeaf",
+          "isActive",
+          "path"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "level": {
+            "type": "integer"
+          },
+          "examples": {
+            "type": "string",
+            "nullable": true
+          },
+          "isLeaf": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PaginatedCategoriesV1": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCategory"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        }
+      },
+      "PublicCategoryTreeNode": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "level",
+          "isLeaf",
+          "isActive",
+          "children"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "level": {
+            "type": "integer"
+          },
+          "examples": {
+            "type": "string",
+            "nullable": true
+          },
+          "isLeaf": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCategoryTreeNode"
+            }
+          }
+        }
+      },
+      "CategoryTreeV1": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCategoryTreeNode"
+            }
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "GenericObject": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "GenericArray": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "get_SYS_01",
+        "tags": [
+          "Hệ thống"
+        ],
+        "summary": "Kiểm tra sức khoẻ dịch vụ",
+        "description": "Kiểm tra trạng thái hoạt động của máy chủ API.\n\nGhi chú: Dùng cho healthcheck của container và cân bằng tải.",
+        "x-api-id": "SYS-01",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON { status: \"ok\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/villages": {
+      "get": {
+        "operationId": "get_WEB_01",
+        "tags": [
+          "Dữ liệu làng & bản đồ (Web)"
+        ],
+        "summary": "Danh sách làng công khai",
+        "description": "Cung cấp danh sách tóm tắt các làng phục vụ giao diện bản đồ công khai.\n\nGhi chú: Endpoint không gắn phiên bản phục vụ trang web hiện hữu; hệ thống tích hợp ngoài nên dùng /api/v1/villages.",
+        "x-api-id": "WEB-01",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Mảng JSON tóm tắt làng (id, slug, name, adminLocation, mainOccupations, foundedPeriod, coverUrl)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageSummaryList"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/villages/{slug}": {
+      "get": {
+        "operationId": "get_WEB_02",
+        "tags": [
+          "Dữ liệu làng & bản đồ (Web)"
+        ],
+        "summary": "Hồ sơ chi tiết một làng",
+        "description": "Trả hồ sơ chi tiết làng (lịch sử, sản phẩm nghề công khai, công trình kiến trúc nổi bật, điểm bản đồ, thống kê).\n\nGhi chú: Không bao gồm bảng nội bộ sản phẩm nghề hay dữ liệu khảo sát.",
+        "x-api-id": "WEB-02",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn slug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON chi tiết hồ sơ làng (không chứa dữ liệu nội bộ doanh thu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/villages/{slug}/sites": {
+      "get": {
+        "operationId": "get_WEB_03",
+        "tags": [
+          "Dữ liệu làng & bản đồ (Web)"
+        ],
+        "summary": "Danh sách điểm bản đồ của một làng",
+        "description": "Trả danh sách điểm/vùng trên bản đồ thuộc một làng theo định dạng bản đồ công khai.\n\nGhi chú: Hệ thống tích hợp ngoài nên dùng /api/v1/villages/:slug/sites để có phân trang và đồng bộ tăng dần.",
+        "x-api-id": "WEB-03",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn slug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mảng JSON các điểm bản đồ (id, kind, name, category, description, village, position, boundary?, cover?, panorama?)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TourSiteList"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1": {
+      "get": {
+        "operationId": "get_PUB_01",
+        "tags": [
+          "API công khai v1"
+        ],
+        "summary": "Thông tin tổng quan API v1",
+        "description": "Cung cấp thông tin phiên bản, danh sách endpoint công khai, giới hạn phân trang và tần suất của API v1.\n\nGhi chú: Giới hạn 120 yêu cầu/phút/IP; luôn trả header X-Request-Id.",
+        "x-api-id": "PUB-01",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON siêu dữ liệu phiên bản v1, danh sách endpoint và chính sách giới hạn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1Meta"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages": {
+      "get": {
+        "operationId": "get_PUB_02",
+        "tags": [
+          "API công khai v1"
+        ],
+        "summary": "Danh sách làng (v1)",
+        "description": "Tra cứu danh sách làng công khai có phân trang, tìm kiếm không dấu, sắp xếp và đồng bộ tăng dần.\n\nGhi chú: Trường dữ liệu tương đồng /api/villages cộng thêm updatedAt; không bao giờ trả dữ liệu khảo sát hay quản trị.",
+        "x-api-id": "PUB-02",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/UpdatedSinceParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: VillageSummary[], total, page, pageSize } (kèm updatedAt)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedVillagesV1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{slug}": {
+      "get": {
+        "operationId": "get_PUB_03",
+        "tags": [
+          "API công khai v1"
+        ],
+        "summary": "Chi tiết một làng (v1)",
+        "description": "Lấy thông tin tóm tắt công khai của một làng theo slug.\n\nGhi chú: Trả 404 theo cấu trúc lỗi chuẩn { error: { code: \"not_found\", message } } nếu không tồn tại.",
+        "x-api-id": "PUB-03",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn slug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON VillageSummary kèm updatedAt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageSummaryV1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{slug}/sites": {
+      "get": {
+        "operationId": "get_PUB_04",
+        "tags": [
+          "API công khai v1"
+        ],
+        "summary": "Danh sách điểm bản đồ theo làng (v1)",
+        "description": "Lấy danh sách điểm/vùng bản đồ công khai thuộc một làng cụ thể có phân trang, lọc và đồng bộ tăng dần.\n\nGhi chú: Trả 404 nếu slug làng không tồn tại.",
+        "x-api-id": "PUB-04",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn slug"
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/UpdatedSinceParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: TourSiteV1[], total, page, pageSize } (đúng cấu trúc điểm bản đồ công khai + villageSlug + updatedAt)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedSitesV1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sites": {
+      "get": {
+        "operationId": "get_PUB_05",
+        "tags": [
+          "API công khai v1"
+        ],
+        "summary": "Danh sách điểm bản đồ toàn hệ thống (v1)",
+        "description": "Tra cứu và đồng bộ tăng dần toàn bộ điểm bản đồ công khai trên các làng.\n\nGhi chú: Chỉ trả các điểm bản đồ đã công khai; không lộ dữ liệu nội bộ hay khảo sát.",
+        "x-api-id": "PUB-05",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/UpdatedSinceParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: TourSiteV1[], total, page, pageSize }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedSitesV1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sites/{id}": {
+      "get": {
+        "operationId": "get_PUB_06",
+        "tags": [
+          "API công khai v1"
+        ],
+        "summary": "Chi tiết một điểm bản đồ (v1)",
+        "description": "Lấy thông tin công khai của một điểm bản đồ theo mã định danh UUID.\n\nGhi chú: UUID không hợp lệ hoặc không tồn tại đều trả 404 not_found.",
+        "x-api-id": "PUB-06",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON TourSiteV1 (cấu trúc điểm bản đồ công khai + villageSlug + updatedAt)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TourSiteV1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resource-categories": {
+      "get": {
+        "operationId": "get_PUB_07",
+        "tags": [
+          "API công khai v1"
+        ],
+        "summary": "Danh mục phân loại tài nguyên dạng phẳng (v1)",
+        "description": "Cung cấp bảng mã phân loại tài nguyên du lịch dạng danh sách phẳng để hệ thống ngoài đối chiếu mã chuẩn.\n\nGhi chú: Không trả số liệu sử dụng nội bộ hay thống kê hồ sơ khảo sát.",
+        "x-api-id": "PUB-07",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: PublicCategory[], total, page, pageSize } (code, name, parentCode, level, examples, isLeaf, isActive, path)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedCategoriesV1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resource-categories/tree": {
+      "get": {
+        "operationId": "get_PUB_08",
+        "tags": [
+          "API công khai v1"
+        ],
+        "summary": "Cây danh mục phân loại tài nguyên (v1)",
+        "description": "Cung cấp cây phân loại tài nguyên du lịch dạng phân cấp đầy đủ.\n\nGhi chú: Không trả số liệu sử dụng hồ sơ hay tài nguyên nội bộ.",
+        "x-api-id": "PUB-08",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON { items: PublicCategoryTreeNode[], total }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryTreeV1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/surveys/forms": {
+      "get": {
+        "operationId": "get_SRV_PUB_01",
+        "tags": [
+          "Khảo sát công cộng"
+        ],
+        "summary": "Danh sách biểu mẫu khảo sát công khai",
+        "description": "Trả định nghĩa 5 biểu mẫu khảo sát công khai để giao diện đóng góp hiển thị.\n\nGhi chú: Phản hồi luôn đặt Cache-Control: no-store.",
+        "x-api-id": "SRV-PUB-01",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Mảng JSON định nghĩa 5 biểu mẫu khảo sát (không chứa trường hạn chế quản trị)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericArray"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/surveys": {
+      "post": {
+        "operationId": "post_SRV_PUB_02",
+        "tags": [
+          "Khảo sát công cộng"
+        ],
+        "summary": "Tạo bản nháp đóng góp khảo sát",
+        "description": "Khởi tạo hồ sơ đóng góp khảo sát mới và cấp mã phiên chỉnh sửa (x-survey-token).\n\nGhi chú: Thông tin người đóng góp được lưu tách biệt và không bao giờ công khai.",
+        "x-api-id": "SRV-PUB-02",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "JSON hồ sơ vừa tạo kèm token phiên chỉnh sửa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/surveys/{id}": {
+      "get": {
+        "operationId": "get_SRV_PUB_03",
+        "tags": [
+          "Khảo sát công cộng"
+        ],
+        "summary": "Đọc bản nháp đóng góp khảo sát",
+        "description": "Đọc lại nội dung bản đóng góp đang soạn bằng mã phiên x-survey-token.\n\nGhi chú: Không chấp nhận truyền token qua query string.",
+        "x-api-id": "SRV-PUB-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "SurveyToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON chi tiết hồ sơ khảo sát của phiên hiện tại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "put_SRV_PUB_04",
+        "tags": [
+          "Khảo sát công cộng"
+        ],
+        "summary": "Lưu cập nhật bản nháp đóng góp",
+        "description": "Lưu nội dung câu trả lời của bản đóng góp khảo sát (có kiểm tra khoá lạc quan revision).\n\nGhi chú: Giới hạn thân JSON tối đa 1 MB.",
+        "x-api-id": "SRV-PUB-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "SurveyToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON hồ sơ đã cập nhật kèm revision mới",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/surveys/{id}/submit": {
+      "post": {
+        "operationId": "post_SRV_PUB_05",
+        "tags": [
+          "Khảo sát công cộng"
+        ],
+        "summary": "Gửi duyệt bản đóng góp khảo sát",
+        "description": "Chuyển bản đóng góp khảo sát sang trạng thái đã gửi để quản trị viên thẩm định.\n\nGhi chú: Đóng góp chưa duyệt không tự chuyển thành tài nguyên du lịch chính thức.",
+        "x-api-id": "SRV-PUB-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "SurveyToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON hồ sơ ở trạng thái đã gửi duyệt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/surveys/{id}/media": {
+      "post": {
+        "operationId": "post_SRV_PUB_06",
+        "tags": [
+          "Khảo sát công cộng"
+        ],
+        "summary": "Tải lên ảnh/tài liệu minh chứng đóng góp",
+        "description": "Đính kèm ảnh (JPG/PNG/WEBP) hoặc tài liệu PDF minh chứng cho một trường khảo sát.\n\nGhi chú: Kiểm tra magic bytes; tệp lưu trong kho riêng tư.",
+        "x-api-id": "SRV-PUB-06",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "SurveyToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON thông tin tệp minh chứng đã lưu riêng tư",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp hoặc số lượng dòng vượt quá giới hạn cho phép",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/surveys/{id}/media/{mediaId}/file": {
+      "get": {
+        "operationId": "get_SRV_PUB_07",
+        "tags": [
+          "Khảo sát công cộng"
+        ],
+        "summary": "Tải tệp minh chứng đóng góp",
+        "description": "Xem lại tệp minh chứng đã tải lên trong phiên đóng góp.\n\nGhi chú: Không cho phép truy cập công khai không có token.",
+        "x-api-id": "SRV-PUB-07",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "SurveyToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn mediaId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Luồng nhị phân tệp ảnh/PDF kèm X-Content-Type-Options: nosniff",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/surveys/{id}/media/{mediaId}": {
+      "delete": {
+        "operationId": "delete_SRV_PUB_08",
+        "tags": [
+          "Khảo sát công cộng"
+        ],
+        "summary": "Xoá tệp minh chứng đóng góp",
+        "description": "Gỡ bỏ một tệp minh chứng khỏi bản nháp đóng góp.\n\nGhi chú: Chỉ xoá được khi hồ sơ còn ở trạng thái cho phép chỉnh sửa.",
+        "x-api-id": "SRV-PUB-08",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "SurveyToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn mediaId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON trạng thái hồ sơ sau khi gỡ tệp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/surveys/forms": {
+      "get": {
+        "operationId": "get_SRV_ADM_01",
+        "tags": [
+          "Quản trị khảo sát"
+        ],
+        "summary": "Danh sách biểu mẫu khảo sát (quản trị)",
+        "description": "Trả định nghĩa đầy đủ 5 biểu mẫu khảo sát cho khu vực quản trị.\n\nGhi chú: Nguồn định nghĩa trường chuyên ngành cho tài nguyên du lịch.",
+        "x-api-id": "SRV-ADM-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mảng JSON định nghĩa 5 biểu mẫu khảo sát",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericArray"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/surveys": {
+      "get": {
+        "operationId": "get_SRV_ADM_02",
+        "tags": [
+          "Quản trị khảo sát"
+        ],
+        "summary": "Danh sách hồ sơ khảo sát",
+        "description": "Tra cứu và lọc hồ sơ khảo sát / đóng góp cộng đồng trong khu quản trị.\n\nGhi chú: Chỉ hồ sơ trạng thái approved mới có thể liên kết sang tài nguyên du lịch.",
+        "x-api-id": "SRV-ADM-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mảng JSON tóm tắt hồ sơ khảo sát",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericArray"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/surveys/{id}": {
+      "get": {
+        "operationId": "get_SRV_ADM_03",
+        "tags": [
+          "Quản trị khảo sát"
+        ],
+        "summary": "Chi tiết hồ sơ khảo sát",
+        "description": "Xem đầy đủ thông tin, câu trả lời, danh mục, minh chứng và lịch sử của một hồ sơ khảo sát.\n\nGhi chú: Chứa thông tin liên hệ người đóng góp (chỉ dành cho quản trị).",
+        "x-api-id": "SRV-ADM-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON chi tiết hồ sơ khảo sát",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "put_SRV_ADM_05",
+        "tags": [
+          "Quản trị khảo sát"
+        ],
+        "summary": "Cập nhật nội dung hồ sơ khảo sát",
+        "description": "Quản trị viên chỉnh sửa nội dung, liên kết thực thể và trường hạn chế của hồ sơ khảo sát.\n\nGhi chú: Yêu cầu revision khớp để tránh ghi đè đồng thời.",
+        "x-api-id": "SRV-ADM-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON hồ sơ khảo sát đã lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/surveys/{id}/categories": {
+      "put": {
+        "operationId": "put_SRV_ADM_04",
+        "tags": [
+          "Quản trị khảo sát"
+        ],
+        "summary": "Gán danh mục cho hồ sơ khảo sát",
+        "description": "Cập nhật danh mục chính và tối đa 3 danh mục phụ (mục lá) cho hồ sơ khảo sát.\n\nGhi chú: Bắt buộc chỉ chọn mục lá đang hoạt động.",
+        "x-api-id": "SRV-ADM-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON hồ sơ khảo sát kèm danh mục mới",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/surveys/{id}/review": {
+      "post": {
+        "operationId": "post_SRV_ADM_06",
+        "tags": [
+          "Quản trị khảo sát"
+        ],
+        "summary": "Thẩm định (duyệt/trả lại/từ chối) hồ sơ khảo sát",
+        "description": "Thực hiện quyết định thẩm định cho hồ sơ khảo sát đã gửi.\n\nGhi chú: Sau khi duyệt, hồ sơ có thể được liên kết thủ công tới tài nguyên du lịch cùng làng.",
+        "x-api-id": "SRV-ADM-06",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON hồ sơ sau khi thẩm định",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/surveys/{id}/link-options": {
+      "get": {
+        "operationId": "get_SRV_ADM_07",
+        "tags": [
+          "Quản trị khảo sát"
+        ],
+        "summary": "Tùy chọn thực thể liên kết cho hồ sơ khảo sát",
+        "description": "Liệt kê các thực thể cùng làng có thể gắn liên kết với hồ sơ khảo sát.\n\nGhi chú: Hỗ trợ thao tác liên kết thực thể trên trang quản trị khảo sát.",
+        "x-api-id": "SRV-ADM-07",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON danh sách thực thể khả dụng theo loại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/surveys/{id}/media": {
+      "post": {
+        "operationId": "post_SRV_ADM_08",
+        "tags": [
+          "Quản trị khảo sát"
+        ],
+        "summary": "Tải lên tệp minh chứng cho hồ sơ khảo sát",
+        "description": "Quản trị viên tải lên ảnh hoặc PDF minh chứng vào hồ sơ khảo sát.\n\nGhi chú: Tệp lưu ở kho riêng tư ngoài thư mục công khai.",
+        "x-api-id": "SRV-ADM-08",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON thông tin tệp đã lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp hoặc số lượng dòng vượt quá giới hạn cho phép",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/surveys/{id}/media/{mediaId}/file": {
+      "get": {
+        "operationId": "get_SRV_ADM_09",
+        "tags": [
+          "Quản trị khảo sát"
+        ],
+        "summary": "Tải tệp minh chứng hồ sơ khảo sát (quản trị)",
+        "description": "Xem hoặc tải xuống tệp minh chứng thuộc hồ sơ khảo sát.\n\nGhi chú: Cache-Control: private, no-store.",
+        "x-api-id": "SRV-ADM-09",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn mediaId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Luồng nhị phân tệp ảnh/PDF",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/surveys/{id}/media/{mediaId}": {
+      "delete": {
+        "operationId": "delete_SRV_ADM_10",
+        "tags": [
+          "Quản trị khảo sát"
+        ],
+        "summary": "Xoá tệp minh chứng hồ sơ khảo sát",
+        "description": "Gỡ bỏ tệp minh chứng khỏi hồ sơ khảo sát.\n\nGhi chú: Gỡ liên kết và dọn tệp lưu trữ.",
+        "x-api-id": "SRV-ADM-10",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn mediaId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON hồ sơ sau khi gỡ tệp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-categories": {
+      "get": {
+        "operationId": "get_CAT_ADM_01",
+        "tags": [
+          "Quản trị danh mục tài nguyên"
+        ],
+        "summary": "Danh sách cây danh mục tài nguyên (quản trị)",
+        "description": "Lấy toàn bộ cây danh mục tài nguyên kèm trạng thái chọn được và số liệu sử dụng.\n\nGhi chú: Gồm cả 49 mục chuẩn và các mục do quản trị viên tạo thêm.",
+        "x-api-id": "CAT-ADM-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { categories: ResourceCategoryNode[], suggestions }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_CAT_ADM_02",
+        "tags": [
+          "Quản trị danh mục tài nguyên"
+        ],
+        "summary": "Thêm danh mục tài nguyên mới",
+        "description": "Tạo một nút danh mục mới trong cây phân loại tài nguyên du lịch.\n\nGhi chú: Mục lá mới thêm tự động có mẫu Excel tải về động.",
+        "x-api-id": "CAT-ADM-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON danh mục vừa tạo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-categories/{code}": {
+      "patch": {
+        "operationId": "patch_CAT_ADM_03",
+        "tags": [
+          "Quản trị danh mục tài nguyên"
+        ],
+        "summary": "Cập nhật danh mục tài nguyên",
+        "description": "Sửa tên, ví dụ, thứ tự hoặc di chuyển nút danh mục (có kiểm tra revision).\n\nGhi chú: Ghi nhận lịch sử thay đổi vào bảng sự kiện danh mục.",
+        "x-api-id": "CAT-ADM-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn code"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON danh mục sau khi cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-categories/{code}/deactivate": {
+      "post": {
+        "operationId": "post_CAT_ADM_04",
+        "tags": [
+          "Quản trị danh mục tài nguyên"
+        ],
+        "summary": "Ngừng sử dụng danh mục tài nguyên",
+        "description": "Chuyển danh mục sang trạng thái ngừng sử dụng (không cho gán mới hoặc tải mẫu mới).\n\nGhi chú: Không xoá vĩnh viễn để bảo toàn lịch sử phân loại.",
+        "x-api-id": "CAT-ADM-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn code"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON danh mục sau khi ngừng sử dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-categories/{code}/reactivate": {
+      "post": {
+        "operationId": "post_CAT_ADM_05",
+        "tags": [
+          "Quản trị danh mục tài nguyên"
+        ],
+        "summary": "Kích hoạt lại danh mục tài nguyên",
+        "description": "Khôi phục trạng thái hoạt động cho danh mục đã ngừng sử dụng.\n\nGhi chú: Yêu cầu revision khớp.",
+        "x-api-id": "CAT-ADM-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn code"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON danh mục sau khi kích hoạt lại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-categories/{code}/impact": {
+      "get": {
+        "operationId": "get_CAT_ADM_06",
+        "tags": [
+          "Quản trị danh mục tài nguyên"
+        ],
+        "summary": "Đánh giá tác động thay đổi danh mục",
+        "description": "Kiểm tra số lượng hồ sơ/nhánh bị ảnh hưởng trước khi di chuyển hoặc ngừng sử dụng danh mục.\n\nGhi chú: Phục vụ hộp thoại xác nhận trên giao diện quản trị danh mục.",
+        "x-api-id": "CAT-ADM-06",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn code"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON thống kê tác động",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-categories/{code}/events": {
+      "get": {
+        "operationId": "get_CAT_ADM_07",
+        "tags": [
+          "Quản trị danh mục tài nguyên"
+        ],
+        "summary": "Lịch sử thay đổi danh mục tài nguyên",
+        "description": "Xem nhật ký các thay đổi (tạo, sửa, ngừng dùng, kích hoạt lại) của một danh mục.\n\nGhi chú: Sắp xếp mới nhất trước.",
+        "x-api-id": "CAT-ADM-07",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn code"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { events: [...] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources": {
+      "get": {
+        "operationId": "get_RES_ADM_01",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Danh sách tài nguyên du lịch",
+        "description": "Tra cứu, tìm kiếm không dấu và lọc đa tiêu chí danh sách tài nguyên du lịch đang quản lý.\n\nGhi chú: Không có trạng thái công bố; trạng thái xác minh là nội bộ quản trị.",
+        "x-api-id": "RES-ADM-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: ResourceSummary[], total, page, pageSize }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_RES_ADM_05",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Tạo mới tài nguyên du lịch độc lập",
+        "description": "Tạo mới một bản ghi tài nguyên du lịch độc lập kèm vị trí, danh mục và thuộc tính chuyên ngành.\n\nGhi chú: Không cho phép thuộc tính hạn chế; nhóm tài nguyên tự nhiên không có thuộc tính chuyên ngành.",
+        "x-api-id": "RES-ADM-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON chi tiết tài nguyên vừa tạo (trạng thái Hồ sơ mới)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/unregistered": {
+      "get": {
+        "operationId": "get_RES_ADM_02",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Danh sách thực thể có sẵn chưa đăng ký",
+        "description": "Liệt kê các điểm bản đồ, công trình, mỹ thuật, di sản phi vật thể và sản phẩm nghề chưa đăng ký quản lý tài nguyên.\n\nGhi chú: Hỗ trợ đăng ký liên kết không sao chép dữ liệu.",
+        "x-api-id": "RES-ADM-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: UnregisteredEntity[], total, page, pageSize }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/duplicates": {
+      "get": {
+        "operationId": "get_RES_ADM_03",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Kiểm tra cảnh báo trùng tài nguyên",
+        "description": "Phát hiện tài nguyên trùng tên chuẩn hoá trong cùng làng hoặc có toạ độ cách nhau dưới 30 m.\n\nGhi chú: Bỏ qua các tài nguyên đã lưu trữ.",
+        "x-api-id": "RES-ADM-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { warnings: DuplicateWarning[] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/register": {
+      "post": {
+        "operationId": "post_RES_ADM_04",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Đăng ký quản lý thực thể có sẵn",
+        "description": "Tạo bản ghi tài nguyên du lịch liên kết trực tiếp tới một thực thể có sẵn mà không sao chép dữ liệu.\n\nGhi chú: Mỗi thực thể chỉ đăng ký được một lần (409 nếu đã đăng ký).",
+        "x-api-id": "RES-ADM-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON chi tiết tài nguyên vừa đăng ký",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/{id}": {
+      "get": {
+        "operationId": "get_RES_ADM_06",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Xem chi tiết tài nguyên du lịch",
+        "description": "Lấy đầy đủ thông tin hiệu lực, danh sách trường ghi đè, thực thể gốc, danh mục, khảo sát liên kết, ảnh và cảnh báo trùng.\n\nGhi chú: Tài nguyên liên kết hiển thị cả ảnh riêng và ảnh chỉ đọc của thực thể gốc.",
+        "x-api-id": "RES-ADM-06",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON ResourceDetail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_RES_ADM_07",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Cập nhật tài nguyên du lịch",
+        "description": "Cập nhật thông tin chung, vị trí, thuộc tính chuyên ngành hoặc xoá ghi đè để dùng lại dữ liệu gốc.\n\nGhi chú: Không bao giờ ghi ngược vào bảng thực thể gốc; sửa bản ghi đã xác minh sẽ tự đưa về Chờ kiểm tra.",
+        "x-api-id": "RES-ADM-07",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON chi tiết tài nguyên sau cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/{id}/status": {
+      "post": {
+        "operationId": "post_RES_ADM_08",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Chuyển trạng thái vòng đời tài nguyên",
+        "description": "Thực hiện các bước chuyển trạng thái: gửi kiểm tra, trả lại hồ sơ mới, xác minh, lưu trữ hoặc khôi phục.\n\nGhi chú: Không có thao tác xoá vĩnh viễn; lưu trữ bắt buộc có lý do.",
+        "x-api-id": "RES-ADM-08",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON chi tiết tài nguyên với trạng thái mới",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/{id}/categories": {
+      "put": {
+        "operationId": "put_RES_ADM_09",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Cập nhật danh mục tài nguyên",
+        "description": "Gán 1 danh mục chính và tối đa 3 danh mục phụ (mục lá) cho tài nguyên du lịch.\n\nGhi chú: Chỉ chấp nhận mục lá đang cho phép chọn.",
+        "x-api-id": "RES-ADM-09",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON chi tiết tài nguyên kèm danh mục mới",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/{id}/surveys": {
+      "post": {
+        "operationId": "post_RES_ADM_10",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Liên kết hồ sơ khảo sát đã duyệt",
+        "description": "Gắn liên kết thủ công một hồ sơ khảo sát đã duyệt cùng làng vào tài nguyên du lịch.\n\nGhi chú: Từ chối hồ sơ chưa duyệt hoặc khác làng.",
+        "x-api-id": "RES-ADM-10",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON chi tiết tài nguyên kèm danh sách khảo sát liên kết",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/{id}/surveys/{surveyId}": {
+      "delete": {
+        "operationId": "delete_RES_ADM_11",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Gỡ liên kết hồ sơ khảo sát",
+        "description": "Gỡ bỏ liên kết giữa một hồ sơ khảo sát và tài nguyên du lịch.\n\nGhi chú: Không xoá hồ sơ khảo sát gốc.",
+        "x-api-id": "RES-ADM-11",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "surveyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn surveyId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON chi tiết tài nguyên sau khi gỡ liên kết",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/{id}/media": {
+      "post": {
+        "operationId": "post_RES_ADM_12",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Tải lên ảnh/minh chứng tài nguyên",
+        "description": "Tải lên ảnh (JPG/PNG/WEBP) hoặc tài liệu PDF riêng của tài nguyên du lịch.\n\nGhi chú: Tệp lưu ở thư mục riêng tư có kiểm tra magic bytes, không phục vụ công khai.",
+        "x-api-id": "RES-ADM-12",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON chi tiết tài nguyên kèm tệp vừa tải lên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp hoặc số lượng dòng vượt quá giới hạn cho phép",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/{id}/media/{mediaId}/file": {
+      "get": {
+        "operationId": "get_RES_ADM_13",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Xem/tải tệp ảnh/minh chứng tài nguyên",
+        "description": "Trả tệp ảnh hoặc PDF riêng tư thuộc tài nguyên du lịch cho quản trị viên.\n\nGhi chú: Luôn gắn X-Content-Type-Options: nosniff và Cache-Control: private, no-store.",
+        "x-api-id": "RES-ADM-13",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn mediaId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Luồng nhị phân tệp ảnh (inline) hoặc PDF (attachment)",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/{id}/media/{mediaId}": {
+      "delete": {
+        "operationId": "delete_RES_ADM_14",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Xoá tệp ảnh/minh chứng tài nguyên",
+        "description": "Xoá tệp ảnh/minh chứng riêng thuộc tài nguyên du lịch (không xoá ảnh của thực thể gốc).\n\nGhi chú: Tự xoá coverMediaId nếu tệp bị xoá đang là ảnh đại diện.",
+        "x-api-id": "RES-ADM-14",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn mediaId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON chi tiết tài nguyên sau khi xoá tệp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/{id}/cover": {
+      "put": {
+        "operationId": "put_RES_ADM_15",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Chọn ảnh đại diện cho tài nguyên",
+        "description": "Đặt hoặc bỏ ảnh đại diện của tài nguyên từ danh sách ảnh thuộc tài nguyên.\n\nGhi chú: Chỉ chấp nhận tệp ảnh, không chấp nhận PDF làm ảnh đại diện.",
+        "x-api-id": "RES-ADM-15",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON chi tiết tài nguyên đã cập nhật ảnh đại diện",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resources/{id}/events": {
+      "get": {
+        "operationId": "get_RES_ADM_16",
+        "tags": [
+          "Quản trị tài nguyên du lịch"
+        ],
+        "summary": "Lịch sử sự kiện của tài nguyên",
+        "description": "Xem toàn bộ nhật ký thay đổi trạng thái, nội dung, danh mục, khảo sát và nhập liệu của một tài nguyên.\n\nGhi chú: Lưu dấu requestId và ảnh chụp trước/sau của mỗi thao tác.",
+        "x-api-id": "RES-ADM-16",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { events: ResourceEvent[] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-templates": {
+      "get": {
+        "operationId": "get_TPL_ADM_01",
+        "tags": [
+          "Mẫu Excel nhập dữ liệu"
+        ],
+        "summary": "Danh mục các mẫu Excel khả dụng",
+        "description": "Liệt kê mẫu chung, 6 mẫu theo nhóm và toàn bộ mẫu theo mục lá đang chọn được.\n\nGhi chú: Tự động cập nhật khi quản trị viên thêm hoặc ngừng sử dụng danh mục lá.",
+        "x-api-id": "TPL-ADM-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { templateVersion, general, groups[], categories[] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-templates/general.xlsx": {
+      "get": {
+        "operationId": "get_TPL_ADM_02",
+        "tags": [
+          "Mẫu Excel nhập dữ liệu"
+        ],
+        "summary": "Tải mẫu Excel chung",
+        "description": "Tải về mẫu Excel 5 sheet dùng để nhập đồng thời nhiều nhóm tài nguyên với các trường thông tin chung.\n\nGhi chú: Không chứa macro hay công thức; có dropdown chọn làng, nhóm, danh mục.",
+        "x-api-id": "TPL-ADM-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx (5 sheet: Hướng dẫn, Dữ liệu tài nguyên, Danh mục tham chiếu, Mô tả trường, Thông tin mẫu)",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-templates/group/{group}.xlsx": {
+      "get": {
+        "operationId": "get_TPL_ADM_03",
+        "tags": [
+          "Mẫu Excel nhập dữ liệu"
+        ],
+        "summary": "Tải mẫu Excel theo nhóm tài nguyên",
+        "description": "Tải về mẫu Excel 5 sheet gồm trường chung và toàn bộ trường chuyên ngành của nhóm tài nguyên.\n\nGhi chú: Nhóm tài nguyên tự nhiên chỉ chứa các cột thông tin chung.",
+        "x-api-id": "TPL-ADM-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn group"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx sinh động theo nhóm",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-templates/category/{code}.xlsx": {
+      "get": {
+        "operationId": "get_TPL_ADM_04",
+        "tags": [
+          "Mẫu Excel nhập dữ liệu"
+        ],
+        "summary": "Tải mẫu Excel theo danh mục lá",
+        "description": "Tải về mẫu Excel sinh động cho bất kỳ mục lá nào đang chọn được (chuẩn hoặc do quản trị thêm).\n\nGhi chú: Mục cha hoặc mục ngừng sử dụng trả 409 category_not_selectable.",
+        "x-api-id": "TPL-ADM-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn code"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx sinh động cho danh mục lá",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-templates/sample.xlsx": {
+      "get": {
+        "operationId": "get_TPL_ADM_05",
+        "tags": [
+          "Mẫu Excel nhập dữ liệu"
+        ],
+        "summary": "Tải mẫu Excel thử nghiệm có dữ liệu giả lập",
+        "description": "Tạo tệp mẫu kèm N dòng dữ liệu giả lập (gắn tiền tố \"[Mẫu]\" và mã làng thật) để kiểm thử quy trình nhập.\n\nGhi chú: Dữ liệu giả lập không chứa thông tin cá nhân hay số liệu nội bộ.",
+        "x-api-id": "TPL-ADM-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx chứa N dòng dữ liệu giả lập sẵn sàng kiểm thử nhập",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-imports": {
+      "post": {
+        "operationId": "post_IMP_ADM_01",
+        "tags": [
+          "Nhập dữ liệu tài nguyên"
+        ],
+        "summary": "Tải tệp và xem trước lô nhập tài nguyên",
+        "description": "Phân tích tệp .xlsx/.xml/.json (theo magic bytes), kiểm tra an toàn, chuẩn hoá và lưu lô vùng đệm xem trước.\n\nGhi chú: Không lưu tệp gốc; kiểm tra zip bomb thực tế, macro, công thức, XXE, độ sâu JSON. Lô xem trước hết hạn sau 24 giờ.",
+        "x-api-id": "IMP-ADM-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON { batch, rows[], fileWarnings[] } với kết quả chi tiết từng dòng/cột",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp hoặc số lượng dòng vượt quá giới hạn cho phép",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "get_IMP_ADM_02",
+        "tags": [
+          "Nhập dữ liệu tài nguyên"
+        ],
+        "summary": "Danh sách nhật ký lô nhập tài nguyên",
+        "description": "Xem lịch sử các lô nhập (tên tệp, checksum SHA-256, nguồn, thời điểm, thống kê kết quả).\n\nGhi chú: Truy xuất đầy đủ nguồn gốc các lần nhập dữ liệu.",
+        "x-api-id": "IMP-ADM-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: ImportBatch[], total, page, pageSize }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-imports/{id}": {
+      "get": {
+        "operationId": "get_IMP_ADM_03",
+        "tags": [
+          "Nhập dữ liệu tài nguyên"
+        ],
+        "summary": "Chi tiết một lô nhập tài nguyên",
+        "description": "Xem chi tiết lô nhập và danh sách đầy đủ từng dòng kèm lỗi, cảnh báo và mã tài nguyên đã tạo.\n\nGhi chú: Dùng để rà soát lỗi trước khi xác nhận hoặc kiểm tra lại sau khi nhập.",
+        "x-api-id": "IMP-ADM-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { batch, rows[] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-imports/{id}/commit": {
+      "post": {
+        "operationId": "post_IMP_ADM_04",
+        "tags": [
+          "Nhập dữ liệu tài nguyên"
+        ],
+        "summary": "Xác nhận nhập lô tài nguyên",
+        "description": "Ghi các dòng hợp lệ của lô vào bảng tài nguyên du lịch (trạng thái Chờ kiểm tra) trong một giao dịch nguyên tử.\n\nGhi chú: Chỉ tạo mới, không bao giờ ghi đè tài nguyên có sẵn; kiểm tra lại danh mục và trùng ngay tại thời điểm xác nhận.",
+        "x-api-id": "IMP-ADM-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { batch, rows[], summary: { total, imported, skipped } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-imports/{id}/cancel": {
+      "post": {
+        "operationId": "post_IMP_ADM_05",
+        "tags": [
+          "Nhập dữ liệu tài nguyên"
+        ],
+        "summary": "Huỷ lô nhập đang xem trước",
+        "description": "Huỷ bỏ lô nhập chưa xác nhận để đóng phiên làm việc.\n\nGhi chú: Chỉ huỷ được lô đang ở trạng thái previewed.",
+        "x-api-id": "IMP-ADM-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { batch } ở trạng thái cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resource-exports.xlsx": {
+      "get": {
+        "operationId": "get_EXP_ADM_01",
+        "tags": [
+          "Xuất dữ liệu tài nguyên"
+        ],
+        "summary": "Xuất danh sách tài nguyên ra tệp Excel",
+        "description": "Xuất tệp .xlsx thực (3 sheet: Tài nguyên, Điều kiện xuất, Danh mục) theo đúng bộ lọc hiện tại của trang danh sách.\n\nGhi chú: Chống formula injection, giữ mã dạng chữ, ngày dạng Date, toạ độ 6 số thập phân; không bao giờ xuất dữ liệu nhạy cảm/hạn chế.",
+        "x-api-id": "EXP-ADM-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx streaming (tên tai-nguyen-du-lich-YYYYMMDD-HHmm.xlsx); kèm cột thuộc tính chuyên ngành khi có lọc group=",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp hoặc số lượng dòng vượt quá giới hạn cho phép",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/api-catalog.xlsx": {
+      "get": {
+        "operationId": "get_CAT_API_01",
+        "tags": [
+          "Danh mục API & Tài liệu"
+        ],
+        "summary": "Tải bảng danh mục API (Excel)",
+        "description": "Tải về tệp MAP_TOUR_API_CATALOG.xlsx gồm 17 cột mô tả đầy đủ các API trong phạm vi cùng sheet Hướng dẫn và Thông tin.\n\nGhi chú: Sinh trực tiếp từ sổ đăng ký nguồn sự thật duy nhất và được kiểm thử khớp 100% với route thật.",
+        "x-api-id": "CAT-API-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx (3 sheet: Danh mục API, Hướng dẫn, Thông tin)",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/openapi.json": {
+      "get": {
+        "operationId": "get_CAT_API_02",
+        "tags": [
+          "Danh mục API & Tài liệu"
+        ],
+        "summary": "Tải đặc tả OpenAPI 3.0.3 (JSON)",
+        "description": "Cung cấp tài liệu đặc tả OpenAPI 3.0.3 JSON sinh tự động từ sổ đăng ký API để tích hợp Swagger/Postman.\n\nGhi chú: Không chứa khoá thật; ví dụ dùng <ADMIN_KEY>.",
+        "x-api-id": "CAT-API-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON OpenAPI 3.0.3 cho các API đang hoạt động kèm danh sách x-planned cho API dự kiến/tạm chặn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-planned": [
+    {
+      "id": "PUB-BLK-01",
+      "method": "GET",
+      "path": "/api/v1/resources",
+      "group": "API công khai v1 (Chờ quy tắc công bố)",
+      "name": "Danh sách tài nguyên du lịch công khai",
+      "readiness": "BLOCKED",
+      "notes": "Tạm chặn: chờ phê duyệt quy tắc công bố tài nguyên du lịch (xác minh nội bộ chưa đồng nghĩa công bố công khai). Không tồn tại route thật."
+    },
+    {
+      "id": "PUB-BLK-02",
+      "method": "GET",
+      "path": "/api/v1/resources/:id",
+      "group": "API công khai v1 (Chờ quy tắc công bố)",
+      "name": "Chi tiết một tài nguyên du lịch công khai",
+      "readiness": "BLOCKED",
+      "notes": "Tạm chặn: chờ phê duyệt quy tắc công bố tài nguyên du lịch. Không tồn tại route thật."
+    },
+    {
+      "id": "PUB-BLK-03",
+      "method": "GET",
+      "path": "/api/v1/villages/:slug/resources",
+      "group": "API công khai v1 (Chờ quy tắc công bố)",
+      "name": "Danh sách tài nguyên du lịch công khai theo làng",
+      "readiness": "BLOCKED",
+      "notes": "Tạm chặn: chờ phê duyệt quy tắc công bố tài nguyên du lịch. Không tồn tại route thật."
+    },
+    {
+      "id": "PUB-BLK-04",
+      "method": "GET",
+      "path": "/api/v1/categories/:code/resources",
+      "group": "API công khai v1 (Chờ quy tắc công bố)",
+      "name": "Danh sách tài nguyên du lịch công khai theo danh mục",
+      "readiness": "BLOCKED",
+      "notes": "Tạm chặn: chờ phê duyệt quy tắc công bố tài nguyên du lịch. Không tồn tại route thật."
+    },
+    {
+      "id": "PRT-BLK-01",
+      "method": "GET",
+      "path": "/api/partner/v1/resources",
+      "group": "API đối tác (Chờ chính sách chia sẻ)",
+      "name": "API trao đổi dữ liệu riêng cho đối tác",
+      "readiness": "BLOCKED",
+      "notes": "Tạm chặn: chưa có chính sách chia sẻ dữ liệu nội bộ và cơ chế cấp phát/thu hồi khoá đối tác. Tuyệt đối không cấp khoá quản trị chung cho đối tác."
+    },
+    {
+      "id": "IMP-BLK-01",
+      "method": "POST",
+      "path": "/api/admin/resource-imports/:id/merge",
+      "group": "Nhập dữ liệu tài nguyên (Chờ chính sách đối chiếu)",
+      "name": "Cập nhật / hợp nhất tài nguyên có sẵn từ lô nhập",
+      "readiness": "BLOCKED",
+      "notes": "Tạm chặn: chờ quyết định nghiệp vụ về chính sách đối chiếu và ghi đè tài nguyên có sẵn. Hiện tại luồng nhập chỉ tạo mới."
+    },
+    {
+      "id": "EXT-PLN-01",
+      "method": "GET",
+      "path": "/api/admin/resource-imports/external-sources",
+      "group": "Kết nối hệ thống nguồn ngoài (Dự kiến)",
+      "name": "Danh sách bộ kết nối nguồn dữ liệu bên ngoài",
+      "readiness": "PLANNED",
+      "notes": "Đã lên kế hoạch: chờ đặc tả cụ thể về URL, cấu trúc dữ liệu và phương thức xác thực của hệ thống nguồn ngoài; hiện dùng cơ chế nhập tệp tổng quát Excel/XML/JSON."
+    },
+    {
+      "id": "EXT-PLN-02",
+      "method": "POST",
+      "path": "/api/admin/resource-imports/external-sync",
+      "group": "Kết nối hệ thống nguồn ngoài (Dự kiến)",
+      "name": "Kích hoạt đồng bộ dữ liệu từ nguồn bên ngoài",
+      "readiness": "PLANNED",
+      "notes": "Đã lên kế hoạch: chờ đặc tả hệ thống nguồn cụ thể; mọi dữ liệu đồng bộ vẫn đi qua vùng đệm xem trước và kiểm tra an toàn."
+    }
+  ]
+}

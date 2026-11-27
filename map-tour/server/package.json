@@ -12,7 +12,8 @@
     "start": "node dist/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "survey:mapping": "tsx scripts/generate-survey-mapping.ts"
+    "survey:mapping": "tsx scripts/generate-survey-mapping.ts",
+    "api:catalog": "tsx scripts/generate-api-catalog.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
