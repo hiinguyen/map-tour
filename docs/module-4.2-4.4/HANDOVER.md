@@ -175,5 +175,5 @@ Bằng chứng giao diện: `docs/ui/evidence/AT-44-02/`, `docs/ui/evidence/AT-4
 Chỉ thực hiện **sau khi 4.1 và 4.3 đã merge vào `main`**, trên nhánh mới tạo từ `main` mới, không rebase hay sửa nhánh này:
 
 1. `pr/module-4.4`: cherry-pick `798f681` (tài liệu thiết kế), `18b4289` (AT-44-01), `15e7c15` (AT-44-02) — bỏ các file `docs/orca_runtime/**`.
-2. `pr/module-4.2` (từ `pr/module-4.4` sau khi 4.4 merge, vì migration 021 và dịch vụ nhập phụ thuộc 020): cherry-pick `3045f2e` (AT-42-01), `9166cd0` (AT-42-02), `9705766` (AT-42-03) — bỏ `docs/orca_runtime/**`.
+2. `pr/module-4.2` (từ `pr/module-4.4` sau khi 4.4 merge, vì migration 021 và dịch vụ nhập phụ thuộc 020): cherry-pick `3045f2e` (AT-42-01), `9166cd0` (AT-42-02), `9705766` (AT-42-03), `1220f08` (AT-42-04) — bỏ `docs/orca_runtime/**`.
 3. Mỗi nhánh: chạy lại toàn bộ test, E2E, acceptance, probe, audit, quét secret; giữ ảnh tiêu biểu, có thể bỏ bớt ảnh toàn trang rất dài; push không force; mở PR cho anh Hải review.
