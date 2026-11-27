@@ -773,7 +773,7 @@ function AdminResourcesListContent({ onUnauthorized }: { onUnauthorized: () => v
                     {registrationSummary.created.map((c, idx) => (
                       <span key={c.id}>
                         {idx > 0 && ', '}
-                        <Link to={`/admin/resources/${c.id}`}>
+                        <Link to={`/admin/resources/${c.id}`} className="admin-inline-link">
                           {c.code} ({c.name})
                         </Link>
                       </span>

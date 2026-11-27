@@ -123,7 +123,11 @@ function AdminResourceTemplatesContent({ onUnauthorized }: { onUnauthorized: () 
         <h1>Mẫu Excel nhập tài nguyên</h1>
         <p>
           Tải các mẫu bảng tính Excel chuẩn (5 trang tính, có danh sách chọn sẵn và không chứa macro) để chuẩn bị dữ
-          liệu trước khi đưa vào mục <Link to="/admin/resource-import">Nhập tài nguyên</Link>.
+          liệu trước khi đưa vào mục{' '}
+          <Link to="/admin/resource-import" className="admin-inline-link">
+            Nhập tài nguyên
+          </Link>
+          .
         </p>
         <AdminNav current="/admin/resource-templates" />
       </header>

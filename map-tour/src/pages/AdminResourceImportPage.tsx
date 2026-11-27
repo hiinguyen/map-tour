@@ -7,7 +7,7 @@ import { RESOURCE_GROUP_LABELS } from '../lib/resourceApi';
 import {
   cancelImportBatch,
   commitImportBatch,
-  formatImportColumnLabel,
+  formatImportRowIssue,
   formatResourceDataErrorMessage,
   getImportBatchDetail,
   IMPORT_BATCH_STATUS_LABELS,
@@ -463,7 +463,10 @@ function AdminResourceImportContent({ onUnauthorized }: { onUnauthorized: () => 
                     <span className="res-field__hint">
                       Chấp nhận tệp Excel (.xlsx không macro, không công thức), XML (.xml) hoặc JSON (.json). Dung lượng
                       tối đa <strong>10 MB</strong>, tối đa <strong>2.000 dòng</strong> mỗi lần nhập. Chưa có mẫu?{' '}
-                      <Link to="/admin/resource-templates">Tải mẫu Excel tại đây</Link>.
+                      <Link to="/admin/resource-templates" className="admin-inline-link">
+                        Tải mẫu Excel tại đây
+                      </Link>
+                      .
                     </span>
                   </div>
                 </div>
@@ -577,18 +580,14 @@ function AdminResourceImportContent({ onUnauthorized }: { onUnauthorized: () => 
                           {row.errors.length > 0 && (
                             <ul className="res-issue-list res-issue-list--error">
                               {row.errors.map((err, idx) => (
-                                <li key={idx}>
-                                  Cột {formatImportColumnLabel(err)}: {err.message}
-                                </li>
+                                <li key={idx}>{formatImportRowIssue(err)}</li>
                               ))}
                             </ul>
                           )}
                           {row.warnings.length > 0 && (
                             <ul className="res-issue-list res-issue-list--warn">
                               {row.warnings.map((warn, idx) => (
-                                <li key={idx}>
-                                  Cột {formatImportColumnLabel(warn)}: {warn.message}
-                                </li>
+                                <li key={idx}>{formatImportRowIssue(warn)}</li>
                               ))}
                             </ul>
                           )}
@@ -667,18 +666,14 @@ function AdminResourceImportContent({ onUnauthorized }: { onUnauthorized: () => 
                     {row.errors.length > 0 && (
                       <ul className="res-issue-list res-issue-list--error">
                         {row.errors.map((err, idx) => (
-                          <li key={idx}>
-                            Cột {formatImportColumnLabel(err)}: {err.message}
-                          </li>
+                          <li key={idx}>{formatImportRowIssue(err)}</li>
                         ))}
                       </ul>
                     )}
                     {row.warnings.length > 0 && (
                       <ul className="res-issue-list res-issue-list--warn">
                         {row.warnings.map((warn, idx) => (
-                          <li key={idx}>
-                            Cột {formatImportColumnLabel(warn)}: {warn.message}
-                          </li>
+                          <li key={idx}>{formatImportRowIssue(warn)}</li>
                         ))}
                       </ul>
                     )}
@@ -890,6 +885,7 @@ function AdminResourceImportContent({ onUnauthorized }: { onUnauthorized: () => 
                       <th>Tên tài nguyên</th>
                       <th>Làng</th>
                       <th>Kết quả</th>
+                      <th>Chi tiết lỗi / cảnh báo</th>
                       <th>Tài nguyên</th>
                     </tr>
                   </thead>
@@ -903,6 +899,25 @@ function AdminResourceImportContent({ onUnauthorized }: { onUnauthorized: () => 
                           <span className={`res-badge res-badge--outcome-${row.outcome}`}>
                             {IMPORT_OUTCOME_LABELS[row.outcome]}
                           </span>
+                        </td>
+                        <td className="res-import-issues-cell">
+                          {row.errors.length > 0 && (
+                            <ul className="res-issue-list res-issue-list--error">
+                              {row.errors.map((err, idx) => (
+                                <li key={idx}>{formatImportRowIssue(err)}</li>
+                              ))}
+                            </ul>
+                          )}
+                          {row.warnings.length > 0 && (
+                            <ul className="res-issue-list res-issue-list--warn">
+                              {row.warnings.map((warn, idx) => (
+                                <li key={idx}>{formatImportRowIssue(warn)}</li>
+                              ))}
+                            </ul>
+                          )}
+                          {row.errors.length === 0 && row.warnings.length === 0 && (
+                            <span className="res-field__hint">—</span>
+                          )}
                         </td>
                         <td>
                           {row.resourceId ? (

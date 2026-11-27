@@ -224,6 +224,36 @@ export function formatImportColumnLabel(issue: Pick<RowIssueDto, 'column' | 'fie
   return issue.column || key;
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Formats a row-level import error or warning without duplicating the field label:
+ * - Excel (column letter present, e.g. "E" or "E4"): "Cột E · Danh mục chính — <message>"
+ * - XML/JSON (no column letter): "Danh mục chính — <message>"
+ * Strips any leading "<label>:" or "Cột <letter>:" prefix already present in server messages.
+ */
+export function formatImportRowIssue(issue: Pick<RowIssueDto, 'column' | 'field' | 'message'>): string {
+  const label = formatImportColumnLabel(issue);
+  const rawCol = (issue.column ?? '').trim();
+  const colMatch = /^([A-Z]{1,3})\d*$/.exec(rawCol);
+  const columnLetter = colMatch ? colMatch[1] : null;
+
+  let cleanedMessage = (issue.message ?? '').trim();
+  // Strip leading "Cột <letter>:" if already present
+  cleanedMessage = cleanedMessage.replace(/^Cột\s+[A-Z]{1,3}\d*\s*[:—–-]\s*/iu, '');
+  // Strip leading "<label>:" (case/space-insensitive) to avoid "<label>: <label>:" duplication
+  if (label) {
+    const labelPrefixRe = new RegExp(`^${escapeRegExp(label)}\\s*[:—–-]\\s*`, 'iu');
+    cleanedMessage = cleanedMessage.replace(labelPrefixRe, '');
+  }
+  cleanedMessage = cleanedMessage.trim();
+
+  const prefix = columnLetter ? `Cột ${columnLetter} · ${label}` : label;
+  return cleanedMessage ? `${prefix} — ${cleanedMessage}` : prefix;
+}
+
 export const READINESS_BADGE_LABELS: Readonly<Record<ApiReadiness, string>> = {
   LIVE: 'LIVE',
   PARTIAL: 'PARTIAL',

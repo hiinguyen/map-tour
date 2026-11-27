@@ -169,7 +169,11 @@ function AdminResourceExportContent({ onUnauthorized }: { onUnauthorized: () => 
       <header className="admin-import__header">
         <h1>Xuất tài nguyên du lịch</h1>
         <p>
-          Chọn điều kiện lọc tương tự trang <Link to="/admin/resources">Quản lý tài nguyên</Link> để xuất tệp Excel
+          Chọn điều kiện lọc tương tự trang{' '}
+          <Link to="/admin/resources" className="admin-inline-link">
+            Quản lý tài nguyên
+          </Link>{' '}
+          để xuất tệp Excel
           (.xlsx) gồm 3 trang tính: Tài nguyên, Điều kiện xuất và Danh mục. Dữ liệu nhạy cảm và nội bộ không bao giờ
           được đưa vào tệp xuất.
         </p>

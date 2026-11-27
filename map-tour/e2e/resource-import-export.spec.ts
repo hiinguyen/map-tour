@@ -232,9 +232,15 @@ test.describe('Module 4.2 — Templates, Import, Export, API Catalog & Compact M
       await expect(page.getByTestId('template-general-section')).toBeVisible();
       await expect(page.getByTestId('template-groups-section').locator('[data-template-group]')).toHaveCount(6);
 
-      // Clean Vietnamese copy audit
+      // Clean Vietnamese copy audit & styled inline link (non-default browser blue/purple)
       const templatesText = await page.locator('.res-page').innerText();
       expect(templatesText.match(TECHNICAL_TEXT_REGEX)).toBeNull();
+      const templatesInlineLinkColor = await page
+        .locator('a.admin-inline-link')
+        .first()
+        .evaluate((el) => window.getComputedStyle(el).color);
+      expect(templatesInlineLinkColor).not.toBe('rgb(0, 0, 238)');
+      expect(templatesInlineLinkColor).not.toBe('rgb(85, 26, 139)');
 
       // Category search (diacritic-free) shows selectable leaves ONLY; parents like 1.1.1 NOT offered
       await expect(page.locator('[data-template-category="1.1.1"]')).toHaveCount(0);
@@ -396,9 +402,14 @@ test.describe('Module 4.2 — Templates, Import, Export, API Catalog & Compact M
       await expect(page.getByTestId('outcome-count-error')).toContainText('1');
       await expect(page.getByTestId('outcome-count-duplicate_suspect')).toContainText('1');
 
-      // Error row lists errors by column label ("Cột <label>: ...")
+      // Error row lists errors cleanly as "Cột <letter> · <label> — <message>" with NO "<label>: <label>:" duplication
       const errRow = page.locator('[data-testid="import-preview-table"] tbody tr[data-import-row="4"]');
-      await expect(errRow).toContainText(/Cột (Làng|Danh mục chính):/);
+      await expect(errRow).toContainText(/Cột [A-Z]+ · (Làng|Danh mục chính) — /);
+      const errRowText = await errRow.innerText();
+      expect(
+        /([^:\n]{2,40}):\s*\1:/iu.test(errRowText),
+        `Row error text must not repeat column label: ${errRowText}`,
+      ).toBe(false);
 
       // Duplicate row links to existing resource in a new tab & has "Vẫn tạo mới" checkbox
       const dupRow = page.locator('[data-testid="import-preview-table"] tbody tr[data-import-row="5"]');
