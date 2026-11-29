@@ -265,6 +265,8 @@ export async function createContribution(
     contributorContact?: unknown;
     consent: unknown;
     honeypot?: unknown;
+    /** Verified IAM user id from req.principal (NEVER from client body/headers). */
+    contributorUserId?: string | null;
   },
 ): Promise<{ record: ContributionRecordDto; token: string }> {
   // Honeypot field (`website`): must be absent, null, or empty string
@@ -332,14 +334,28 @@ export async function createContribution(
     const token = generateResumeToken();
     const tokenHash = hashResumeToken(token);
 
+    const contributorUserId =
+      typeof input.contributorUserId === 'string' && isUuid(input.contributorUserId)
+        ? input.contributorUserId
+        : null;
+
     const inserted = await client.query<Omit<SurveyRecordRow, 'village_name'>>(
       `INSERT INTO survey_records (
          form_key, form_version, village_id, title,
-         source, contributor_name, contributor_contact, consent_at, access_token_hash
+         source, contributor_name, contributor_contact, consent_at, access_token_hash, contributor_user_id
        )
-       VALUES ($1, $2, $3, $4, 'public', $5, $6, now(), $7)
+       VALUES ($1, $2, $3, $4, 'public', $5, $6, now(), $7, $8)
        RETURNING ${SURVEY_RECORD_COLUMNS}`,
-      [form.key, form.version, village.id, title, contributorName, contributorContact, tokenHash],
+      [
+        form.key,
+        form.version,
+        village.id,
+        title,
+        contributorName,
+        contributorContact,
+        tokenHash,
+        contributorUserId,
+      ],
     );
 
     const createdRow = inserted.rows[0];

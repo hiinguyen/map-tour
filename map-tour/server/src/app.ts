@@ -148,7 +148,7 @@ export function createApp(options?: CreateAppOptions): express.Express {
   app.use('/api', routingRouter);
   // Public survey contribution API MUST be mounted before admin routers (which enforce
   // authenticateAdmin on /api and would otherwise 401 public paths).
-  app.use('/api/public/surveys', createPublicSurveysRouter());
+  app.use('/api/public/surveys', createPublicSurveysRouter({ keyProvider: options?.authKeyProvider }));
   // Privileged-action audit + admin auth (Bearer JWT | transitional legacy x-admin-key)
   app.use(
     '/api',

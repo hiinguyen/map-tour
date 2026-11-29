@@ -246,6 +246,50 @@ test.describe('AT-IAM-04 — IAM Frontend Authentication, RBAC/ABAC UI & Securit
     await expect(page).toHaveURL(/\/$/);
     await loginViaUi(page, email, updatedPassword);
     await expect(page.getByLabel('Họ và tên')).toHaveValue('Nguyễn Du Khách Đã Sửa');
+
+    // 7. AT-IAM-05: Logged-in tourist creates & submits a contribution via the real wizard -> appears in "Đóng góp của tôi"
+    const villagesRes = await page.request.get(`${API_BASE}/villages`);
+    expect(villagesRes.ok()).toBeTruthy();
+    const villages = (await villagesRes.json()) as Array<{ id: string; slug: string; name: string }>;
+    expect(villages.length).toBeGreaterThan(0);
+    const village = villages[0];
+
+    const contribTitle = `Sản phẩm đóng góp có tài khoản ${suffix}`;
+    await page.goto(`/lang/${village.slug}/dong-gop/moi/san_pham`);
+    await expect(page.locator('#contrib-start-title')).toBeVisible({ timeout: 15_000 });
+    // Contribution flow must NOT ask to login or mention "Tiếp tục bằng mã"
+    await expect(page.locator('.contrib-page')).not.toContainText(/Tiếp tục bằng mã/i);
+
+    await page.locator('#contrib-start-title').fill(contribTitle);
+    await page.locator('#contrib-start-name').fill('Nguyễn Du Khách Đã Sửa');
+    await page.locator('#contrib-start-consent').check();
+    await page.getByRole('button', { name: 'Bắt đầu điền thông tin' }).click();
+
+    await expect(page).toHaveURL(/\/dong-gop\/ho-so\//, { timeout: 15_000 });
+    // Advance through wizard steps until "Xem lại trước khi gửi" is shown
+    const reviewBtn = page.getByRole('button', { name: 'Xem lại trước khi gửi' });
+    const nextStepBtn = page.getByRole('button', { name: 'Phần tiếp theo' });
+    for (let step = 0; step < 8; step += 1) {
+      if (await reviewBtn.isVisible()) break;
+      await nextStepBtn.click();
+    }
+    await reviewBtn.click();
+    await expect(page.getByRole('heading', { name: 'Tóm tắt hồ sơ của bạn' })).toBeVisible();
+    await page.getByRole('button', { name: 'Gửi hồ sơ' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Gửi hồ sơ' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Cảm ơn bạn! Thông tin đã được gửi tới Ban quản lý.',
+      { timeout: 15_000 },
+    );
+
+    // Navigate to /tai-khoan -> "Đóng góp của tôi" -> submitted contribution is linked and visible
+    await page.goto('/tai-khoan');
+    await page.getByRole('tab', { name: 'Đóng góp của tôi' }).click();
+    const contribRow = page.getByRole('row', { name: new RegExp(contribTitle) });
+    await expect(contribRow).toBeVisible({ timeout: 10_000 });
+    await expect(contribRow).toContainText('Sản phẩm làng nghề');
+    await expect(contribRow).toContainText(village.name);
+    await expect(contribRow).toContainText('Chờ duyệt');
   });
 
   test('owner governance: village-scoped DATA_EDITOR, CONTENT_MODERATOR approve without edit, lock kicks live session, tenant apply/approve, audit log', async ({
@@ -518,11 +562,13 @@ test.describe('AT-IAM-04 — IAM Frontend Authentication, RBAC/ABAC UI & Securit
     await merchantContext.close();
 
     // =========================================================================
-    // 6. Roles & Admin Profiles screen (Owner view + evidence)
+    // 6. Roles & Admin Profiles screen (Owner view + ROLE_ADMIN label distinct from SYSTEM_ADMIN)
     // =========================================================================
     await ownerPage.goto('/admin/roles');
     await expect(ownerPage.getByTestId('canonical-roles-table')).toBeVisible({ timeout: 15_000 });
+    await expect(ownerPage.getByTestId('canonical-roles-table')).toContainText('Quản trị viên');
     await expect(ownerPage.getByTestId('admin-profiles-table')).toBeVisible();
+    await expect(ownerPage.getByTestId('admin-profiles-table')).toContainText('Quản trị hệ thống');
     await expect(ownerPage.getByTestId('admin-profiles-table')).toContainText('Xác minh');
     await capture6ViewportEvidence(ownerPage, 'roles');
 

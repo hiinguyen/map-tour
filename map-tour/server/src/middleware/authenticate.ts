@@ -98,7 +98,16 @@ export function authenticateBearer(options: AuthenticateBearerOptions): RequestH
         throw new IamError(401, 'invalid_token', 'Header Authorization không hợp lệ.');
       }
 
-      const keyMaterial = await keyProvider.getKeyMaterial();
+      let keyMaterial;
+      try {
+        keyMaterial = await keyProvider.getKeyMaterial();
+      } catch (err) {
+        if (!options.required) {
+          next();
+          return;
+        }
+        throw err;
+      }
 
       let claims;
       try {

@@ -189,7 +189,7 @@ export const ROLE_LABELS: Readonly<Record<string, string>> = {
   ROLE_MERCHANT: 'Hộ kinh doanh / HTX',
   ROLE_TOUR_OPERATOR: 'Đơn vị lữ hành',
   ROLE_GOV_OFFICER: 'Cơ quan quản lý',
-  ROLE_ADMIN: 'Quản trị hệ thống',
+  ROLE_ADMIN: 'Quản trị viên',
 };
 
 export function formatRoleLabel(code: string): string {
