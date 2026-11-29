@@ -16,6 +16,10 @@ import { createAdminResourceExportsRouter } from './routes/adminResourceExports.
 import { adminApiCatalogRouter } from './routes/adminApiCatalog.js';
 import { createApiV1Router } from './routes/apiV1.js';
 import { createPublicSurveysRouter } from './routes/publicSurveys.js';
+import { gatewayContext } from './middleware/gatewayContext.js';
+import type { KeyProvider } from './iam/keys.js';
+import { createAuthRouter } from './iam/routes/auth.js';
+import { createUsersRouter } from './iam/routes/users.js';
 
 export type LocalDatasetMode = 'ephemeral' | 'persistent';
 
@@ -26,6 +30,14 @@ export interface CreateAppOptions {
   apiV1RateLimitMax?: number;
   /** Injectable rate-limit window (ms) for /api/v1/* (default 60,000). */
   apiV1RateLimitWindowMs?: number;
+  /** Optional key provider override for IAM auth/users routers (e.g. integration tests). */
+  authKeyProvider?: KeyProvider;
+  /** Optional CORS origin override for IAM routers. */
+  authCorsOrigin?: string;
+  /** Optional login rate-limit override for IAM auth router. */
+  authLoginRateLimitMax?: number;
+  /** Optional register rate-limit override for IAM auth router. */
+  authRegisterRateLimitMax?: number;
 }
 
 export function resolveLocalDataset(raw: string | undefined): LocalDatasetMode | undefined {
@@ -37,6 +49,29 @@ export function resolveLocalDataset(raw: string | undefined): LocalDatasetMode |
 
 export function createApp(options?: CreateAppOptions): express.Express {
   const app = express();
+
+  // Gateway-equivalent boundary middleware MUST run first on every request:
+  // strips spoofed client identity headers and establishes a safe UUID X-Correlation-Id.
+  app.use(gatewayContext);
+
+  // IAM auth & user profile endpoints MUST be mounted BEFORE public /api/v1 (which uses
+  // CORS * and GET-only 405). These use CORS_ORIGIN + credentials: true and 32 KB JSON limit.
+  app.use(
+    '/api/v1/auth',
+    createAuthRouter({
+      keyProvider: options?.authKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+      loginRateLimitMax: options?.authLoginRateLimitMax,
+      registerRateLimitMax: options?.authRegisterRateLimitMax,
+    }),
+  );
+  app.use(
+    '/api/v1/users',
+    createUsersRouter({
+      keyProvider: options?.authKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
 
   // Public versioned read-only API v1 MUST be mounted BEFORE global cors() and admin routers:
   // it sets its own CORS (*, GET/HEAD/OPTIONS only, no credentials), rate limit, 404/405 envelope,

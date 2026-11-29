@@ -11,6 +11,7 @@ import {
   applyPendingMigrations,
   getFreePort,
 } from '../src/test/pgHarness.js';
+import { generateEd25519PrivateKeyPem } from '../src/iam/keys.js';
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SERVER_ROOT = path.resolve(THIS_DIR, '..');
@@ -19,6 +20,7 @@ const DEFAULT_PERSISTENT_DIR = path.join(SERVER_ROOT, '.local-pg');
 interface CliOptions {
   ephemeral: boolean;
   keyFile: string | null;
+  ownerFile: string | null;
   apiPort: number;
 }
 
@@ -31,6 +33,7 @@ interface StoredDbCredentials {
 function parseCliArgs(argv: string[]): CliOptions {
   let ephemeral = false;
   let keyFile: string | null = null;
+  let ownerFile: string | null = null;
   let apiPort = Number(process.env.API_PORT ?? 8787);
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -42,6 +45,11 @@ function parseCliArgs(argv: string[]): CliOptions {
       i += 1;
     } else if (arg.startsWith('--key-file=')) {
       keyFile = path.resolve(arg.slice('--key-file='.length));
+    } else if (arg === '--owner-file' && argv[i + 1]) {
+      ownerFile = path.resolve(argv[i + 1]);
+      i += 1;
+    } else if (arg.startsWith('--owner-file=')) {
+      ownerFile = path.resolve(arg.slice('--owner-file='.length));
     } else if (arg === '--port' && argv[i + 1]) {
       apiPort = Number(argv[i + 1]);
       i += 1;
@@ -54,7 +62,7 @@ function parseCliArgs(argv: string[]): CliOptions {
     throw new Error(`Invalid API port: ${apiPort}`);
   }
 
-  return { ephemeral, keyFile, apiPort };
+  return { ephemeral, keyFile, ownerFile, apiPort };
 }
 
 async function pathExists(targetPath: string): Promise<boolean> {
@@ -77,6 +85,16 @@ async function loadOrCreateAdminKey(keyFilePath: string, ephemeral: boolean): Pr
   const generated = crypto.randomBytes(24).toString('hex');
   await fs.writeFile(keyFilePath, `${generated}\n`, { encoding: 'utf-8', mode: 0o600 });
   return generated;
+}
+
+async function ensureLocalJwtKeyFile(jwtKeyPath: string, ephemeral: boolean): Promise<string> {
+  await fs.mkdir(path.dirname(jwtKeyPath), { recursive: true });
+  if (!ephemeral && (await pathExists(jwtKeyPath))) {
+    return jwtKeyPath;
+  }
+  const pem = generateEd25519PrivateKeyPem();
+  await fs.writeFile(jwtKeyPath, pem, { encoding: 'utf-8', mode: 0o600 });
+  return jwtKeyPath;
 }
 
 async function loadOrCreateDbCredentials(
@@ -123,6 +141,7 @@ async function main() {
   const surveyUploadsDir = path.join(baseDir, 'survey-uploads');
   const resourceUploadsDir = path.join(baseDir, 'resource-uploads');
   const keyFilePath = options.keyFile ?? path.join(baseDir, 'admin-key.txt');
+  const defaultJwtKeyPath = path.join(baseDir, 'jwt-ed25519.pem');
   const credsPath = path.join(baseDir, 'db-credentials.json');
 
   await fs.mkdir(baseDir, { recursive: true });
@@ -141,6 +160,9 @@ async function main() {
     : await loadOrCreateDbCredentials(credsPath, hasExistingCluster);
 
   const adminKey = await loadOrCreateAdminKey(keyFilePath, options.ephemeral);
+  const jwtKeyFilePath = process.env.AUTH_JWT_PRIVATE_KEY_FILE?.trim()
+    ? path.resolve(process.env.AUTH_JWT_PRIVATE_KEY_FILE.trim())
+    : await ensureLocalJwtKeyFile(defaultJwtKeyPath, options.ephemeral);
 
   const pgLogs: string[] = [];
   const pg = new EmbeddedPostgres({
@@ -187,6 +209,9 @@ async function main() {
         await fs.rm(baseDir, { recursive: true, force: true }).catch(() => undefined);
         if (options.keyFile) {
           await fs.rm(options.keyFile, { force: true }).catch(() => undefined);
+        }
+        if (options.ownerFile) {
+          await fs.rm(options.ownerFile, { force: true }).catch(() => undefined);
         }
       } else {
         await fs.rm(socketDir, { recursive: true, force: true }).catch(() => undefined);
@@ -246,16 +271,34 @@ async function main() {
     process.env.CORS_ORIGIN = process.env.CORS_ORIGIN ?? 'http://127.0.0.1:5173';
     process.env.OSRM_URL = process.env.OSRM_URL ?? 'http://127.0.0.1:5000';
     process.env.ADMIN_IMPORT_KEY = adminKey;
+    process.env.AUTH_JWT_PRIVATE_KEY_FILE = jwtKeyFilePath;
+    process.env.AUTH_COOKIE_SECURE = process.env.AUTH_COOKIE_SECURE ?? 'false';
     process.env.UPLOADS_DIR = uploadsDir;
     process.env.SURVEY_UPLOADS_DIR = surveyUploadsDir;
     process.env.RESOURCE_UPLOADS_DIR = resourceUploadsDir;
     process.env.LOCAL_DATASET = options.ephemeral ? 'ephemeral' : 'persistent';
 
-    const [{ createApp }, { pool }] = await Promise.all([
+    const [{ createApp }, { pool }, { bootstrapOwner }] = await Promise.all([
       import('../src/app.js'),
       import('../src/db.js'),
+      import('../src/iam/bootstrapOwner.js'),
     ]);
     dbPoolEnd = () => pool.end();
+
+    if (options.ephemeral && options.ownerFile) {
+      const ownerEmail = 'owner@map-tour.local';
+      const ownerPassword = crypto.randomBytes(18).toString('base64url');
+      await bootstrapOwner(pool, {
+        email: ownerEmail,
+        fullName: 'Local Owner',
+        password: ownerPassword,
+      });
+      await fs.mkdir(path.dirname(options.ownerFile), { recursive: true });
+      await fs.writeFile(options.ownerFile, `${ownerEmail}\n${ownerPassword}\n`, {
+        encoding: 'utf-8',
+        mode: 0o600,
+      });
+    }
 
     const app = createApp();
     await new Promise<void>((resolve, reject) => {
@@ -268,6 +311,9 @@ async function main() {
 
     console.log(`LOCAL API READY http://${host}:${options.apiPort}`);
     console.log(`ADMIN KEY FILE: ${keyFilePath}`);
+    if (options.ephemeral && options.ownerFile) {
+      console.log(`OWNER FILE: ${options.ownerFile}`);
+    }
   } catch (error) {
     const tail = pgLogs.slice(-10).join('').trim();
     console.error('dev-local failed:', error);

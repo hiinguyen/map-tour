@@ -41,6 +41,36 @@ if (isPathInsideOrEqual(resourceUploadsDir, uploadsDir)) {
   );
 }
 
+function readPositiveInt(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function readBoolean(name: string, fallback: boolean): boolean {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  if (raw === 'true' || raw === '1') return true;
+  if (raw === 'false' || raw === '0') return false;
+  return fallback;
+}
+
+export type LegacyAdminKeyMode = 'enabled' | 'disabled';
+
+export function resolveLegacyAdminKeyMode(
+  raw: string | undefined,
+  adminImportKey: string | undefined,
+): LegacyAdminKeyMode {
+  if (!adminImportKey || adminImportKey.trim() === '') {
+    return 'disabled';
+  }
+  const normalized = raw?.trim().toLowerCase();
+  if (normalized === 'disabled') return 'disabled';
+  if (!normalized || normalized === 'enabled') return 'enabled';
+  return 'disabled';
+}
+
 export const env = {
   postgresHost: process.env.POSTGRES_HOST ?? '127.0.0.1',
   postgresPort: Number(process.env.POSTGRES_PORT ?? 5432),
@@ -53,6 +83,19 @@ export const env = {
   // Shared-secret gate for /api/admin/* (Excel data import) — unset disables
   // those routes entirely rather than leaving them open by default.
   adminImportKey: process.env.ADMIN_IMPORT_KEY,
+  // IAM / Auth configuration (AT-IAM-01)
+  authJwtPrivateKeyFile: process.env.AUTH_JWT_PRIVATE_KEY_FILE?.trim() || undefined,
+  authJwtIssuer: process.env.AUTH_JWT_ISSUER?.trim() || 'map-tour-iam',
+  authJwtAudience: process.env.AUTH_JWT_AUDIENCE?.trim() || 'map-tour-api',
+  authAccessTtlSeconds: readPositiveInt('AUTH_ACCESS_TTL_SECONDS', 600),
+  authRefreshIdleSeconds: readPositiveInt('AUTH_REFRESH_IDLE_SECONDS', 7 * 24 * 3600),
+  authRefreshAbsoluteSeconds: readPositiveInt('AUTH_REFRESH_ABSOLUTE_SECONDS', 30 * 24 * 3600),
+  authCookieSecure: readBoolean('AUTH_COOKIE_SECURE', true),
+  authRegistrationOpen: readBoolean('AUTH_REGISTRATION_OPEN', true),
+  authLegacyAdminKey: resolveLegacyAdminKeyMode(
+    process.env.AUTH_LEGACY_ADMIN_KEY,
+    process.env.ADMIN_IMPORT_KEY,
+  ),
   // Where admin-uploaded files (village cover images) land on disk. Defaults
   // next to the server so `npm run dev` works with zero config; production
   // should mount a persistent volume here (see compose.production.yml).
