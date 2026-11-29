@@ -1,17 +1,18 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { requireAdminKey } from '../middleware/adminAuth.js';
+import { requirePermission } from '../iam/authorize.js';
+import { authenticateAdmin } from '../middleware/authenticate.js';
 import { deleteMediaRow, listGenericEntities, listGenericRows, updateGenericRow, updateMediaRow } from '../services/genericAdmin.js';
 
 export const adminGenericRouter = Router();
 
-adminGenericRouter.use(requireAdminKey);
+adminGenericRouter.use(authenticateAdmin);
 
-adminGenericRouter.get('/admin/generic-entities', (_req, res) => {
+adminGenericRouter.get('/admin/generic-entities', requirePermission('resource.V'), (_req, res) => {
   res.json(listGenericEntities());
 });
 
-adminGenericRouter.get('/admin/generic/:key', async (req, res, next) => {
+adminGenericRouter.get('/admin/generic/:key', requirePermission('resource.V'), async (req, res, next) => {
   try {
     const rawSearch = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const search = rawSearch.length > 0 ? rawSearch : null;
@@ -26,7 +27,7 @@ adminGenericRouter.get('/admin/generic/:key', async (req, res, next) => {
   }
 });
 
-adminGenericRouter.patch('/admin/generic/:key/:id', async (req, res, next) => {
+adminGenericRouter.patch('/admin/generic/:key/:id', requirePermission('resource.U'), async (req, res, next) => {
   try {
     const fields = req.body?.fields;
     if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
@@ -48,7 +49,7 @@ adminGenericRouter.patch('/admin/generic/:key/:id', async (req, res, next) => {
   }
 });
 
-adminGenericRouter.patch('/admin/media/:id', async (req, res, next) => {
+adminGenericRouter.patch('/admin/media/:id', requirePermission('media.U'), async (req, res, next) => {
   try {
     const updated = await updateMediaRow(pool, req.params.id, {
       url: req.body?.url,
@@ -69,7 +70,7 @@ adminGenericRouter.patch('/admin/media/:id', async (req, res, next) => {
   }
 });
 
-adminGenericRouter.delete('/admin/media/:id', async (req, res, next) => {
+adminGenericRouter.delete('/admin/media/:id', requirePermission('media.U'), async (req, res, next) => {
   try {
     const wasDeleted = await deleteMediaRow(pool, req.params.id);
     if (!wasDeleted) {

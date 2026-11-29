@@ -17,6 +17,9 @@ import { adminApiCatalogRouter } from './routes/adminApiCatalog.js';
 import { createApiV1Router } from './routes/apiV1.js';
 import { createPublicSurveysRouter } from './routes/publicSurveys.js';
 import { gatewayContext } from './middleware/gatewayContext.js';
+import { privilegedActionAudit } from './middleware/adminAudit.js';
+import { createAuthenticateAdmin } from './middleware/authenticate.js';
+import { IamError, sendIamError } from './iam/errors.js';
 import type { KeyProvider } from './iam/keys.js';
 import { createAuthRouter } from './iam/routes/auth.js';
 import { createUsersRouter } from './iam/routes/users.js';
@@ -67,6 +70,7 @@ export function createApp(options?: CreateAppOptions): express.Express {
   );
   app.use(
     '/api/v1/users',
+    privilegedActionAudit,
     createUsersRouter({
       keyProvider: options?.authKeyProvider,
       corsOrigin: options?.authCorsOrigin,
@@ -106,9 +110,15 @@ export function createApp(options?: CreateAppOptions): express.Express {
   app.use('/api', sitesRouter);
   app.use('/api', villagesRouter);
   app.use('/api', routingRouter);
-  // Public survey contribution API MUST be mounted before admin routers (which call
-  // router.use(requireAdminKey) on /api and would otherwise 401 public paths).
+  // Public survey contribution API MUST be mounted before admin routers (which enforce
+  // authenticateAdmin on /api and would otherwise 401 public paths).
   app.use('/api/public/surveys', createPublicSurveysRouter());
+  // Privileged-action audit + admin auth (Bearer JWT | transitional legacy x-admin-key)
+  app.use(
+    '/api',
+    privilegedActionAudit,
+    createAuthenticateAdmin({ keyProvider: options?.authKeyProvider }),
+  );
   app.use('/api', adminRouter);
   app.use('/api', adminSitesRouter);
   app.use('/api', adminHeritageBuildingsRouter);
@@ -120,9 +130,13 @@ export function createApp(options?: CreateAppOptions): express.Express {
   app.use('/api', createAdminResourceExportsRouter({ maxExportRows: options?.maxExportRows }));
   app.use('/api', adminApiCatalogRouter);
 
-  // Shared body-parser error mapping across all JSON routes (Module 4.1 and pre-existing routes):
-  // maps oversized bodies and malformed JSON to 413/400 JSON instead of falling through to 500.
+  // Shared body-parser & IAM error mapping across all JSON routes:
   app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (error instanceof IamError) {
+      sendIamError(res, error.status, error.code, error.message, error.details);
+      return;
+    }
+
     const errorType =
       typeof error === 'object' && error !== null && 'type' in error
         ? (error as { type?: unknown }).type

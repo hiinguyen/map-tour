@@ -12,13 +12,20 @@ import {
   type RequestMeta,
 } from '../identityService.js';
 import { defaultKeyProvider, type KeyProvider } from '../keys.js';
-import { toUserDto } from '../principal.js';
+import { toUserDto, type Principal } from '../principal.js';
 import {
   listUserSessions,
   revokeAllUserSessions,
   revokeSessionById,
 } from '../sessions.js';
 import { clearAuthCookies, getAllowedOrigins } from './cookies.js';
+
+function getUserPrincipal(req: Request): Principal {
+  if (!req.principal || req.principal.kind !== 'user') {
+    throw new IamError(401, 'invalid_token', 'Yêu cầu xác thực người dùng.');
+  }
+  return req.principal;
+}
 
 export interface UsersRouterOptions {
   keyProvider?: KeyProvider;
@@ -52,7 +59,7 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
 
   // GET /api/v1/users/me
   router.get('/me', requireAuth, (req, res) => {
-    res.json({ user: toUserDto(req.principal!) });
+    res.json({ user: toUserDto(getUserPrincipal(req)) });
   });
 
   // PATCH /api/v1/users/me
@@ -66,7 +73,7 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
         throw new IamError(400, 'invalid_input', 'Nội dung yêu cầu phải là JSON object.');
       }
 
-      const user = await updateMyProfile(pool, req.principal!.userId, body);
+      const user = await updateMyProfile(pool, getUserPrincipal(req).userId, body);
       res.json({ user });
     } catch (error) {
       next(error);
@@ -82,7 +89,7 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
           : {};
       const result = await changeMyPassword(
         pool,
-        req.principal!,
+        getUserPrincipal(req),
         {
           currentPassword: body.currentPassword,
           newPassword: body.newPassword,
@@ -98,11 +105,8 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
   // GET /api/v1/users/me/sessions
   router.get('/me/sessions', requireAuth, async (req, res, next) => {
     try {
-      const items = await listUserSessions(
-        pool,
-        req.principal!.userId,
-        req.principal!.sessionId,
-      );
+      const principal = getUserPrincipal(req);
+      const items = await listUserSessions(pool, principal.userId, principal.sessionId);
       res.json({ items });
     } catch (error) {
       next(error);
@@ -112,7 +116,7 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
   // POST /api/v1/users/me/sessions/revoke-all
   router.post('/me/sessions/revoke-all', requireAuth, async (req, res, next) => {
     try {
-      const principal = req.principal!;
+      const principal = getUserPrincipal(req);
       const revokedCount = await revokeAllUserSessions(pool, {
         userId: principal.userId,
         revokedBy: principal.userId,
@@ -150,7 +154,7 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
         throw new IamError(400, 'invalid_session_id', 'Mã phiên đăng nhập không hợp lệ.');
       }
 
-      const principal = req.principal!;
+      const principal = getUserPrincipal(req);
       const result = await revokeSessionById(pool, {
         userId: principal.userId,
         sessionId,
@@ -191,7 +195,7 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
   // GET /api/v1/users/me/contributions
   router.get('/me/contributions', requireAuth, async (req, res, next) => {
     try {
-      const items = await getMyContributions(pool, req.principal!.userId);
+      const items = await getMyContributions(pool, getUserPrincipal(req).userId);
       res.json({ items });
     } catch (error) {
       next(error);

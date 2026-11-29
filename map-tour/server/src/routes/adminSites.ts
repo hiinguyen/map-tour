@@ -5,7 +5,9 @@ import { Router } from 'express';
 import multer from 'multer';
 import { env } from '../env.js';
 import { pool } from '../db.js';
-import { requireAdminKey } from '../middleware/adminAuth.js';
+import { requirePermission } from '../iam/authorize.js';
+import { siteVillageResolver, villageParamResolver } from '../iam/scopeResolvers.js';
+import { authenticateAdmin } from '../middleware/authenticate.js';
 import { listSitesForVillage, parseSiteBasicInfoInput, removeSiteImage, setSiteImage, updateSiteBasicInfo } from '../services/siteAdmin.js';
 import { parseBoundaryInput } from '../lib/boundaryInput.js';
 import { validateRing, villageBoundsFrom } from '../lib/boundaryValidate.js';
@@ -51,19 +53,25 @@ const panoramaImageUpload = makeImageUpload(MAX_PANORAMA_IMAGE_BYTES);
 
 export const adminSitesRouter = Router();
 
-adminSitesRouter.use(requireAdminKey);
+adminSitesRouter.use(authenticateAdmin);
 
-adminSitesRouter.get('/admin/villages/:villageId/sites', async (req, res, next) => {
-  try {
-    const sites = await listSitesForVillage(pool, req.params.villageId);
-    res.json(sites);
-  } catch (error) {
-    next(error);
-  }
-});
+adminSitesRouter.get(
+  '/admin/villages/:villageId/sites',
+  requirePermission('village.V', villageParamResolver('villageId')),
+  async (req, res, next) => {
+    try {
+      const sites = await listSitesForVillage(pool, req.params.villageId);
+      res.json(sites);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
-
-adminSitesRouter.post('/admin/sites/:id/boundary/preview', async (req, res, next) => {
+adminSitesRouter.post(
+  '/admin/sites/:id/boundary/preview',
+  requirePermission('village.U', siteVillageResolver),
+  async (req, res, next) => {
   try {
     const rawInput = String(
       req.body?.boundaryInput ?? req.body?.rawInput ?? req.body?.raw ?? req.body?.boundary ?? req.body?.text ?? '',
@@ -133,7 +141,10 @@ adminSitesRouter.post('/admin/sites/:id/boundary/preview', async (req, res, next
   }
 });
 
-adminSitesRouter.delete('/admin/sites/:id/boundary', async (req, res, next) => {
+adminSitesRouter.delete(
+  '/admin/sites/:id/boundary',
+  requirePermission('village.U', siteVillageResolver),
+  async (req, res, next) => {
   try {
     const result = await pool.query<{ id: string }>(
       `UPDATE sites SET boundary = NULL, kind = 'point', boundary_source = NULL, boundary_updated_at = NULL
@@ -150,7 +161,10 @@ adminSitesRouter.delete('/admin/sites/:id/boundary', async (req, res, next) => {
   }
 });
 
-adminSitesRouter.patch('/admin/sites/:id', async (req, res, next) => {
+adminSitesRouter.patch(
+  '/admin/sites/:id',
+  requirePermission('village.U', siteVillageResolver),
+  async (req, res, next) => {
   try {
     const input = parseSiteBasicInfoInput(req.body);
     const updated = await updateSiteBasicInfo(pool, req.params.id, input);
@@ -170,6 +184,7 @@ adminSitesRouter.patch('/admin/sites/:id', async (req, res, next) => {
 
 adminSitesRouter.post(
   '/admin/sites/:id/cover-image',
+  requirePermission('village.U', siteVillageResolver),
   (req, res, next) => {
     coverImageUpload.single('file')(req, res, (error: unknown) => {
       if (error) {
@@ -194,7 +209,10 @@ adminSitesRouter.post(
   },
 );
 
-adminSitesRouter.delete('/admin/sites/:id/cover-image', async (req, res, next) => {
+adminSitesRouter.delete(
+  '/admin/sites/:id/cover-image',
+  requirePermission('village.U', siteVillageResolver),
+  async (req, res, next) => {
   try {
     await removeSiteImage(pool, req.params.id, 'anh');
     res.json({ ok: true });
@@ -205,6 +223,7 @@ adminSitesRouter.delete('/admin/sites/:id/cover-image', async (req, res, next) =
 
 adminSitesRouter.post(
   '/admin/sites/:id/panorama-image',
+  requirePermission('village.U', siteVillageResolver),
   (req, res, next) => {
     panoramaImageUpload.single('file')(req, res, (error: unknown) => {
       if (error) {
@@ -229,7 +248,10 @@ adminSitesRouter.post(
   },
 );
 
-adminSitesRouter.delete('/admin/sites/:id/panorama-image', async (req, res, next) => {
+adminSitesRouter.delete(
+  '/admin/sites/:id/panorama-image',
+  requirePermission('village.U', siteVillageResolver),
+  async (req, res, next) => {
   try {
     await removeSiteImage(pool, req.params.id, 'panorama');
     res.json({ ok: true });

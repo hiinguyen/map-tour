@@ -233,7 +233,7 @@ export function createAuthRouter(options?: AuthRouterOptions): Router {
           pool,
           {
             refreshToken,
-            principal: req.principal,
+            principal: req.principal?.kind === 'user' ? req.principal : undefined,
           },
           buildRequestMeta(req, '/api/v1/auth/logout'),
         );

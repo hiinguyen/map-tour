@@ -348,8 +348,8 @@ async function upsertCraftProduct(
 }
 
 export async function commitImport(pool: Pool, parsed: ParsedImport): Promise<ImportCommitSummary> {
+  const warnings = Array.isArray(parsed.warnings) ? [...parsed.warnings] : [];
   const client = await pool.connect();
-  const warnings = [...parsed.warnings];
   try {
     await client.query('BEGIN');
 

@@ -96,7 +96,10 @@ interface CategoryEventRow {
   created_at: Date;
 }
 
-export function extractRequestId(headerValue: string | string[] | undefined): string {
+export function extractRequestId(
+  headerValue: string | string[] | undefined,
+  fallback?: string,
+): string {
   const raw = Array.isArray(headerValue) ? headerValue[0] : headerValue;
   if (typeof raw === 'string') {
     const trimmed = raw.trim();
@@ -108,7 +111,7 @@ export function extractRequestId(headerValue: string | string[] | undefined): st
       return trimmed;
     }
   }
-  return crypto.randomUUID();
+  return fallback && fallback.trim().length > 0 ? fallback.trim() : crypto.randomUUID();
 }
 
 function validateCategoryName(

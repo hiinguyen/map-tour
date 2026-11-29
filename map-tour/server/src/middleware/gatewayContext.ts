@@ -1,13 +1,15 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
-import type { Principal } from '../iam/principal.js';
+import type { RequestScope } from '../iam/authorize.js';
+import type { AuthPrincipal } from '../iam/principal.js';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       correlationId: string;
-      principal?: Principal;
+      principal?: AuthPrincipal;
+      scope?: RequestScope;
     }
   }
 }

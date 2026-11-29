@@ -1,4 +1,6 @@
 import type { Queryable } from './audit.js';
+import { formatScopedPermissions } from './authorize.js';
+import { LEGACY_ADMIN_KEY_PERMISSIONS } from './permissionCatalog.js';
 
 export type UserStatus = 'active' | 'locked' | 'deactivated';
 export type BusinessRoleCode =
@@ -52,6 +54,24 @@ export interface Principal {
   adminGrants: PrincipalAdminGrant[];
   tenants: PrincipalTenantMembership[];
   permissions: string[];
+}
+
+export interface LegacyKeyPrincipal {
+  kind: 'legacy_key';
+  actorLabel: 'legacy_key';
+  roles: BusinessRoleCode[];
+  permissions: string[];
+}
+
+export type AuthPrincipal = Principal | LegacyKeyPrincipal;
+
+export function createLegacyKeyPrincipal(): LegacyKeyPrincipal {
+  return {
+    kind: 'legacy_key',
+    actorLabel: 'legacy_key',
+    roles: ['ROLE_ADMIN'],
+    permissions: [...LEGACY_ADMIN_KEY_PERMISSIONS],
+  };
 }
 
 export interface UserDto {
@@ -260,6 +280,6 @@ export function toUserDto(principal: Principal): UserDto {
       status: t.status,
       memberRole: t.memberRole,
     })),
-    permissions: [...principal.permissions],
+    permissions: formatScopedPermissions(principal),
   };
 }

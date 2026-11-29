@@ -253,7 +253,13 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     expect(touristBody.user.roles).toEqual(['ROLE_TOURIST']);
     expect(touristBody.user.adminProfiles).toEqual([]);
     expect(touristBody.user.tenants).toEqual([]);
-    expect(touristBody.user.permissions).toEqual([]);
+    expect(touristBody.user.permissions).toEqual([
+      'contribution.C',
+      'contribution.V@own',
+      'profile.C@own',
+      'profile.U@own',
+      'profile.V@own',
+    ]);
     expect('password_hash' in touristBody.user).toBe(false);
 
     // Check cookie attributes on Set-Cookie
@@ -944,8 +950,9 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
       expect(pendingBody.user.adminProfiles).toEqual([
         { code: 'DATA_EDITOR', scopeType: 'village', villageIds: [sampleVillageId] },
       ]);
-      expect(pendingBody.user.permissions).toContain('resource.C');
-      expect(pendingBody.user.permissions).not.toContain('resource.A');
+      expect(pendingBody.user.permissions).toContain('resource.C@village');
+      expect(pendingBody.user.permissions).not.toContain('resource.A@village');
+      expect(pendingBody.user.permissions).not.toContain('resource.A@global');
       expect(pendingBody.user.tenants).toHaveLength(1);
       expect(pendingBody.user.tenants[0].status).toBe('pending');
 

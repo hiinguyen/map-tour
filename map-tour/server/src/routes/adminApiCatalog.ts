@@ -11,16 +11,21 @@ import {
   countApiCatalogByReadiness,
   READINESS_LABELS_VI,
 } from '../apiCatalog/registry.js';
-import { requireAdminKey } from '../middleware/adminAuth.js';
+import { requirePermission } from '../iam/authorize.js';
+import { anyScopeResolver } from '../iam/scopeResolvers.js';
+import { authenticateAdmin } from '../middleware/authenticate.js';
 import { buildAttachmentContentDisposition } from '../resourceImport/templateWorkbook.js';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 export const adminApiCatalogRouter = Router();
 
-adminApiCatalogRouter.use(requireAdminKey);
+adminApiCatalogRouter.use(authenticateAdmin);
 
-adminApiCatalogRouter.get('/admin/api-catalog.json', (_req, res, next) => {
+adminApiCatalogRouter.get(
+  '/admin/api-catalog.json',
+  requirePermission('api_catalog.V', anyScopeResolver),
+  (_req, res, next) => {
   try {
     const groups = Array.from(new Set(API_CATALOG_ENTRIES.map((entry) => entry.group)));
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -57,7 +62,10 @@ adminApiCatalogRouter.get('/admin/api-catalog.json', (_req, res, next) => {
   }
 });
 
-adminApiCatalogRouter.get('/admin/api-catalog.xlsx', async (_req, res, next) => {
+adminApiCatalogRouter.get(
+  '/admin/api-catalog.xlsx',
+  requirePermission('api_catalog.V', anyScopeResolver),
+  async (_req, res, next) => {
   try {
     const buffer = await buildApiCatalogWorkbookBuffer();
     res.setHeader('Content-Type', XLSX_MIME);
@@ -73,7 +81,10 @@ adminApiCatalogRouter.get('/admin/api-catalog.xlsx', async (_req, res, next) => 
   }
 });
 
-adminApiCatalogRouter.get('/admin/openapi.json', (_req, res, next) => {
+adminApiCatalogRouter.get(
+  '/admin/openapi.json',
+  requirePermission('api_catalog.V', anyScopeResolver),
+  (_req, res, next) => {
   try {
     const doc = buildOpenApiDocument();
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

@@ -1,14 +1,21 @@
+import crypto from 'node:crypto';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { pool } from '../db.js';
+import { env } from '../env.js';
 import type { Queryable } from '../iam/audit.js';
-import { IamError } from '../iam/errors.js';
+import { IamError, sendIamError } from '../iam/errors.js';
 import { defaultKeyProvider, type KeyProvider } from '../iam/keys.js';
-import { loadPrincipal } from '../iam/principal.js';
+import { createLegacyKeyPrincipal, loadPrincipal } from '../iam/principal.js';
 import { isSessionActive } from '../iam/sessions.js';
 import { verifyAccessToken } from '../iam/tokens.js';
 
 export interface AuthenticateBearerOptions {
   required: boolean;
+  keyProvider?: KeyProvider;
+  db?: Queryable;
+}
+
+export interface AuthenticateAdminOptions {
   keyProvider?: KeyProvider;
   db?: Queryable;
 }
@@ -26,6 +33,32 @@ function extractBearerToken(req: Request): string | null | 'malformed' {
     return 'malformed';
   }
   return match[1];
+}
+
+function constantTimeKeyEquals(provided: string, expected: string): boolean {
+  const digestA = crypto.createHash('sha256').update(provided, 'utf8').digest();
+  const digestB = crypto.createHash('sha256').update(expected, 'utf8').digest();
+  return crypto.timingSafeEqual(digestA, digestB);
+}
+
+function readLegacyAdminKeyConfig(): {
+  configuredKey: string | undefined;
+  mode: 'enabled' | 'disabled';
+} {
+  const configuredKey = env.adminImportKey?.trim() || undefined;
+  if (!configuredKey) {
+    return { configuredKey: undefined, mode: 'disabled' };
+  }
+  const rawMode = (
+    process.env.AUTH_LEGACY_ADMIN_KEY ??
+    (env as { authLegacyAdminKey?: string }).authLegacyAdminKey
+  )
+    ?.trim()
+    .toLowerCase();
+  if (rawMode === 'disabled') {
+    return { configuredKey, mode: 'disabled' };
+  }
+  return { configuredKey, mode: 'enabled' };
 }
 
 /**
@@ -104,5 +137,116 @@ export function authenticateBearer(options: AuthenticateBearerOptions): RequestH
   };
 }
 
+/**
+ * Admin route authentication (Bearer JWT first, transitional `x-admin-key` fallback per LEGACY plan §2):
+ * - If `Authorization` header is present, it is the ONLY credential considered (`x-admin-key` is ignored).
+ * - If neither JWT keys nor `ADMIN_IMPORT_KEY` are configured ⇒ 503 `auth_not_configured`.
+ * - If `x-admin-key` is provided when `AUTH_LEGACY_ADMIN_KEY=disabled` ⇒ 401 `legacy_key_disabled`.
+ * - If `x-admin-key` matches in `enabled` mode (constant-time SHA-256 compare) ⇒ principal `{ kind: 'legacy_key' }`
+ *   with `Deprecation: true` response header.
+ */
+export function createAuthenticateAdmin(options?: AuthenticateAdminOptions): RequestHandler {
+  const keyProvider = options?.keyProvider ?? defaultKeyProvider;
+  const db = options?.db ?? pool;
+
+  return async function authenticateAdminMiddleware(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      if (req.principal) {
+        next();
+        return;
+      }
+
+      const rawAuth = req.headers.authorization;
+      const hasAuthHeader = typeof rawAuth === 'string' && rawAuth.trim().length > 0;
+
+      if (hasAuthHeader) {
+        const token = extractBearerToken(req);
+        if (token === null || token === 'malformed') {
+          sendIamError(res, 401, 'invalid_token', 'Header Authorization không hợp lệ.');
+          return;
+        }
+
+        const keyMaterial = await keyProvider.getKeyMaterial();
+        const claims = await verifyAccessToken(token, { keyMaterial });
+
+        const active = await isSessionActive(db, claims.sid, claims.sub);
+        if (!active) {
+          sendIamError(res, 401, 'session_revoked', 'Phiên đăng nhập đã bị thu hồi hoặc hết hạn.');
+          return;
+        }
+
+        const principal = await loadPrincipal(db, claims.sub, claims.sid);
+        if (!principal || principal.status !== 'active') {
+          sendIamError(res, 401, 'session_revoked', 'Tài khoản không còn hoạt động.');
+          return;
+        }
+
+        req.principal = principal;
+        next();
+        return;
+      }
+
+      const { configuredKey, mode } = readLegacyAdminKeyConfig();
+      const jwtConfigured = await keyProvider.isConfigured();
+
+      if (!jwtConfigured && !configuredKey) {
+        sendIamError(
+          res,
+          503,
+          'auth_not_configured',
+          'Chức năng quản trị chưa được cấu hình (thiếu khoá JWT và ADMIN_IMPORT_KEY).',
+        );
+        return;
+      }
+
+      const providedKey = req.header('x-admin-key');
+      if (providedKey === undefined || providedKey === '') {
+        sendIamError(res, 401, 'unauthenticated', 'Yêu cầu xác thực quản trị.');
+        return;
+      }
+
+      if (mode === 'disabled') {
+        const rawMode = (
+          process.env.AUTH_LEGACY_ADMIN_KEY ??
+          (env as { authLegacyAdminKey?: string }).authLegacyAdminKey
+        )
+          ?.trim()
+          .toLowerCase();
+        if (rawMode === 'disabled') {
+          sendIamError(
+            res,
+            401,
+            'legacy_key_disabled',
+            'Khoá quản trị dùng chung đã bị tắt. Vui lòng đăng nhập bằng tài khoản quản trị.',
+          );
+          return;
+        }
+        sendIamError(res, 401, 'invalid_credentials', 'Thông tin xác thực quản trị không hợp lệ.');
+        return;
+      }
+
+      if (!configuredKey || !constantTimeKeyEquals(providedKey, configuredKey)) {
+        sendIamError(res, 401, 'invalid_credentials', 'Thông tin xác thực quản trị không hợp lệ.');
+        return;
+      }
+
+      res.setHeader('Deprecation', 'true');
+      req.principal = createLegacyKeyPrincipal();
+      next();
+    } catch (error) {
+      if (error instanceof IamError) {
+        sendIamError(res, error.status, error.code, error.message, error.details);
+        return;
+      }
+      next(error);
+    }
+  };
+}
+
 export const authenticateBearerRequired = authenticateBearer({ required: true });
 export const authenticateBearerOptional = authenticateBearer({ required: false });
+export const authenticateAdmin = createAuthenticateAdmin();
