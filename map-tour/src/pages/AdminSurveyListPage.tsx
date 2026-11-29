@@ -58,7 +58,7 @@ function formatContributorCell(item: SurveySummaryDto): string {
 
 export function AdminSurveyListPage() {
   return (
-    <AdminKeyGate title="Hồ sơ người dân gửi">
+    <AdminKeyGate title="Hồ sơ người dân gửi" requiredPermission="contribution.V">
       <AdminSurveyListContent />
     </AdminKeyGate>
   );

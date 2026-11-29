@@ -14,6 +14,8 @@ export const EVIDENCE_DIR = WRITE_COMMITTED_EVIDENCE
   : path.join(REPO_ROOT, 'map-tour/test-results/evidence/AT-41-11');
 export const E2E_KEY_FILE_PATH =
   process.env.E2E_ADMIN_KEY_FILE ?? path.join(os.tmpdir(), 'map-tour-e2e-admin-key.txt');
+export const E2E_OWNER_FILE_PATH =
+  process.env.E2E_OWNER_FILE ?? path.join(os.tmpdir(), 'map-tour-e2e-owner.txt');
 
 export const API_BASE = 'http://127.0.0.1:8787/api';
 
@@ -25,6 +27,15 @@ export function readAdminKey(): string {
     throw new Error(`Admin key file is empty: ${E2E_KEY_FILE_PATH}`);
   }
   return key;
+}
+
+export function readOwnerCredentials(): { email: string; password: string } {
+  const raw = fs.readFileSync(E2E_OWNER_FILE_PATH, 'utf-8').trim();
+  const [email, password] = raw.split(/\r?\n/).map((line) => line.trim());
+  if (!email || !password) {
+    throw new Error(`Owner credentials file is invalid: ${E2E_OWNER_FILE_PATH}`);
+  }
+  return { email, password };
 }
 
 /**

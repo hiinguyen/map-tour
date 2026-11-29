@@ -37,7 +37,7 @@ const INITIAL_FILTERS: ResourceFilterValues = {
 
 export function AdminResourceExportPage() {
   return (
-    <ResourceAdminGate title="Xuất tài nguyên du lịch">
+    <ResourceAdminGate title="Xuất tài nguyên du lịch" requiredPermission="resource.E">
       {({ onUnauthorized }) => <AdminResourceExportContent onUnauthorized={onUnauthorized} />}
     </ResourceAdminGate>
   );

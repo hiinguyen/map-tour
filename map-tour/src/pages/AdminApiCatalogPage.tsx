@@ -18,7 +18,7 @@ const API_PAGE_SIZE = 20;
 
 export function AdminApiCatalogPage() {
   return (
-    <ResourceAdminGate title="Danh mục API">
+    <ResourceAdminGate title="Danh mục API" requiredPermission="api_catalog.V">
       {({ onUnauthorized }) => <AdminApiCatalogContent onUnauthorized={onUnauthorized} />}
     </ResourceAdminGate>
   );

@@ -4,6 +4,7 @@ import { AdminNav } from '../components/AdminNav';
 import { DuplicateWarningsPanel } from '../components/resources/DuplicateWarningsPanel';
 import { ResourceAdminGate } from '../components/resources/ResourceAdminGate';
 import { ResourceFilterBar } from '../components/resources/ResourceFilterBar';
+import { useAuth } from '../context/AuthContext';
 import { fetchVillages } from '../lib/api';
 import {
   ALL_LINKED_ENTITY_TYPES,
@@ -55,13 +56,16 @@ function entitySelectionKey(item: Pick<UnregisteredEntityDto, 'entityType' | 'en
 
 export function AdminResourcesListPage() {
   return (
-    <ResourceAdminGate title="Quản lý tài nguyên du lịch">
+    <ResourceAdminGate title="Quản lý tài nguyên du lịch" requiredPermission="resource.V">
       {({ onUnauthorized }) => <AdminResourcesListContent onUnauthorized={onUnauthorized} />}
     </ResourceAdminGate>
   );
 }
 
 function AdminResourcesListContent({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { hasPermission } = useAuth();
+  const canCreateResource = hasPermission('resource.C');
+  const canExportResource = hasPermission('resource.E');
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeTab = searchParams.get('tab') === 'unregistered' ? 'unregistered' : 'list';
@@ -456,7 +460,7 @@ function AdminResourcesListContent({ onUnauthorized }: { onUnauthorized: () => v
         </div>
 
         <div className="res-top-actions">
-          {activeTab === 'list' && (
+          {activeTab === 'list' && canExportResource && (
             <button
               type="button"
               disabled={isExportingList || total > 5000}
@@ -466,9 +470,11 @@ function AdminResourcesListContent({ onUnauthorized }: { onUnauthorized: () => v
               {isExportingList ? 'Đang xuất Excel...' : 'Xuất Excel'}
             </button>
           )}
-          <Link to="/admin/resources/new" className="res-primary-link">
-            + Thêm tài nguyên
-          </Link>
+          {canCreateResource && (
+            <Link to="/admin/resources/new" className="res-primary-link">
+              + Thêm tài nguyên
+            </Link>
+          )}
         </div>
       </div>
 

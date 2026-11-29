@@ -10,6 +10,7 @@ import {
 } from '../components/resources/ResourceAttributesSection';
 import { GeoPointPicker } from '../components/survey/GeoPointPicker';
 import { ResourceCategoryPickerDialog } from '../components/survey/ResourceCategoryPickerDialog';
+import { useAuth } from '../context/AuthContext';
 import { fetchSites } from '../lib/api';
 import {
   deleteResourceMedia,
@@ -109,13 +110,16 @@ function isGeoPointValue(val: unknown): val is GeoPointValue {
 
 export function AdminResourceDetailPage() {
   return (
-    <ResourceAdminGate title="Chi tiết tài nguyên du lịch">
+    <ResourceAdminGate title="Chi tiết tài nguyên du lịch" requiredPermission="resource.V">
       {({ onUnauthorized }) => <AdminResourceDetailContent onUnauthorized={onUnauthorized} />}
     </ResourceAdminGate>
   );
 }
 
 function AdminResourceDetailContent({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { hasPermission } = useAuth();
+  const canUpdateResource = hasPermission('resource.U');
+  const canApproveResource = hasPermission('resource.A');
   const { resourceId } = useParams<{ resourceId: string }>();
   const location = useLocation();
 
@@ -726,30 +730,34 @@ function AdminResourceDetailContent({ onUnauthorized }: { onUnauthorized: () => 
             <div className="res-status-bar__actions">
               {resource.status === 'draft' && (
                 <>
-                  <button
-                    type="button"
-                    className="admin-btn--primary"
-                    disabled={isTransitioning}
-                    onClick={() => void handleStatusAction('submit')}
-                  >
-                    Gửi kiểm tra
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-btn--danger"
-                    disabled={isTransitioning}
-                    onClick={() => {
-                      setArchiveDialogError(null);
-                      setArchiveReasonInput('');
-                      setArchiveDialogOpen(true);
-                    }}
-                  >
-                    Lưu trữ
-                  </button>
+                  {canUpdateResource && (
+                    <button
+                      type="button"
+                      className="admin-btn--primary"
+                      disabled={isTransitioning}
+                      onClick={() => void handleStatusAction('submit')}
+                    >
+                      Gửi kiểm tra
+                    </button>
+                  )}
+                  {canApproveResource && (
+                    <button
+                      type="button"
+                      className="admin-btn--danger"
+                      disabled={isTransitioning}
+                      onClick={() => {
+                        setArchiveDialogError(null);
+                        setArchiveReasonInput('');
+                        setArchiveDialogOpen(true);
+                      }}
+                    >
+                      Lưu trữ
+                    </button>
+                  )}
                 </>
               )}
 
-              {resource.status === 'pending_review' && (
+              {resource.status === 'pending_review' && canApproveResource && (
                 <>
                   <button
                     type="button"
@@ -781,7 +789,7 @@ function AdminResourceDetailContent({ onUnauthorized }: { onUnauthorized: () => 
                 </>
               )}
 
-              {resource.status === 'verified' && (
+              {resource.status === 'verified' && canApproveResource && (
                 <button
                   type="button"
                   className="admin-btn--danger"
@@ -796,7 +804,7 @@ function AdminResourceDetailContent({ onUnauthorized }: { onUnauthorized: () => 
                 </button>
               )}
 
-              {resource.status === 'archived' && (
+              {resource.status === 'archived' && canApproveResource && (
                 <button
                   type="button"
                   className="admin-btn--primary"

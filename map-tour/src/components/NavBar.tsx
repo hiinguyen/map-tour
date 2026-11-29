@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useVillage } from '../context/VillageContext';
+import { AccountMenu } from './AccountMenu';
 
 const NAV_ITEMS: Array<{ to: string; label: string; end?: boolean }> = [
   { to: '/', label: 'Trang chủ', end: true },
@@ -69,6 +70,9 @@ export function NavBar() {
             );
           })}
         </nav>
+        <div className="nav-bar__account">
+          <AccountMenu />
+        </div>
       </div>
     </header>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AccountMenu } from '../components/AccountMenu';
 import { Reveal } from '../components/Reveal';
 import { fetchVillages } from '../lib/api';
 import type { Village } from '../types';
@@ -205,6 +206,7 @@ export function VillagesPortalPage() {
             </span>
             Làng nghề di sản Việt Nam
           </Link>
+          <AccountMenu />
         </div>
       </header>
 

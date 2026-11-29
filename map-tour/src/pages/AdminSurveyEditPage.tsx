@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminKeyGate } from '../components/AdminKeyGate';
 import { AdminNav } from '../components/AdminNav';
+import { useAuth } from '../context/AuthContext';
 import { HiddenFieldMediaBlock } from '../components/survey/HiddenFieldMediaBlock';
 import { ResourceCategoryPickerDialog } from '../components/survey/ResourceCategoryPickerDialog';
 import { ReviewDecisionDialog } from '../components/survey/ReviewDecisionDialog';
@@ -142,6 +143,12 @@ function getReadOnlyBannerCopy(record: SurveyRecordDto): { title: string; subtit
         title: `Hồ sơ đã bị từ chối lúc ${formatSurveyDateTime(record.reviewedAt)} — chỉ xem`,
         subtitle: 'Hồ sơ đã đóng và không còn khả năng chỉnh sửa ở cả quản trị viên lẫn người gửi.',
       };
+    case 'submitted':
+      return {
+        title: 'Hồ sơ đang chờ duyệt — chế độ xem',
+        subtitle:
+          'Bạn có quyền xem và kiểm duyệt hồ sơ này; tài khoản hiện tại không có quyền chỉnh sửa nội dung hồ sơ.',
+      };
     case 'draft':
     default:
       return {
@@ -203,7 +210,7 @@ function groupErrorsBySection(formDef: FormDef, errors: FieldError[]): GroupedEr
 export function AdminSurveyEditPage() {
   const adminClient = useMemo(() => createAdminSurveyClient(), []);
   return (
-    <AdminKeyGate title="Hồ sơ người dân gửi">
+    <AdminKeyGate title="Hồ sơ người dân gửi" requiredPermission="contribution.V">
       <SurveyClientProvider client={adminClient}>
         <AdminSurveyEditContent />
       </SurveyClientProvider>
@@ -214,6 +221,9 @@ export function AdminSurveyEditPage() {
 function AdminSurveyEditContent() {
   const { surveyId } = useParams<{ surveyId: string }>();
   const client = useSurveyClient();
+  const { hasPermission } = useAuth();
+  const canEdit = hasPermission('contribution.U');
+  const canReview = hasPermission('contribution.A');
 
   const [formDef, setFormDef] = useState<FormDef | null>(null);
   const [record, setRecord] = useState<SurveyRecordDto | null>(null);
@@ -341,7 +351,7 @@ function AdminSurveyEditContent() {
     return () => window.cancelAnimationFrame(frame);
   }, [pendingFocusField, showOriginalSnapshot, activeSectionIndex]);
 
-  const isEditable = record?.status === 'submitted';
+  const isEditable = record?.status === 'submitted' && canEdit;
 
   const visibleFieldKeys = useMemo(() => {
     if (!formDef) return new Set<string>();
@@ -1230,7 +1240,7 @@ function AdminSurveyEditContent() {
                 </div>
               )}
 
-              {record.status !== 'draft' && (
+              {record.status !== 'draft' && canEdit && (
                 <button
                   type="button"
                   className={
@@ -1254,43 +1264,49 @@ function AdminSurveyEditContent() {
                 Quyết định duyệt
               </h2>
               {record.status === 'submitted' ? (
-                <div className="survey-review-actions">
-                  <p className="survey-panel-card__hint">
-                    Kiểm tra nội dung, chỉnh sửa nếu cần rồi chọn quyết định. Duyệt không tự công bố lên trang công
-                    khai.
-                  </p>
-                  <button
-                    type="button"
-                    className="admin-btn--primary"
-                    disabled={isSaving || isSubmittingReview}
-                    onClick={() => setActiveDecision('approve')}
-                  >
-                    Duyệt
-                  </button>
-                  {record.returnAllowed && (
+                canReview ? (
+                  <div className="survey-review-actions">
+                    <p className="survey-panel-card__hint">
+                      Kiểm tra nội dung, chỉnh sửa nếu cần rồi chọn quyết định. Duyệt không tự công bố lên trang công
+                      khai.
+                    </p>
                     <button
                       type="button"
+                      className="admin-btn--primary"
                       disabled={isSaving || isSubmittingReview}
-                      onClick={() => setActiveDecision('return')}
+                      onClick={() => setActiveDecision('approve')}
                     >
-                      Trả lại để bổ sung
+                      Duyệt
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="admin-btn--danger"
-                    disabled={isSaving || isSubmittingReview}
-                    onClick={() => setActiveDecision('reject')}
-                  >
-                    Từ chối
-                  </button>
-                  {!record.returnAllowed && (
-                    <p className="survey-panel-card__note-muted" data-testid="return-disabled-note">
-                      Hồ sơ của người dân gửi không trả lại được để sửa; Ban quản lý có thể tự chỉnh sửa trước khi duyệt
-                      hoặc từ chối.
-                    </p>
-                  )}
-                </div>
+                    {record.returnAllowed && (
+                      <button
+                        type="button"
+                        disabled={isSaving || isSubmittingReview}
+                        onClick={() => setActiveDecision('return')}
+                      >
+                        Trả lại để bổ sung
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="admin-btn--danger"
+                      disabled={isSaving || isSubmittingReview}
+                      onClick={() => setActiveDecision('reject')}
+                    >
+                      Từ chối
+                    </button>
+                    {!record.returnAllowed && (
+                      <p className="survey-panel-card__note-muted" data-testid="return-disabled-note">
+                        Hồ sơ của người dân gửi không trả lại được để sửa; Ban quản lý có thể tự chỉnh sửa trước khi duyệt
+                        hoặc từ chối.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="survey-panel-card__hint">
+                    Tài khoản hiện tại không có quyền ra quyết định duyệt hồ sơ.
+                  </p>
+                )
               ) : record.status === 'draft' ? (
                 <p className="survey-panel-card__hint">
                   Người gửi đang soạn nháp — chỉ có thể duyệt sau khi hồ sơ được gửi.

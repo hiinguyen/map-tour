@@ -244,7 +244,7 @@ export function AdminHeritageBuildingsPage() {
   }
 
   return (
-    <AdminKeyGate title="Chỉnh sửa công trình di sản">
+    <AdminKeyGate title="Chỉnh sửa công trình di sản" requiredPermission="village.V">
       <div className="admin-import admin-village-edit">
         <header className="admin-import__header">
           <h1>Chỉnh sửa công trình di sản</h1>

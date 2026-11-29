@@ -1,4 +1,4 @@
-import { getAdminKey } from './adminApi';
+import { adminFetch, buildAdminAuthHeaders } from './auth';
 import { SurveyApiError, toSurveyApiError } from './surveyClient';
 import type { FormKey, ResourceCategoryRef } from './surveyTypes';
 
@@ -301,7 +301,7 @@ export interface PatchResourceInput {
 }
 
 function adminHeaders(extra?: Record<string, string>): Record<string, string> {
-  return { 'x-admin-key': getAdminKey(), ...extra };
+  return buildAdminAuthHeaders(extra);
 }
 
 export function isUnauthorizedError(error: unknown): boolean {
@@ -411,7 +411,7 @@ export async function listResources(query: ListResourcesQuery): Promise<ListReso
   if (query.pageSize) params.set('pageSize', String(query.pageSize));
 
   const qs = params.toString() ? `?${params.toString()}` : '';
-  const res = await fetch(`${API_BASE_URL}/admin/resources${qs}`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources${qs}`, {
     headers: adminHeaders(),
   });
   if (!res.ok) throw await toSurveyApiError(res);
@@ -419,7 +419,7 @@ export async function listResources(query: ListResourcesQuery): Promise<ListReso
 }
 
 export async function getResource(id: string): Promise<ResourceDetailDto> {
-  const res = await fetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}`, {
     headers: adminHeaders(),
   });
   if (!res.ok) throw await toSurveyApiError(res);
@@ -427,7 +427,7 @@ export async function getResource(id: string): Promise<ResourceDetailDto> {
 }
 
 export async function createResource(input: CreateResourceInput): Promise<ResourceDetailDto> {
-  const res = await fetch(`${API_BASE_URL}/admin/resources`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources`, {
     method: 'POST',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
@@ -441,7 +441,7 @@ export async function registerEntityAsResource(input: {
   entityId: string;
   resourceGroup?: ResourceGroup;
 }): Promise<ResourceDetailDto> {
-  const res = await fetch(`${API_BASE_URL}/admin/resources/register`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/register`, {
     method: 'POST',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
@@ -465,7 +465,7 @@ export async function listUnregisteredEntities(filters: {
   if (filters.pageSize) params.set('pageSize', String(filters.pageSize));
 
   const qs = params.toString() ? `?${params.toString()}` : '';
-  const res = await fetch(`${API_BASE_URL}/admin/resources/unregistered${qs}`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/unregistered${qs}`, {
     headers: adminHeaders(),
   });
   if (!res.ok) throw await toSurveyApiError(res);
@@ -476,7 +476,7 @@ export async function patchResource(
   id: string,
   input: PatchResourceInput,
 ): Promise<ResourceDetailDto> {
-  const res = await fetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
@@ -489,7 +489,7 @@ export async function transitionResourceStatus(
   id: string,
   input: { action: ResourceStatusAction; reason?: string; revision: number },
 ): Promise<ResourceDetailDto> {
-  const res = await fetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/status`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/status`, {
     method: 'POST',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
@@ -502,7 +502,7 @@ export async function setResourceCategories(
   id: string,
   input: { primary: string | null; secondary: string[]; revision: number },
 ): Promise<ResourceDetailDto> {
-  const res = await fetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/categories`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/categories`, {
     method: 'PUT',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
@@ -515,7 +515,7 @@ export async function linkSurveyToResource(
   id: string,
   input: { surveyRecordId: string; revision: number },
 ): Promise<ResourceDetailDto> {
-  const res = await fetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/surveys`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/surveys`, {
     method: 'POST',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
@@ -529,7 +529,7 @@ export async function unlinkSurveyFromResource(
   surveyId: string,
   revision: number,
 ): Promise<ResourceDetailDto> {
-  const res = await fetch(
+  const res = await adminFetch(
     `${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/surveys/${encodeURIComponent(surveyId)}?revision=${revision}`,
     {
       method: 'DELETE',
@@ -552,7 +552,7 @@ export async function uploadResourceMedia(
   }
   formData.append('revision', String(options.revision));
 
-  const res = await fetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/media`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/media`, {
     method: 'POST',
     headers: adminHeaders(),
     body: formData,
@@ -566,7 +566,7 @@ export async function deleteResourceMedia(
   mediaId: string,
   revision: number,
 ): Promise<{ revision: number }> {
-  const res = await fetch(
+  const res = await adminFetch(
     `${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/media/${encodeURIComponent(mediaId)}?revision=${revision}`,
     {
       method: 'DELETE',
@@ -582,7 +582,7 @@ export async function setResourceCover(
   mediaId: string | null,
   revision: number,
 ): Promise<ResourceDetailDto> {
-  const res = await fetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/cover`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/cover`, {
     method: 'PUT',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ mediaId, revision }),
@@ -592,14 +592,14 @@ export async function setResourceCover(
 }
 
 /**
- * Fetches a private resource media file with `x-admin-key` as a Blob for authenticated
+ * Fetches a private resource media file with authenticated admin headers as a Blob for
  * preview/display via `URL.createObjectURL()`.
  */
 export async function fetchResourceMediaBlob(
   resourceId: string,
   mediaId: string,
 ): Promise<Blob> {
-  const res = await fetch(
+  const res = await adminFetch(
     `${API_BASE_URL}/admin/resources/${encodeURIComponent(resourceId)}/media/${encodeURIComponent(mediaId)}/file`,
     {
       headers: adminHeaders(),
@@ -610,7 +610,7 @@ export async function fetchResourceMediaBlob(
 }
 
 export async function listResourceEvents(id: string): Promise<ResourceEventDto[]> {
-  const res = await fetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/events`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/${encodeURIComponent(id)}/events`, {
     headers: adminHeaders(),
   });
   if (!res.ok) throw await toSurveyApiError(res);
@@ -635,7 +635,7 @@ export async function findDuplicateResources(params: {
   if (params.excludeId) qs.set('excludeId', params.excludeId);
   if (!qs.toString()) return [];
 
-  const res = await fetch(`${API_BASE_URL}/admin/resources/duplicates?${qs.toString()}`, {
+  const res = await adminFetch(`${API_BASE_URL}/admin/resources/duplicates?${qs.toString()}`, {
     headers: adminHeaders(),
   });
   if (!res.ok) throw await toSurveyApiError(res);

@@ -57,7 +57,7 @@ export function AdminImportPage() {
   }
 
   return (
-    <AdminKeyGate title="Nhập dữ liệu từ Excel">
+    <AdminKeyGate title="Nhập dữ liệu từ Excel" requiredPermission="village.C" requireGlobal>
     <div className="admin-import">
       <header className="admin-import__header">
         <h1>Nhập dữ liệu từ Excel</h1>

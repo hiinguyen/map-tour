@@ -227,7 +227,7 @@ export function AdminSitesPage() {
   }
 
   return (
-    <AdminKeyGate title="Chỉnh sửa điểm tham quan">
+    <AdminKeyGate title="Chỉnh sửa điểm tham quan" requiredPermission="village.V">
       <div className="admin-import admin-village-edit">
         <header className="admin-import__header">
           <h1>Chỉnh sửa điểm tham quan</h1>

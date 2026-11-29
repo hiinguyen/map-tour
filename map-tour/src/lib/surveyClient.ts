@@ -1,5 +1,5 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
-import { getAdminKey } from './adminApi';
+import { adminFetch, buildAdminAuthHeaders, getAccessToken } from './auth';
 import type {
   CommonSurveyRecord,
   ContributionRecordDto,
@@ -41,7 +41,7 @@ export class SurveyApiError extends Error {
 export async function toSurveyApiError(response: Response): Promise<SurveyApiError> {
   try {
     const body = (await response.json()) as {
-      error?: string;
+      error?: string | { code?: string; message?: string };
       code?: string;
       errors?: FieldError[];
       usageCount?: number;
@@ -53,9 +53,23 @@ export async function toSurveyApiError(response: Response): Promise<SurveyApiErr
         ? 'Hồ sơ quá lớn để lưu một lần — hãy rút gọn nội dung dài.'
         : response.status === 429
           ? 'Bạn thao tác quá nhanh, vui lòng thử lại sau.'
-          : 'Không thể hoàn thành yêu cầu. Vui lòng thử lại.';
-    return new SurveyApiError(response.status, body.error ?? fallback, {
-      code: body.code,
+          : response.status === 403
+            ? 'Bạn không có quyền thực hiện thao tác này.'
+            : 'Không thể hoàn thành yêu cầu. Vui lòng thử lại.';
+    const message =
+      typeof body.error === 'string'
+        ? body.error
+        : typeof body.error === 'object' && body.error !== null && typeof body.error.message === 'string'
+          ? body.error.message
+          : fallback;
+    const code =
+      typeof body.code === 'string'
+        ? body.code
+        : typeof body.error === 'object' && body.error !== null && typeof body.error.code === 'string'
+          ? body.error.code
+          : undefined;
+    return new SurveyApiError(response.status, message, {
+      code,
       errors: Array.isArray(body.errors) ? body.errors : undefined,
       usageCount:
         typeof body.usageCount === 'number'
@@ -89,25 +103,25 @@ export interface SurveyClient {
 
 export function createAdminSurveyClient(): SurveyClient {
   function headers(extra?: Record<string, string>): Record<string, string> {
-    return { 'x-admin-key': getAdminKey(), ...extra };
+    return buildAdminAuthHeaders(extra);
   }
 
   return {
     mode: 'admin',
     async fetchForms(): Promise<FormDef[]> {
-      const res = await fetch(`${API_BASE_URL}/admin/surveys/forms`, { headers: headers() });
+      const res = await adminFetch(`${API_BASE_URL}/admin/surveys/forms`, { headers: headers() });
       if (!res.ok) throw await toSurveyApiError(res);
       return res.json();
     },
     async getRecord(id: string): Promise<SurveyRecordDto> {
-      const res = await fetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}`, {
+      const res = await adminFetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}`, {
         headers: headers(),
       });
       if (!res.ok) throw await toSurveyApiError(res);
       return res.json();
     },
     async save(id: string, input: SaveSurveyDraftInput): Promise<SurveyRecordDto> {
-      const res = await fetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}`, {
+      const res = await adminFetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}`, {
         method: 'PUT',
         headers: headers({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(input),
@@ -118,7 +132,7 @@ export function createAdminSurveyClient(): SurveyClient {
     async uploadMedia(id: string, fieldKey: string, file: File): Promise<UploadSurveyMediaResult> {
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch(
+      const res = await adminFetch(
         `${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}/media?field=${encodeURIComponent(fieldKey)}`,
         {
           method: 'POST',
@@ -130,7 +144,7 @@ export function createAdminSurveyClient(): SurveyClient {
       return res.json();
     },
     async deleteMedia(id: string, mediaId: string): Promise<DeleteSurveyMediaResult> {
-      const res = await fetch(
+      const res = await adminFetch(
         `${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}/media/${encodeURIComponent(mediaId)}`,
         {
           method: 'DELETE',
@@ -141,7 +155,7 @@ export function createAdminSurveyClient(): SurveyClient {
       return res.json();
     },
     async fetchMediaBlob(id: string, mediaId: string): Promise<Blob> {
-      const res = await fetch(
+      const res = await adminFetch(
         `${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}/media/${encodeURIComponent(mediaId)}/file`,
         {
           headers: headers(),
@@ -242,9 +256,14 @@ export async function fetchPublicSurveyForms(): Promise<FormDef[]> {
 export async function createPublicContribution(
   input: CreateContributionInput,
 ): Promise<CreateContributionResult> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const token = getAccessToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   const res = await fetch(`${API_BASE_URL}/public/surveys`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(input),
   });
   if (!res.ok) throw await toSurveyApiError(res);

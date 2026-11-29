@@ -31,7 +31,7 @@ function isGeoPointValue(val: unknown): val is GeoPointValue {
 
 export function AdminResourceCreatePage() {
   return (
-    <ResourceAdminGate title="Thêm tài nguyên du lịch mới">
+    <ResourceAdminGate title="Thêm tài nguyên du lịch mới" requiredPermission="resource.C">
       {({ onUnauthorized }) => <AdminResourceCreateContent onUnauthorized={onUnauthorized} />}
     </ResourceAdminGate>
   );
