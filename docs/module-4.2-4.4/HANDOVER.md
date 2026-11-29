@@ -116,7 +116,7 @@ npm --prefix map-tour/server run api:catalog        # sinh lại docs/module-4.2
 
 Probe độc lập (chỉ chạy với `dev:local -- --ephemeral --port <p> --key-file <f>`, tự từ chối DB không phải ephemeral):
 `docs/module-4.2-4.4/acceptance/resource_probe.mjs`, `import_probe.mjs`, `export_api_probe.mjs`
-(`SERVER_DIR=map-tour/server BASE=http://127.0.0.1:<p> KEY_FILE=<f> node …`); `xlsx_check.py` là trình đọc thứ hai (openpyxl).
+(`SERVER_DIR=$PWD/map-tour/server BASE=http://127.0.0.1:<p> KEY_FILE=<f> node …` — `SERVER_DIR` phải là **đường dẫn tuyệt đối**; mỗi probe chạy trên **một DB ephemeral mới** vì `resource_probe` cố ý vô hiệu hoá mục 2.3.3 và tạo dữ liệu làm sai kỳ vọng của hai probe còn lại); `xlsx_check.py` là trình đọc thứ hai (openpyxl).
 
 Bản đồ nền đọc `/tiles/vietnam.pmtiles`; nếu máy local không có tệp này, bộ chọn điểm hiển thị thông báo dự phòng và vẫn chọn/nhập toạ độ được.
 
