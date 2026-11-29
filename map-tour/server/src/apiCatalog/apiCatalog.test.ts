@@ -88,15 +88,6 @@ function collectExpressRoutes(app: express.Express): ExtractedRoute[] {
 }
 
 function isInCatalogScope(routePath: string): boolean {
-  // IAM routes under /api/v1/auth and /api/v1/users are tracked for API Catalog registration in AT-IAM-03.
-  if (
-    routePath === '/api/v1/auth' ||
-    routePath.startsWith('/api/v1/auth/') ||
-    routePath === '/api/v1/users' ||
-    routePath.startsWith('/api/v1/users/')
-  ) {
-    return false;
-  }
   return (
     routePath === '/api/health' ||
     routePath === '/api/villages' ||
@@ -248,7 +239,7 @@ describe('Module 4.2 — API Catalog registry, router parity, OpenAPI 3.0.3 & st
 
     // Sanity check counts
     const counts = countApiCatalogByReadiness();
-    expect(counts.LIVE).toBeGreaterThanOrEqual(60);
+    expect(counts.LIVE).toBeGreaterThanOrEqual(95);
     expect(counts.BLOCKED).toBeGreaterThanOrEqual(6);
     expect(counts.PLANNED).toBeGreaterThanOrEqual(2);
   });

@@ -1,8 +1,8 @@
 # Hướng dẫn tích hợp API — Nền tảng Tài nguyên Du lịch Map Tour
 
 - **Phiên bản danh mục:** `1.0.0`
-- **Thời điểm sinh tài liệu:** `2026-11-27T12:11:58.150Z`
-- **Thống kê sẵn sàng:** 67 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 75 mục)
+- **Thời điểm sinh tài liệu:** `2026-11-29T13:35:21.366Z`
+- **Thống kê sẵn sàng:** 104 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 112 mục)
 - **Phạm vi:** Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.
 
 Tài liệu liên quan cùng thư mục:
@@ -15,8 +15,9 @@ Tài liệu liên quan cùng thư mục:
 
 | Nhóm API | Cơ chế xác thực | Ghi chú bảo mật |
 |---|---|---|
-| API công khai `/api/v1/*` | Không cần khoá (chỉ `GET`) | Bật CORS `*`, chỉ cho phép `GET, HEAD, OPTIONS`, không gửi credentials; giới hạn 120 yêu cầu/phút/IP |
-| API quản trị `/api/admin/*` | Header `x-admin-key: <ADMIN_KEY>` | Chỉ dùng nội bộ quản trị; **không** cấp khoá quản trị chung cho đối tác bên ngoài |
+| API công khai `/api/v1/*` (làng, điểm, danh mục) | Không cần khoá (chỉ `GET`) | Bật CORS `*`, chỉ cho phép `GET, HEAD, OPTIONS`, không gửi credentials; giới hạn 120 yêu cầu/phút/IP |
+| API định danh & quản lý người dùng `/api/v1/auth|users|roles|admin-profiles|tenants|audit-events` | `Authorization: Bearer <JWT>` (riêng `/auth/refresh`, `/auth/logout` dùng cookie `mt_refresh` + `X-CSRF-Token`) | Bật CORS `CORS_ORIGIN` + `credentials: true`; khoá quản trị dùng chung luôn bị từ chối `401` |
+| API quản trị `/api/admin/*` | `Authorization: Bearer <JWT>` theo quyền & phạm vi làng (khoá `x-admin-key` chỉ trong chế độ chuyển tiếp) | Kiểm tra quyền RBAC + phạm vi làng tại backend; ghi nhật ký thao tác đặc quyền |
 | Đóng góp khảo sát `/api/public/surveys/:id*` | Header `x-survey-token: <SURVEY_TOKEN>` | Token chỉ gửi qua header, không truyền trên query string |
 
 ---
@@ -152,6 +153,43 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `PUB-06` | `GET` | `/api/v1/sites/:id` | Lấy thông tin công khai của một điểm bản đồ theo mã định danh UUID. |
 | `PUB-07` | `GET` | `/api/v1/resource-categories` | Cung cấp bảng mã phân loại tài nguyên du lịch dạng danh sách phẳng để hệ thống ngoài đối chiếu mã chuẩn. |
 | `PUB-08` | `GET` | `/api/v1/resource-categories/tree` | Cung cấp cây phân loại tài nguyên du lịch dạng phân cấp đầy đủ. |
+| `IAM-AUTH-01` | `GET` | `/api/v1/auth/config` | Trả về trạng thái mở đăng ký, chế độ khoá chuyển tiếp và thời hạn access token. |
+| `IAM-AUTH-02` | `GET` | `/api/v1/auth/jwks.json` | Công bố khoá công khai Ed25519 (EdDSA) để xác minh chữ ký JWT. |
+| `IAM-AUTH-03` | `POST` | `/api/v1/auth/register` | Tạo tài khoản mới với vai trò ROLE_TOURIST hoặc ROLE_RESIDENT (gắn làng nghề) và cấp phiên đăng nhập. |
+| `IAM-AUTH-04` | `POST` | `/api/v1/auth/login` | Xác thực thông tin đăng nhập, kiểm tra khoá chống brute-force và cấp access token + refresh cookie. |
+| `IAM-AUTH-05` | `POST` | `/api/v1/auth/refresh` | Cấp access token mới và xoay vòng refresh token; phát hiện dùng lại token cũ để thu hồi cả họ phiên. |
+| `IAM-AUTH-06` | `POST` | `/api/v1/auth/logout` | Thu hồi phiên hiện tại trong CSDL và xoá cookie xác thực. |
+| `IAM-ME-01` | `GET` | `/api/v1/users/me` | Trả về thông tin tài khoản, vai trò, hồ sơ quản trị, tenant và danh sách quyền có phạm vi của người đang đăng nhập. |
+| `IAM-ME-02` | `PATCH` | `/api/v1/users/me` | Cập nhật họ tên và số điện thoại của người đang đăng nhập. |
+| `IAM-ME-03` | `POST` | `/api/v1/users/me/password` | Xác minh mật khẩu hiện tại, lưu mật khẩu mới (Argon2id) và thu hồi toàn bộ phiên đăng nhập khác. |
+| `IAM-ME-04` | `GET` | `/api/v1/users/me/sessions` | Liệt kê các phiên đang hoạt động của người đang đăng nhập kèm cờ phiên hiện tại. |
+| `IAM-ME-05` | `POST` | `/api/v1/users/me/sessions/revoke-all` | Thu hồi ngay lập tức toàn bộ phiên đăng nhập của chính người dùng. |
+| `IAM-ME-06` | `POST` | `/api/v1/users/me/sessions/:id/revoke` | Thu hồi phiên theo mã phiên thuộc sở hữu của người đang đăng nhập. |
+| `IAM-ME-07` | `GET` | `/api/v1/users/me/contributions` | Xem tóm tắt trạng thái các phiếu khảo sát do chính tài khoản đang đăng nhập đóng góp. |
+| `IAM-USR-01` | `GET` | `/api/v1/users` | Tra cứu tài khoản người dùng theo từ khoá không dấu, trạng thái, vai trò, hồ sơ quản trị hoặc tenant. |
+| `IAM-USR-02` | `GET` | `/api/v1/users/:id` | Xem hồ sơ, vai trò nghiệp vụ, admin grant, thành viên tenant, tóm tắt phiên và 20 sự kiện audit gần nhất. |
+| `IAM-USR-03` | `POST` | `/api/v1/users/:id/status` | Thay đổi trạng thái tài khoản có ghi lý do, khoá lạc quan revision và thu hồi phiên ngay khi khoá/vô hiệu hoá. |
+| `IAM-USR-04` | `POST` | `/api/v1/users/:id/sessions/revoke-all` | Buộc đăng xuất ngay lập tức tất cả phiên của một tài khoản người dùng. |
+| `IAM-USR-05` | `POST` | `/api/v1/users/:id/roles` | Gán vai trò ROLE_TOURIST, ROLE_RESIDENT (kèm villageId) hoặc ROLE_GOV_OFFICER cho tài khoản. |
+| `IAM-USR-06` | `POST` | `/api/v1/users/:id/roles/:role/revoke` | Thu hồi vai trò nghiệp vụ trực tiếp đang hoạt động của tài khoản. |
+| `IAM-USR-07` | `POST` | `/api/v1/users/:id/admin-grants` | Cấp hồ sơ quyền quản trị kèm phạm vi toàn hệ thống hoặc theo danh sách làng cho người dùng đang hoạt động. |
+| `IAM-USR-08` | `POST` | `/api/v1/users/:id/admin-grants/:grantId/revoke` | Thu hồi ngay lập tức một bản ghi admin grant của người dùng. |
+| `IAM-ROL-01` | `GET` | `/api/v1/roles` | Trả về danh sách chỉ đọc 5 vai trò nghiệp vụ và ROLE_ADMIN kèm mô tả và tập quyền. |
+| `IAM-PRF-01` | `GET` | `/api/v1/admin-profiles` | Liệt kê các hồ sơ quyền quản trị hệ thống và tuỳ biến kèm tập quyền và số lượng grant đang dùng. |
+| `IAM-PRF-02` | `POST` | `/api/v1/admin-profiles` | Tạo hồ sơ quyền tuỳ biến trong giới hạn trần phân quyền Admin và không chứa quyền cấu hình đặc quyền. |
+| `IAM-PRF-03` | `PATCH` | `/api/v1/admin-profiles/:code` | Cập nhật tên, mô tả hoặc tập quyền của hồ sơ tuỳ biến (có khoá lạc quan revision). |
+| `IAM-PRF-04` | `POST` | `/api/v1/admin-profiles/:code/archive` | Chuyển hồ sơ tuỳ biến không còn grant hoạt động sang trạng thái archived. |
+| `IAM-PRF-05` | `POST` | `/api/v1/admin-profiles/:code/restore` | Kích hoạt lại hồ sơ tuỳ biến từ trạng thái archived về active. |
+| `IAM-TEN-01` | `POST` | `/api/v1/tenants` | Người dùng đang hoạt động nộp hồ sơ đăng ký tenant (merchant hoặc tour_operator) ở trạng thái chờ duyệt. |
+| `IAM-TEN-02` | `GET` | `/api/v1/tenants/mine` | Liệt kê các đơn vị mà người đang đăng nhập là thành viên (pending hoặc active). |
+| `IAM-TEN-03` | `GET` | `/api/v1/tenants` | Liệt kê và lọc danh sách tenant theo trạng thái, loại hình và tên không dấu. |
+| `IAM-TEN-04` | `GET` | `/api/v1/tenants/:id` | Thành viên xem hồ sơ đơn vị của mình; quản trị có tenant.V xem đầy đủ thông tin xét duyệt; người ngoài nhận 404. |
+| `IAM-TEN-05` | `PATCH` | `/api/v1/tenants/:id` | Chủ sở hữu/quản lý của đơn vị đang hoạt động hoặc quản trị có quyền tenant.U cập nhật thông tin đơn vị. |
+| `IAM-TEN-06` | `POST` | `/api/v1/tenants/:id/decision` | Quản trị ra quyết định vòng đời đơn vị; khi duyệt sẽ tự động kích hoạt tư cách owner và vai trò ROLE_MERCHANT/ROLE_TOUR_OPERATOR. |
+| `IAM-TEN-07` | `GET` | `/api/v1/tenants/:id/members` | Liệt kê thành viên đơn vị với DTO tách biệt theo quyền riêng tư (collaborator không thấy email thành viên khác). |
+| `IAM-TEN-08` | `POST` | `/api/v1/tenants/:id/members` | Mời người dùng đang hoạt động tham gia đơn vị với vai trò manager hoặc collaborator. |
+| `IAM-TEN-09` | `POST` | `/api/v1/tenants/:id/members/:userId/revoke` | Thu hồi tư cách thành viên của một người dùng trong đơn vị. |
+| `IAM-AUD-01` | `GET` | `/api/v1/audit-events` | Truy vấn nhật ký sự kiện bảo mật và thao tác quản trị (chỉ đọc, sắp xếp mới nhất trước). |
 
 ### 6.2 API đang tạm chặn (`BLOCKED` — chưa mở route)
 

@@ -172,11 +172,13 @@ export function buildOpenApiDocument(options?: BuildOpenApiOptions): OpenApiDocu
     }
 
     const security =
-      entry.authKind === 'admin_key'
-        ? [{ AdminKey: [] }]
-        : entry.authKind === 'survey_token'
-          ? [{ SurveyToken: [] }]
-          : [];
+      entry.authKind === 'bearer'
+        ? [{ BearerAuth: [] }]
+        : entry.authKind === 'admin_key'
+          ? [{ BearerAuth: [] }, { AdminKey: [] }]
+          : entry.authKind === 'survey_token'
+            ? [{ SurveyToken: [] }]
+            : [];
 
     const operation: Record<string, unknown> = {
       operationId: toOperationId(entry),
@@ -229,11 +231,17 @@ export function buildOpenApiDocument(options?: BuildOpenApiOptions): OpenApiDocu
     ],
     components: {
       securitySchemes: {
+        BearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Access token JWT (EdDSA / Ed25519) cấp bởi /api/v1/auth/login hoặc /api/v1/auth/refresh.',
+        },
         AdminKey: {
           type: 'apiKey',
           in: 'header',
           name: 'x-admin-key',
-          description: 'Khoá quản trị gửi qua header x-admin-key (ví dụ: x-admin-key: <ADMIN_KEY>).',
+          description: 'Khoá quản trị dùng chung (chế độ chuyển tiếp, chỉ cho /api/admin/* khi AUTH_LEGACY_ADMIN_KEY=enabled).',
         },
         SurveyToken: {
           type: 'apiKey',

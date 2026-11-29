@@ -23,6 +23,10 @@ import { IamError, sendIamError } from './iam/errors.js';
 import type { KeyProvider } from './iam/keys.js';
 import { createAuthRouter } from './iam/routes/auth.js';
 import { createUsersRouter } from './iam/routes/users.js';
+import { createRolesRouter } from './iam/routes/roles.js';
+import { createAdminProfilesRouter } from './iam/routes/adminProfiles.js';
+import { createTenantsRouter } from './iam/routes/tenants.js';
+import { createAuditRouter } from './iam/routes/audit.js';
 
 export type LocalDatasetMode = 'ephemeral' | 'persistent';
 
@@ -72,6 +76,38 @@ export function createApp(options?: CreateAppOptions): express.Express {
     '/api/v1/users',
     privilegedActionAudit,
     createUsersRouter({
+      keyProvider: options?.authKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/roles',
+    privilegedActionAudit,
+    createRolesRouter({
+      keyProvider: options?.authKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/admin-profiles',
+    privilegedActionAudit,
+    createAdminProfilesRouter({
+      keyProvider: options?.authKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/tenants',
+    privilegedActionAudit,
+    createTenantsRouter({
+      keyProvider: options?.authKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/audit-events',
+    privilegedActionAudit,
+    createAuditRouter({
       keyProvider: options?.authKeyProvider,
       corsOrigin: options?.authCorsOrigin,
     }),

@@ -152,10 +152,19 @@ export function privilegedActionAudit(req: Request, res: Response, next: NextFun
       return;
     }
 
+    if (res.locals?.iamAuditRecorded === true) {
+      return;
+    }
+
     const statusCode = res.statusCode;
     const routeTemplate = resolveRouteTemplate(req);
     const isAuditedPrefix =
-      routeTemplate.startsWith('/api/admin') || routeTemplate.startsWith('/api/v1/users');
+      routeTemplate.startsWith('/api/admin') ||
+      routeTemplate.startsWith('/api/v1/users') ||
+      routeTemplate.startsWith('/api/v1/roles') ||
+      routeTemplate.startsWith('/api/v1/admin-profiles') ||
+      routeTemplate.startsWith('/api/v1/tenants') ||
+      routeTemplate.startsWith('/api/v1/audit-events');
     if (!isAuditedPrefix) {
       return;
     }

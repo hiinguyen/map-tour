@@ -4,7 +4,9 @@ import { pool } from '../../db.js';
 import { authenticateBearer } from '../../middleware/authenticate.js';
 import { isUuid } from '../../survey/surveyStorage.js';
 import { recordAuditEvent } from '../audit.js';
+import { requirePermission } from '../authorize.js';
 import { IamError, iamErrorHandler, iamNotFoundHandler } from '../errors.js';
+import { createAdminGrant, revokeAdminGrant } from '../grantService.js';
 import {
   changeMyPassword,
   getMyContributions,
@@ -18,6 +20,14 @@ import {
   revokeAllUserSessions,
   revokeSessionById,
 } from '../sessions.js';
+import {
+  getAdminUserDetail,
+  grantBusinessRole,
+  listAdminUsers,
+  revokeAllAdminUserSessions,
+  revokeBusinessRole,
+  updateAdminUserStatus,
+} from '../userAdminService.js';
 import { clearAuthCookies, getAllowedOrigins } from './cookies.js';
 
 function getUserPrincipal(req: Request): Principal {
@@ -56,9 +66,10 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
   router.use(express.json({ limit: '32kb' }));
 
   const requireAuth = authenticateBearer({ required: true, keyProvider });
+  router.use(requireAuth);
 
-  // GET /api/v1/users/me
-  router.get('/me', requireAuth, (req, res) => {
+  // GET /api/v1/users/me (MUST precede /:id)
+  router.get('/me', (req, res) => {
     res.json({ user: toUserDto(getUserPrincipal(req)) });
   });
 
@@ -193,7 +204,7 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
   });
 
   // GET /api/v1/users/me/contributions
-  router.get('/me/contributions', requireAuth, async (req, res, next) => {
+  router.get('/me/contributions', async (req, res, next) => {
     try {
       const items = await getMyContributions(pool, getUserPrincipal(req).userId);
       res.json({ items });
@@ -201,6 +212,175 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
       next(error);
     }
   });
+
+  // =========================================================================
+  // Admin User, Business Role & Admin Grant Management (UC-ADM-01/03)
+  // =========================================================================
+  const queryString = (value: unknown): string | undefined =>
+    typeof value === 'string' ? value.trim() : undefined;
+
+  // GET /api/v1/users
+  router.get('/', requirePermission('iam_user.V'), async (req, res, next) => {
+    try {
+      const result = await listAdminUsers(pool, {
+        q: queryString(req.query.q),
+        status: queryString(req.query.status),
+        role: queryString(req.query.role),
+        profile: queryString(req.query.profile),
+        tenantId: queryString(req.query.tenantId),
+        page: queryString(req.query.page),
+        pageSize: queryString(req.query.pageSize),
+      });
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // GET /api/v1/users/:id
+  router.get('/:id', requirePermission('iam_user.V'), async (req, res, next) => {
+    try {
+      const detail = await getAdminUserDetail(pool, req.params.id);
+      res.json(detail);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/users/:id/status
+  router.post('/:id/status', requirePermission('iam_user.U'), async (req, res, next) => {
+    try {
+      const body =
+        typeof req.body === 'object' && req.body !== null
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const user = await updateAdminUserStatus(
+        pool,
+        getUserPrincipal(req),
+        req.params.id,
+        {
+          action: body.action,
+          reason: body.reason,
+          revision: body.revision,
+        },
+        buildRequestMeta(req, '/api/v1/users/:id/status'),
+      );
+      res.locals.iamAuditRecorded = true;
+      res.json({ user });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/users/:id/sessions/revoke-all
+  router.post('/:id/sessions/revoke-all', requirePermission('iam_user.U'), async (req, res, next) => {
+    try {
+      const result = await revokeAllAdminUserSessions(
+        pool,
+        getUserPrincipal(req),
+        req.params.id,
+        buildRequestMeta(req, '/api/v1/users/:id/sessions/revoke-all'),
+      );
+      res.locals.iamAuditRecorded = true;
+      res.json({ ok: true, revokedCount: result.revokedCount });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/users/:id/roles
+  router.post('/:id/roles', requirePermission('iam_role.U'), async (req, res, next) => {
+    try {
+      const body =
+        typeof req.body === 'object' && req.body !== null
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const user = await grantBusinessRole(
+        pool,
+        getUserPrincipal(req),
+        req.params.id,
+        {
+          role: body.role,
+          villageId: body.villageId,
+          villageIds: body.villageIds,
+        },
+        buildRequestMeta(req, '/api/v1/users/:id/roles'),
+      );
+      res.locals.iamAuditRecorded = true;
+      res.status(201).json({ user });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/users/:id/roles/:role/revoke
+  router.post('/:id/roles/:role/revoke', requirePermission('iam_role.U'), async (req, res, next) => {
+    try {
+      const user = await revokeBusinessRole(
+        pool,
+        getUserPrincipal(req),
+        req.params.id,
+        req.params.role,
+        buildRequestMeta(req, '/api/v1/users/:id/roles/:role/revoke'),
+      );
+      res.locals.iamAuditRecorded = true;
+      res.json({ user });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/users/:id/admin-grants
+  router.post('/:id/admin-grants', requirePermission('iam_grant.C'), async (req, res, next) => {
+    try {
+      const body =
+        typeof req.body === 'object' && req.body !== null
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const grant = await createAdminGrant(
+        pool,
+        getUserPrincipal(req),
+        req.params.id,
+        {
+          profileCode: body.profileCode,
+          scopeType: body.scopeType,
+          villageIds: body.villageIds,
+          reason: body.reason,
+        },
+        buildRequestMeta(req, '/api/v1/users/:id/admin-grants'),
+      );
+      res.locals.iamAuditRecorded = true;
+      res.status(201).json({ grant });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/users/:id/admin-grants/:grantId/revoke
+  router.post(
+    '/:id/admin-grants/:grantId/revoke',
+    requirePermission('iam_grant.U'),
+    async (req, res, next) => {
+      try {
+        const body =
+          typeof req.body === 'object' && req.body !== null
+            ? (req.body as Record<string, unknown>)
+            : {};
+        const grant = await revokeAdminGrant(
+          pool,
+          getUserPrincipal(req),
+          req.params.id,
+          req.params.grantId,
+          { reason: body.reason },
+          buildRequestMeta(req, '/api/v1/users/:id/admin-grants/:grantId/revoke'),
+        );
+        res.locals.iamAuditRecorded = true;
+        res.json({ grant });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 
   router.use(iamNotFoundHandler);
   router.use(iamErrorHandler);
