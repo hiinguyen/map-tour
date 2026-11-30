@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { env } from '../env.js';
+import { resolveRegistrationOpen } from '../env.js';
 import { recordAuditEvent } from './audit.js';
 import { IamError } from './errors.js';
 import type { KeyProvider } from './keys.js';
@@ -37,6 +37,14 @@ export interface AuthTokenResult {
   expiresIn: number;
   refreshToken: string;
   user: UserDto;
+}
+
+export const REGISTER_ACCEPTED_MESSAGE =
+  'Đã ghi nhận yêu cầu đăng ký. Nếu thông tin hợp lệ, bạn có thể đăng nhập bằng email và mật khẩu vừa đặt.';
+
+export interface RegisterAcceptedResult {
+  status: 'accepted';
+  message: string;
 }
 
 export interface MyContributionDto {
@@ -116,14 +124,14 @@ export async function registerUser(
     villageSlug?: unknown;
   },
   meta: RequestMeta,
-): Promise<AuthTokenResult> {
+): Promise<RegisterAcceptedResult> {
   // Ensure JWT signing key is available before mutating DB (503 auth_not_configured if absent)
-  const keyMaterial = await keyProvider.getKeyMaterial();
+  await keyProvider.getKeyMaterial();
 
-  const registrationOpen =
-    process.env.AUTH_REGISTRATION_OPEN !== undefined
-      ? process.env.AUTH_REGISTRATION_OPEN.trim().toLowerCase() !== 'false'
-      : env.authRegistrationOpen;
+  const registrationOpen = resolveRegistrationOpen(
+    process.env.AUTH_REGISTRATION_OPEN,
+    process.env.NODE_ENV,
+  );
   if (!registrationOpen) {
     throw new IamError(403, 'registration_closed', 'Chức năng đăng ký tài khoản đang tạm đóng.');
   }
@@ -160,78 +168,83 @@ export async function registerUser(
     villageId = villageRes.rows[0].id;
   }
 
+  // Always run Argon2id in both new and duplicate paths to keep response timing uniform (IAM-OI-02).
   const passwordHash = await hashPassword(password);
   const roleCode = accountType === 'resident' ? 'ROLE_RESIDENT' : 'ROLE_TOURIST';
 
   const client = await pool.connect();
-  let userId: string;
-  let createdSession: Awaited<ReturnType<typeof createSession>>;
+  let createdUserId: string | null = null;
+  let existingUserId: string | null = null;
   try {
     await client.query('BEGIN');
     const userInsert = await client.query<{ id: string }>(
       `INSERT INTO users (email, email_normalized, full_name, phone, password_hash, status)
        VALUES ($1, $2, $3, $4, $5, 'active')
+       ON CONFLICT (email_normalized) DO NOTHING
        RETURNING id`,
       [email, emailNormalized, fullName, phone, passwordHash],
     );
-    userId = userInsert.rows[0].id;
 
-    await client.query(
-      `INSERT INTO user_roles (user_id, role_code, village_id, verification, status)
-       VALUES ($1, $2, $3, 'self_declared', 'active')`,
-      [userId, roleCode, villageId],
-    );
-
-    createdSession = await createSession(client, {
-      userId,
-      ip: meta.ip,
-      userAgent: meta.userAgent,
-    });
+    if ((userInsert.rowCount ?? 0) > 0) {
+      createdUserId = userInsert.rows[0].id;
+      await client.query(
+        `INSERT INTO user_roles (user_id, role_code, village_id, verification, status)
+         VALUES ($1, $2, $3, 'self_declared', 'active')`,
+        [createdUserId, roleCode, villageId],
+      );
+    } else {
+      const existingRes = await client.query<{ id: string }>(
+        `SELECT id FROM users WHERE email_normalized = $1 LIMIT 1`,
+        [emailNormalized],
+      );
+      existingUserId = existingRes.rows[0]?.id ?? null;
+    }
 
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
-    if (typeof error === 'object' && error !== null && (error as { code?: string }).code === '23505') {
-      throw new IamError(409, 'email_already_exists', 'Email này đã được sử dụng.');
-    }
     throw error;
   } finally {
     client.release();
   }
 
-  const principal = await loadPrincipal(pool, userId, createdSession.sessionId);
-  if (!principal) {
-    throw new IamError(500, 'internal_error', 'Không thể tải thông tin tài khoản vừa tạo.');
+  if (createdUserId) {
+    await recordAuditEvent(pool, {
+      actorUserId: createdUserId,
+      actorKind: 'user',
+      actorLabel: emailNormalized,
+      action: 'auth.register',
+      targetType: 'user',
+      targetId: createdUserId,
+      outcome: 'success',
+      httpMethod: meta.httpMethod ?? 'POST',
+      route: meta.route ?? '/api/v1/auth/register',
+      statusCode: 202,
+      correlationId: meta.correlationId,
+      ip: meta.ip,
+      detail: { accountType, roleCode, ...(villageId ? { villageId } : {}) },
+    });
+  } else {
+    await recordAuditEvent(pool, {
+      actorUserId: null,
+      actorKind: 'anonymous',
+      actorLabel: null,
+      action: 'auth.register_duplicate',
+      targetType: 'user',
+      targetId: existingUserId,
+      outcome: 'denied',
+      httpMethod: meta.httpMethod ?? 'POST',
+      route: meta.route ?? '/api/v1/auth/register',
+      statusCode: 202,
+      correlationId: meta.correlationId,
+      ip: meta.ip,
+      detail: { emailNormalized, accountType },
+    });
   }
 
-  const signed = await signAccessToken({
-    userId: principal.userId,
-    sessionId: createdSession.sessionId,
-    roles: principal.roles,
-    keyMaterial,
-  });
-
-  await recordAuditEvent(pool, {
-    actorUserId: principal.userId,
-    actorKind: 'user',
-    actorLabel: principal.emailNormalized,
-    action: 'auth.register',
-    targetType: 'user',
-    targetId: principal.userId,
-    outcome: 'success',
-    httpMethod: meta.httpMethod ?? 'POST',
-    route: meta.route ?? '/api/v1/auth/register',
-    statusCode: 201,
-    correlationId: meta.correlationId,
-    ip: meta.ip,
-    detail: { accountType, roleCode, ...(villageId ? { villageId } : {}) },
-  });
-
   return {
-    accessToken: signed.token,
-    expiresIn: signed.expiresIn,
-    refreshToken: createdSession.refreshToken,
-    user: toUserDto(principal),
+    status: 'accepted',
+    message: REGISTER_ACCEPTED_MESSAGE,
   };
 }
 

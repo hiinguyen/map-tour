@@ -71,6 +71,44 @@ export function resolveLegacyAdminKeyMode(
   return 'disabled';
 }
 
+export function resolveRegistrationOpen(
+  raw: string | undefined,
+  nodeEnv: string | undefined,
+): boolean {
+  const normalized = raw?.trim().toLowerCase();
+  if (normalized === 'true' || normalized === '1') return true;
+  if (normalized === 'false' || normalized === '0') return false;
+  return nodeEnv?.trim().toLowerCase() !== 'production';
+}
+
+export type TrustProxySetting = false | number | 'loopback';
+
+/**
+ * Parses TRUST_PROXY env variable for Express `trust proxy`:
+ * - unset or empty => `false` (never enabled by default)
+ * - `'loopback'` => `'loopback'`
+ * - non-negative integer hop count (e.g. `'1'`, `'2'`) => integer number
+ * - anything else (e.g. `'true'`, `'all'`, `'-1'`, `'1.5'`, `'foo'`) => startup error
+ */
+export function parseTrustProxy(raw: string | undefined): TrustProxySetting {
+  if (raw === undefined || raw.trim() === '') {
+    return false;
+  }
+  const trimmed = raw.trim();
+  if (trimmed === 'loopback') {
+    return 'loopback';
+  }
+  if (/^\d+$/.test(trimmed)) {
+    const parsed = Number.parseInt(trimmed, 10);
+    if (Number.isSafeInteger(parsed) && parsed >= 0) {
+      return parsed;
+    }
+  }
+  throw new Error(
+    `Invalid TRUST_PROXY value "${raw}". Expected unset, "loopback", or a non-negative integer hop count.`,
+  );
+}
+
 export const env = {
   postgresHost: process.env.POSTGRES_HOST ?? '127.0.0.1',
   postgresPort: Number(process.env.POSTGRES_PORT ?? 5432),
@@ -80,10 +118,11 @@ export const env = {
   apiPort: Number(process.env.API_PORT ?? 8787),
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   osrmUrl: process.env.OSRM_URL ?? 'http://osrm:5000',
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   // Shared-secret gate for /api/admin/* (Excel data import) — unset disables
   // those routes entirely rather than leaving them open by default.
   adminImportKey: process.env.ADMIN_IMPORT_KEY,
-  // IAM / Auth configuration (AT-IAM-01)
+  // IAM / Auth configuration (AT-IAM-01 / AT-IAM-06)
   authJwtPrivateKeyFile: process.env.AUTH_JWT_PRIVATE_KEY_FILE?.trim() || undefined,
   authJwtIssuer: process.env.AUTH_JWT_ISSUER?.trim() || 'map-tour-iam',
   authJwtAudience: process.env.AUTH_JWT_AUDIENCE?.trim() || 'map-tour-api',
@@ -91,7 +130,10 @@ export const env = {
   authRefreshIdleSeconds: readPositiveInt('AUTH_REFRESH_IDLE_SECONDS', 7 * 24 * 3600),
   authRefreshAbsoluteSeconds: readPositiveInt('AUTH_REFRESH_ABSOLUTE_SECONDS', 30 * 24 * 3600),
   authCookieSecure: readBoolean('AUTH_COOKIE_SECURE', true),
-  authRegistrationOpen: readBoolean('AUTH_REGISTRATION_OPEN', true),
+  authRegistrationOpen: resolveRegistrationOpen(
+    process.env.AUTH_REGISTRATION_OPEN,
+    process.env.NODE_ENV,
+  ),
   authLegacyAdminKey: resolveLegacyAdminKeyMode(
     process.env.AUTH_LEGACY_ADMIN_KEY,
     process.env.ADMIN_IMPORT_KEY,

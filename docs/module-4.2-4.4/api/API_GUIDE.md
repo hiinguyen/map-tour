@@ -1,8 +1,8 @@
 # Hướng dẫn tích hợp API — Nền tảng Tài nguyên Du lịch Map Tour
 
 - **Phiên bản danh mục:** `1.0.0`
-- **Thời điểm sinh tài liệu:** `2026-11-29T13:35:21.366Z`
-- **Thống kê sẵn sàng:** 104 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 112 mục)
+- **Thời điểm sinh tài liệu:** `2026-11-30T05:24:22.715Z`
+- **Thống kê sẵn sàng:** 109 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 117 mục)
 - **Phạm vi:** Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.
 
 Tài liệu liên quan cùng thư mục:
@@ -153,9 +153,10 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `PUB-06` | `GET` | `/api/v1/sites/:id` | Lấy thông tin công khai của một điểm bản đồ theo mã định danh UUID. |
 | `PUB-07` | `GET` | `/api/v1/resource-categories` | Cung cấp bảng mã phân loại tài nguyên du lịch dạng danh sách phẳng để hệ thống ngoài đối chiếu mã chuẩn. |
 | `PUB-08` | `GET` | `/api/v1/resource-categories/tree` | Cung cấp cây phân loại tài nguyên du lịch dạng phân cấp đầy đủ. |
-| `IAM-AUTH-01` | `GET` | `/api/v1/auth/config` | Trả về trạng thái mở đăng ký, chế độ khoá chuyển tiếp và thời hạn access token. |
+| `IAM-AUTH-01` | `GET` | `/api/v1/auth/config` | Trả về trạng thái mở đăng ký, chính sách MFA cho quản trị, chế độ khoá chuyển tiếp và thời hạn access token. |
+| `IAM-AUTH-07` | `GET` | `/api/v1/auth/me` | Trả về hồ sơ, vai trò, địa bàn cơ quan quản lý (nếu có) và tập quyền hiệu lực của phiên đăng nhập hiện tại. |
 | `IAM-AUTH-02` | `GET` | `/api/v1/auth/jwks.json` | Công bố khoá công khai Ed25519 (EdDSA) để xác minh chữ ký JWT. |
-| `IAM-AUTH-03` | `POST` | `/api/v1/auth/register` | Tạo tài khoản mới với vai trò ROLE_TOURIST hoặc ROLE_RESIDENT (gắn làng nghề) và cấp phiên đăng nhập. |
+| `IAM-AUTH-03` | `POST` | `/api/v1/auth/register` | Tiếp nhận yêu cầu tạo tài khoản với vai trò ROLE_TOURIST hoặc ROLE_RESIDENT (gắn làng nghề), chống dò email tồn tại. |
 | `IAM-AUTH-04` | `POST` | `/api/v1/auth/login` | Xác thực thông tin đăng nhập, kiểm tra khoá chống brute-force và cấp access token + refresh cookie. |
 | `IAM-AUTH-05` | `POST` | `/api/v1/auth/refresh` | Cấp access token mới và xoay vòng refresh token; phát hiện dùng lại token cũ để thu hồi cả họ phiên. |
 | `IAM-AUTH-06` | `POST` | `/api/v1/auth/logout` | Thu hồi phiên hiện tại trong CSDL và xoá cookie xác thực. |
@@ -170,7 +171,8 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `IAM-USR-02` | `GET` | `/api/v1/users/:id` | Xem hồ sơ, vai trò nghiệp vụ, admin grant, thành viên tenant, tóm tắt phiên và 20 sự kiện audit gần nhất. |
 | `IAM-USR-03` | `POST` | `/api/v1/users/:id/status` | Thay đổi trạng thái tài khoản có ghi lý do, khoá lạc quan revision và thu hồi phiên ngay khi khoá/vô hiệu hoá. |
 | `IAM-USR-04` | `POST` | `/api/v1/users/:id/sessions/revoke-all` | Buộc đăng xuất ngay lập tức tất cả phiên của một tài khoản người dùng. |
-| `IAM-USR-05` | `POST` | `/api/v1/users/:id/roles` | Gán vai trò ROLE_TOURIST, ROLE_RESIDENT (kèm villageId) hoặc ROLE_GOV_OFFICER cho tài khoản. |
+| `IAM-USR-05` | `POST` | `/api/v1/users/:id/roles` | Gán vai trò ROLE_TOURIST, ROLE_RESIDENT (kèm villageId) hoặc ROLE_GOV_OFFICER (kèm villageIds và lý do) cho tài khoản. |
+| `IAM-USR-09` | `PUT` | `/api/v1/users/:id/roles/ROLE_GOV_OFFICER/jurisdiction` | Cập nhật danh sách làng nghề thuộc phạm vi quản lý của tài khoản có vai trò ROLE_GOV_OFFICER. |
 | `IAM-USR-06` | `POST` | `/api/v1/users/:id/roles/:role/revoke` | Thu hồi vai trò nghiệp vụ trực tiếp đang hoạt động của tài khoản. |
 | `IAM-USR-07` | `POST` | `/api/v1/users/:id/admin-grants` | Cấp hồ sơ quyền quản trị kèm phạm vi toàn hệ thống hoặc theo danh sách làng cho người dùng đang hoạt động. |
 | `IAM-USR-08` | `POST` | `/api/v1/users/:id/admin-grants/:grantId/revoke` | Thu hồi ngay lập tức một bản ghi admin grant của người dùng. |
@@ -190,6 +192,9 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `IAM-TEN-08` | `POST` | `/api/v1/tenants/:id/members` | Mời người dùng đang hoạt động tham gia đơn vị với vai trò manager hoặc collaborator. |
 | `IAM-TEN-09` | `POST` | `/api/v1/tenants/:id/members/:userId/revoke` | Thu hồi tư cách thành viên của một người dùng trong đơn vị. |
 | `IAM-AUD-01` | `GET` | `/api/v1/audit-events` | Truy vấn nhật ký sự kiện bảo mật và thao tác quản trị (chỉ đọc, sắp xếp mới nhất trước). |
+| `IAM-GOV-01` | `GET` | `/api/v1/gov/jurisdiction` | Trả về danh sách làng nghề thuộc phạm vi quản lý của cán bộ cơ quan quản lý đang đăng nhập. |
+| `IAM-GOV-02` | `GET` | `/api/v1/gov/tenants` | Cơ quan quản lý tra cứu chỉ đọc các đơn vị đã được duyệt (active) thuộc các làng nghề trong địa bàn quản lý. |
+| `IAM-GOV-03` | `GET` | `/api/v1/gov/tenants/:id` | Xem thông tin tóm tắt chỉ đọc của một đơn vị đã duyệt thuộc địa bàn quản lý. |
 
 ### 6.2 API đang tạm chặn (`BLOCKED` — chưa mở route)
 

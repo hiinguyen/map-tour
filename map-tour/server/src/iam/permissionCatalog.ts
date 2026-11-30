@@ -1,7 +1,7 @@
 /**
  * Single source of truth for IAM objects, actions, permission codes,
  * business-role permissions (ROLE_PERMISSION_MATRIX §3),
- * system admin profiles (ROLE_PERMISSION_MATRIX §4 — synced with migration 022),
+ * system admin profiles (ROLE_PERMISSION_MATRIX §4 — synced with migrations 022 & 023),
  * legacy shared-key permissions (§4), and the SRS Ch.8 Admin-column ceiling (§1).
  */
 
@@ -75,7 +75,8 @@ export type BusinessRoleKey =
  * Business-role permissions currently enforced in Map-Tour (ROLE_PERMISSION_MATRIX §3).
  * Note:
  * - No business role holds any iam_*, tenant.A, audit.V, or config.* permission.
- * - ROLE_GOV_OFFICER holds only profile.VCU@own + public read (no non-public '*' cells — OI-11 open).
+ * - ROLE_GOV_OFFICER base permissions cover public read + own profile; officers with >= 1
+ *   assigned jurisdiction village dynamically receive `tenant.V@village` (OI-11, FR-QL-09).
  * - ROLE_MERCHANT / ROLE_TOUR_OPERATOR tenant.U@tenant applies only to owner/manager memberships.
  */
 export const BUSINESS_ROLE_PERMISSIONS: Readonly<Record<BusinessRoleKey, readonly string[]>> = {
@@ -123,8 +124,27 @@ export const BUSINESS_ROLE_PERMISSIONS: Readonly<Record<BusinessRoleKey, readonl
 };
 
 /**
- * Exact permission sets for the 5 system admin profiles (ROLE_PERMISSION_MATRIX §4).
- * Must remain 1:1 identical with the seed in `migrations/022_identity_access.sql`.
+ * Additional permission granted dynamically to ROLE_GOV_OFFICER ONLY when the officer
+ * holds >= 1 assigned jurisdiction village in `user_roles.scope_village_ids` (OI-11, FR-QL-09).
+ * Officers with an empty jurisdiction list keep public-only access.
+ */
+export const GOV_OFFICER_JURISDICTION_PERMISSIONS: readonly string[] = [
+  'tenant.V@village',
+] as const;
+
+/**
+ * Future ROLE_GOV_OFFICER permissions declared in the catalog for documentation only (OI-11).
+ * These have NO endpoints yet and MUST NOT be granted to any principal.
+ */
+export const GOV_OFFICER_DECLARED_FUTURE_PERMISSIONS: readonly string[] = [
+  'assessment.V@village',
+  'txn_report.V@village',
+  'forecast.V@village',
+] as const;
+
+/**
+ * Exact permission sets for the 5 system admin profiles (ROLE_PERMISSION_MATRIX §4 + AD-02/AD-03).
+ * Must remain 1:1 identical with the effective seed after migrations 022 + 023.
  */
 export const ADMIN_PROFILE_PERMISSIONS: Readonly<
   Record<SystemAdminProfileCode, readonly string[]>
@@ -207,6 +227,7 @@ export const ADMIN_PROFILE_PERMISSIONS: Readonly<
     'media.V',
     'media.A',
     'contribution.V',
+    'contribution.U',
     'contribution.A',
     'category.V',
     'api_catalog.V',
@@ -223,7 +244,6 @@ export const ADMIN_PROFILE_PERMISSIONS: Readonly<
     'media.C',
     'media.U',
     'contribution.V',
-    'contribution.U',
     'category.V',
     'api_catalog.V',
   ],

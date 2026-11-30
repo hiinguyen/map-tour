@@ -50,6 +50,7 @@ export interface AdminUserDetailDto {
   roles: Array<{
     roleCode: string;
     villageId: string | null;
+    villageIds: string[];
     verification: string;
     status: string;
     grantedAt: string;
@@ -278,11 +279,12 @@ export async function getAdminUserDetail(
     pool.query<{
       role_code: string;
       village_id: string | null;
+      scope_village_ids: string[] | null;
       verification: string;
       status: string;
       granted_at: Date;
     }>(
-      `SELECT role_code, village_id, verification, status, granted_at
+      `SELECT role_code, village_id, scope_village_ids, verification, status, granted_at
          FROM user_roles
         WHERE user_id = $1
         ORDER BY status ASC, granted_at DESC`,
@@ -368,6 +370,7 @@ export async function getAdminUserDetail(
     roles: rolesRes.rows.map((r) => ({
       roleCode: r.role_code,
       villageId: r.village_id,
+      villageIds: Array.isArray(r.scope_village_ids) ? [...r.scope_village_ids] : [],
       verification: r.verification,
       status: r.status,
       grantedAt: new Date(r.granted_at).toISOString(),
@@ -475,12 +478,13 @@ export async function updateAdminUserStatus(
       id: string;
       status: UserStatus;
       status_reason: string | null;
+      locked_until: Date | null;
       revision: number;
       last_login_at: Date | null;
       created_at: Date;
       updated_at: Date;
     }>(
-      `SELECT id, status, status_reason, revision, last_login_at, created_at, updated_at
+      `SELECT id, status, status_reason, locked_until, revision, last_login_at, created_at, updated_at
          FROM users
         WHERE id = $1
         FOR UPDATE`,
@@ -513,7 +517,9 @@ export async function updateAdminUserStatus(
       nextStatus = 'locked';
       nextReason = rawReason;
     } else if (action === 'unlock') {
-      if (current.status !== 'locked') {
+      const hasTempLock =
+        current.locked_until !== null && new Date(current.locked_until).getTime() > Date.now();
+      if (current.status !== 'locked' && !hasTempLock) {
         await client.query('ROLLBACK');
         throw new IamError(409, 'invalid_state', 'Chỉ có thể mở khoá tài khoản đang bị khoá.');
       }
@@ -685,11 +691,66 @@ export async function revokeAllAdminUserSessions(
   return { revokedCount };
 }
 
+function validateGovReason(raw: unknown): string {
+  const trimmed = typeof raw === 'string' ? raw.normalize('NFKC').trim() : '';
+  if (trimmed.length < 5) {
+    throw new IamError(
+      400,
+      'reason_required',
+      'Cần nhập lý do tối thiểu 5 ký tự khi gán hoặc thay đổi địa bàn cơ quan quản lý.',
+    );
+  }
+  if (trimmed.length > 500) {
+    throw new IamError(400, 'invalid_reason', 'Lý do không được vượt quá 500 ký tự.');
+  }
+  return trimmed;
+}
+
+async function validateGovVillageIds(pool: Pool, rawVillageIds: unknown): Promise<string[]> {
+  if (!Array.isArray(rawVillageIds)) {
+    throw new IamError(
+      400,
+      'invalid_village',
+      'Danh sách địa bàn (villageIds) phải là mảng các mã UUID làng hợp lệ.',
+    );
+  }
+  const uniqueIds: string[] = [];
+  const seen = new Set<string>();
+  for (const item of rawVillageIds) {
+    if (typeof item !== 'string') {
+      throw new IamError(400, 'invalid_village', 'Danh sách villageIds chứa giá trị không hợp lệ.');
+    }
+    const id = item.trim();
+    if (!isUuid(id)) {
+      throw new IamError(
+        400,
+        'invalid_village',
+        'Mỗi phần tử trong villageIds phải là UUID làng nghề hợp lệ (không hỗ trợ phạm vi toàn cục/vùng).',
+      );
+    }
+    if (!seen.has(id)) {
+      seen.add(id);
+      uniqueIds.push(id);
+    }
+  }
+  if (uniqueIds.length === 0) {
+    return [];
+  }
+  const vRes = await pool.query<{ id: string }>(
+    'SELECT id FROM villages WHERE id = ANY($1::uuid[])',
+    [uniqueIds],
+  );
+  if (vRes.rowCount !== uniqueIds.length) {
+    throw new IamError(400, 'invalid_village', 'Một hoặc nhiều villageIds không tồn tại.');
+  }
+  return uniqueIds;
+}
+
 export async function grantBusinessRole(
   pool: Pool,
   caller: Principal,
   targetUserId: string,
-  input: { role?: unknown; villageId?: unknown; villageIds?: unknown },
+  input: { role?: unknown; villageId?: unknown; villageIds?: unknown; reason?: unknown },
   meta: RequestMeta,
 ): Promise<UserDto> {
   if (!isUuid(targetUserId)) {
@@ -714,6 +775,7 @@ export async function grantBusinessRole(
 
   let resolvedVillageId: string | null = null;
   let validatedVillageIds: string[] = [];
+  let govReason: string | undefined;
 
   if (role === 'ROLE_RESIDENT') {
     if (typeof input.villageId !== 'string' || !isUuid(input.villageId.trim())) {
@@ -727,34 +789,13 @@ export async function grantBusinessRole(
     }
     resolvedVillageId = vRes.rows[0].id;
   } else if (role === 'ROLE_GOV_OFFICER') {
-    if (Array.isArray(input.villageIds) && input.villageIds.length > 0) {
-      const ids = Array.from(
-        new Set(input.villageIds.filter((v): v is string => typeof v === 'string').map((v) => v.trim())),
-      );
-      if (ids.length !== input.villageIds.length || ids.some((id) => !isUuid(id))) {
-        throw new IamError(400, 'invalid_village', 'Danh sách villageIds không hợp lệ.');
-      }
-      const vRes = await pool.query<{ id: string }>(
-        'SELECT id FROM villages WHERE id = ANY($1::uuid[])',
-        [ids],
-      );
-      if (vRes.rowCount !== ids.length) {
-        throw new IamError(400, 'invalid_village', 'Một hoặc nhiều villageIds không tồn tại.');
-      }
-      validatedVillageIds = ids;
-      resolvedVillageId = ids[0] ?? null;
+    govReason = validateGovReason(input.reason);
+    if (input.villageIds !== undefined) {
+      validatedVillageIds = await validateGovVillageIds(pool, input.villageIds);
+      resolvedVillageId = validatedVillageIds[0] ?? null;
     } else if (typeof input.villageId === 'string' && input.villageId.trim().length > 0) {
-      if (!isUuid(input.villageId.trim())) {
-        throw new IamError(400, 'invalid_village', 'villageId không hợp lệ.');
-      }
-      const vRes = await pool.query<{ id: string }>('SELECT id FROM villages WHERE id = $1', [
-        input.villageId.trim(),
-      ]);
-      if (vRes.rowCount === 0) {
-        throw new IamError(400, 'invalid_village', 'Không tìm thấy làng theo villageId.');
-      }
-      resolvedVillageId = vRes.rows[0].id;
-      validatedVillageIds = [resolvedVillageId];
+      validatedVillageIds = await validateGovVillageIds(pool, [input.villageId.trim()]);
+      resolvedVillageId = validatedVillageIds[0] ?? null;
     }
   }
 
@@ -783,9 +824,15 @@ export async function grantBusinessRole(
     }
 
     await client.query(
-      `INSERT INTO user_roles (user_id, role_code, village_id, verification, status, granted_by)
-       VALUES ($1, $2, $3, 'admin_assigned', 'active', $4)`,
-      [targetUserId, role, resolvedVillageId, caller.userId],
+      `INSERT INTO user_roles (user_id, role_code, village_id, scope_village_ids, verification, status, granted_by)
+       VALUES ($1, $2, $3, $4::uuid[], 'admin_assigned', 'active', $5)`,
+      [
+        targetUserId,
+        role,
+        resolvedVillageId,
+        role === 'ROLE_GOV_OFFICER' ? validatedVillageIds : [],
+        caller.userId,
+      ],
     );
 
     const afterRoles = [...beforeRoles, role].sort();
@@ -803,12 +850,113 @@ export async function grantBusinessRole(
       statusCode: 201,
       correlationId: meta.correlationId,
       ip: meta.ip,
-      before: { roles: beforeRoles },
-      after: { roles: afterRoles },
+      before: {
+        roles: beforeRoles,
+        ...(role === 'ROLE_GOV_OFFICER' ? { villageIds: [] } : {}),
+      },
+      after: {
+        roles: afterRoles,
+        ...(role === 'ROLE_GOV_OFFICER' ? { villageIds: validatedVillageIds } : {}),
+      },
       detail: {
         role,
         ...(resolvedVillageId ? { villageId: resolvedVillageId } : {}),
-        ...(validatedVillageIds.length > 0 ? { villageIds: validatedVillageIds } : {}),
+        ...(role === 'ROLE_GOV_OFFICER'
+          ? { villageIds: validatedVillageIds, reason: govReason }
+          : {}),
+      },
+    });
+
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  const updated = await loadPrincipal(pool, targetUserId);
+  return toUserDto(updated!);
+}
+
+export async function updateGovOfficerJurisdiction(
+  pool: Pool,
+  caller: Principal,
+  targetUserId: string,
+  input: { villageIds?: unknown; reason?: unknown },
+  meta: RequestMeta,
+): Promise<UserDto> {
+  if (!isUuid(targetUserId)) {
+    throw new IamError(404, 'not_found', 'Không tìm thấy tài khoản người dùng.');
+  }
+
+  const reason = validateGovReason(input.reason);
+  const nextVillageIds = await validateGovVillageIds(pool, input.villageIds);
+  const nextPrimaryVillageId = nextVillageIds[0] ?? null;
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const userRes = await client.query<{ id: string }>('SELECT id FROM users WHERE id = $1 FOR UPDATE', [
+      targetUserId,
+    ]);
+    if (userRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      throw new IamError(404, 'not_found', 'Không tìm thấy tài khoản người dùng.');
+    }
+
+    await assertCanManageTargetUser(client, caller, targetUserId);
+
+    const roleRes = await client.query<{ id: string; scope_village_ids: string[] | null }>(
+      `SELECT id, scope_village_ids
+         FROM user_roles
+        WHERE user_id = $1
+          AND role_code = 'ROLE_GOV_OFFICER'
+          AND status = 'active'
+        FOR UPDATE`,
+      [targetUserId],
+    );
+    if (roleRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      throw new IamError(
+        404,
+        'role_not_found',
+        'Người dùng không có vai trò ROLE_GOV_OFFICER đang hoạt động.',
+      );
+    }
+
+    const beforeVillageIds = Array.isArray(roleRes.rows[0].scope_village_ids)
+      ? [...roleRes.rows[0].scope_village_ids]
+      : [];
+
+    await client.query(
+      `UPDATE user_roles
+          SET scope_village_ids = $2::uuid[],
+              village_id = $3,
+              verification = 'admin_assigned'
+        WHERE id = $1`,
+      [roleRes.rows[0].id, nextVillageIds, nextPrimaryVillageId],
+    );
+
+    await insertAuditEventStrict(client, {
+      actorUserId: caller.userId,
+      actorKind: 'user',
+      actorLabel: caller.emailNormalized,
+      action: 'iam.role.gov_jurisdiction_update',
+      targetType: 'user',
+      targetId: targetUserId,
+      outcome: 'success',
+      httpMethod: meta.httpMethod ?? 'PUT',
+      route: meta.route ?? '/api/v1/users/:id/roles/ROLE_GOV_OFFICER/jurisdiction',
+      statusCode: 200,
+      correlationId: meta.correlationId,
+      ip: meta.ip,
+      before: { villageIds: beforeVillageIds },
+      after: { villageIds: nextVillageIds },
+      detail: {
+        role: 'ROLE_GOV_OFFICER',
+        reason,
       },
     });
 

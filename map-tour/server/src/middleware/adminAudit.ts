@@ -164,7 +164,8 @@ export function privilegedActionAudit(req: Request, res: Response, next: NextFun
       routeTemplate.startsWith('/api/v1/roles') ||
       routeTemplate.startsWith('/api/v1/admin-profiles') ||
       routeTemplate.startsWith('/api/v1/tenants') ||
-      routeTemplate.startsWith('/api/v1/audit-events');
+      routeTemplate.startsWith('/api/v1/audit-events') ||
+      routeTemplate.startsWith('/api/v1/gov');
     if (!isAuditedPrefix) {
       return;
     }

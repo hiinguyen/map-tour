@@ -45,13 +45,24 @@ export interface AuthUser {
     status: TenantStatus;
     memberRole: TenantMemberRole;
   }>;
+  jurisdiction?: Array<{
+    id: string;
+    name: string;
+    slug: string;
+  }>;
   permissions: string[];
 }
 
 export interface AuthConfig {
   registrationOpen: boolean;
+  mfaRequiredForAdmins?: boolean;
   legacyAdminKeyEnabled: boolean;
   accessTtlSeconds: number;
+}
+
+export interface RegisterAcceptedResponse {
+  status: 'accepted';
+  message: string;
 }
 
 export interface AuthTokenResponse {
@@ -423,6 +434,7 @@ export async function fetchAuthConfig(force = false): Promise<AuthConfig> {
       const data = (await response.json()) as Partial<AuthConfig>;
       const config: AuthConfig = {
         registrationOpen: data.registrationOpen !== false,
+        mfaRequiredForAdmins: data.mfaRequiredForAdmins === true,
         legacyAdminKeyEnabled: data.legacyAdminKeyEnabled === true,
         accessTtlSeconds:
           typeof data.accessTtlSeconds === 'number' && data.accessTtlSeconds > 0
@@ -509,7 +521,7 @@ export async function registerAccount(input: {
   fullName: string;
   phone?: string;
   villageSlug?: string;
-}): Promise<AuthUser> {
+}): Promise<RegisterAcceptedResponse> {
   const response = await fetch(`${API_BASE_URL}/v1/auth/register`, {
     method: 'POST',
     credentials: 'include',
@@ -519,9 +531,7 @@ export async function registerAccount(input: {
   if (!response.ok) {
     throw await parseIamApiError(response);
   }
-  const data = (await response.json()) as AuthTokenResponse;
-  setSessionState(data.accessToken, data.expiresIn, data.user, 'register');
-  return data.user;
+  return (await response.json()) as RegisterAcceptedResponse;
 }
 
 export async function logoutCurrentSession(): Promise<void> {
@@ -588,9 +598,8 @@ export function hasScopedPermission(
 
 export function hasAnyAdminAccess(
   user: AuthUser | null,
-  permissions: readonly string[],
+  _permissions: readonly string[],
 ): boolean {
   if (!user) return false;
-  if (user.adminProfiles.length > 0) return true;
-  return permissions.some((p) => p.endsWith('@global') || p.endsWith('@village'));
+  return user.adminProfiles.length > 0 || user.roles.includes('ROLE_ADMIN');
 }

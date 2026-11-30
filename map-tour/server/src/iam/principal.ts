@@ -19,7 +19,14 @@ export type TenantMemberRole = 'owner' | 'manager' | 'collaborator';
 export interface PrincipalBusinessRole {
   roleCode: 'ROLE_TOURIST' | 'ROLE_RESIDENT' | 'ROLE_GOV_OFFICER';
   villageId: string | null;
+  scopeVillageIds: string[];
   verification: string;
+}
+
+export interface GovJurisdictionVillage {
+  id: string;
+  name: string;
+  slug: string;
 }
 
 export interface PrincipalAdminGrant {
@@ -53,6 +60,7 @@ export interface Principal {
   roles: BusinessRoleCode[];
   adminGrants: PrincipalAdminGrant[];
   tenants: PrincipalTenantMembership[];
+  govJurisdiction: GovJurisdictionVillage[];
   permissions: string[];
 }
 
@@ -93,6 +101,7 @@ export interface UserDto {
     status: TenantStatus;
     memberRole: TenantMemberRole;
   }>;
+  jurisdiction?: GovJurisdictionVillage[];
   permissions: string[];
 }
 
@@ -109,6 +118,7 @@ interface UserRow {
 interface UserRoleRow {
   role_code: 'ROLE_TOURIST' | 'ROLE_RESIDENT' | 'ROLE_GOV_OFFICER';
   village_id: string | null;
+  scope_village_ids: string[] | null;
   verification: string;
 }
 
@@ -151,7 +161,7 @@ export async function loadPrincipal(
 
   const [rolesRes, grantsRes, membershipsRes] = await Promise.all([
     db.query<UserRoleRow>(
-      `SELECT role_code, village_id, verification
+      `SELECT role_code, village_id, scope_village_ids, verification
          FROM user_roles
         WHERE user_id = $1 AND status = 'active'
         ORDER BY role_code ASC`,
@@ -197,8 +207,26 @@ export async function loadPrincipal(
   const businessRoles: PrincipalBusinessRole[] = rolesRes.rows.map((row) => ({
     roleCode: row.role_code,
     villageId: row.village_id,
+    scopeVillageIds: Array.isArray(row.scope_village_ids) ? [...row.scope_village_ids] : [],
     verification: row.verification,
   }));
+
+  const govRole = businessRoles.find((r) => r.roleCode === 'ROLE_GOV_OFFICER');
+  let govJurisdiction: GovJurisdictionVillage[] = [];
+  if (govRole && govRole.scopeVillageIds.length > 0) {
+    const vRes = await db.query<{ id: string; name: string; slug: string | null }>(
+      `SELECT id, name, slug
+         FROM villages
+        WHERE id = ANY($1::uuid[])
+        ORDER BY name ASC, id ASC`,
+      [govRole.scopeVillageIds],
+    );
+    govJurisdiction = vRes.rows.map((v) => ({
+      id: v.id,
+      name: v.name,
+      slug: v.slug ?? '',
+    }));
+  }
 
   const adminGrants: PrincipalAdminGrant[] = grantsRes.rows.map((row) => ({
     grantId: row.id,
@@ -256,6 +284,7 @@ export async function loadPrincipal(
     roles: [...roleSet],
     adminGrants,
     tenants,
+    govJurisdiction,
     permissions: [...permissionSet].sort(),
   };
 }
@@ -280,6 +309,15 @@ export function toUserDto(principal: Principal): UserDto {
       status: t.status,
       memberRole: t.memberRole,
     })),
+    ...(principal.roles.includes('ROLE_GOV_OFFICER')
+      ? {
+          jurisdiction: principal.govJurisdiction.map((v) => ({
+            id: v.id,
+            name: v.name,
+            slug: v.slug,
+          })),
+        }
+      : {}),
     permissions: formatScopedPermissions(principal),
   };
 }

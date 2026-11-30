@@ -3,6 +3,8 @@ import {
   ADMIN_COLUMN_CEILING,
   ADMIN_PROFILE_PERMISSIONS,
   BUSINESS_ROLE_PERMISSIONS,
+  GOV_OFFICER_DECLARED_FUTURE_PERMISSIONS,
+  GOV_OFFICER_JURISDICTION_PERMISSIONS,
   LEGACY_ADMIN_KEY_PERMISSIONS,
   SYSTEM_ADMIN_PROFILE_CODES,
   isWithinAdminCeiling,
@@ -19,11 +21,18 @@ describe('IAM permissionCatalog (ROLE_PERMISSION_MATRIX §1, §3, §4)', () => {
       }
     }
 
-    // ROLE_GOV_OFFICER: only own profile (no '*' / non-public permissions — OI-11 open)
+    // ROLE_GOV_OFFICER: base = own profile only; jurisdiction grants tenant.V@village only (OI-11);
+    // future permissions declared for catalog docs only (never granted)
     expect(BUSINESS_ROLE_PERMISSIONS.ROLE_GOV_OFFICER).toEqual([
       'profile.V@own',
       'profile.C@own',
       'profile.U@own',
+    ]);
+    expect(GOV_OFFICER_JURISDICTION_PERMISSIONS).toEqual(['tenant.V@village']);
+    expect(GOV_OFFICER_DECLARED_FUTURE_PERMISSIONS).toEqual([
+      'assessment.V@village',
+      'txn_report.V@village',
+      'forecast.V@village',
     ]);
 
     // ROLE_TOUR_OPERATOR has no account-bound contribution permission (empty cell in SRS Ch.8)
@@ -55,23 +64,30 @@ describe('IAM permissionCatalog (ROLE_PERMISSION_MATRIX §1, §3, §4)', () => {
 
     expect(ADMIN_PROFILE_PERMISSIONS.OWNER).toHaveLength(46);
     expect(ADMIN_PROFILE_PERMISSIONS.SYSTEM_ADMIN).toHaveLength(21);
-    expect(ADMIN_PROFILE_PERMISSIONS.CONTENT_MODERATOR).toHaveLength(9);
-    expect(ADMIN_PROFILE_PERMISSIONS.DATA_EDITOR).toHaveLength(14);
+    expect(ADMIN_PROFILE_PERMISSIONS.CONTENT_MODERATOR).toHaveLength(10);
+    expect(ADMIN_PROFILE_PERMISSIONS.DATA_EDITOR).toHaveLength(13);
     expect(ADMIN_PROFILE_PERMISSIONS.DATA_AI_OPERATOR).toHaveLength(6);
 
-    // DATA_EDITOR: NO .A (approve) and NO .P (publish)
+    // DATA_EDITOR: NO .A (approve), NO .P (publish), and NO contribution.U (AD-02)
     for (const perm of ADMIN_PROFILE_PERMISSIONS.DATA_EDITOR) {
       expect(perm, `DATA_EDITOR must not hold ${perm}`).not.toMatch(/\.(A|P)$/);
     }
     expect(ADMIN_PROFILE_PERMISSIONS.DATA_EDITOR).toContain('resource.E');
-    expect(ADMIN_PROFILE_PERMISSIONS.DATA_EDITOR).toContain('contribution.U');
+    expect(ADMIN_PROFILE_PERMISSIONS.DATA_EDITOR).not.toContain('contribution.U');
 
-    // CONTENT_MODERATOR: view + approve only (no create/update)
+    // CONTENT_MODERATOR: view + approve + contribution.U (AD-02 "hiệu đính trước duyệt"), no resource/village/media U/C/E/P
     for (const perm of ADMIN_PROFILE_PERMISSIONS.CONTENT_MODERATOR) {
+      if (perm === 'contribution.U') continue;
       expect(perm, `CONTENT_MODERATOR must not hold ${perm}`).not.toMatch(/\.(C|U|E|P)$/);
     }
+    expect(ADMIN_PROFILE_PERMISSIONS.CONTENT_MODERATOR).toContain('contribution.U');
     expect(ADMIN_PROFILE_PERMISSIONS.CONTENT_MODERATOR).toContain('contribution.A');
     expect(ADMIN_PROFILE_PERMISSIONS.CONTENT_MODERATOR).toContain('resource.A');
+    expect(ADMIN_PROFILE_PERMISSIONS.CONTENT_MODERATOR).not.toContain('resource.E');
+
+    // Legacy shared key keeps contribution.U via CONTENT_MODERATOR
+    expect(LEGACY_ADMIN_KEY_PERMISSIONS).toContain('contribution.U');
+    expect(LEGACY_ADMIN_KEY_PERMISSIONS).toContain('resource.E');
 
     // SYSTEM_ADMIN: cannot grant admin profiles or modify admin accounts
     expect(ADMIN_PROFILE_PERMISSIONS.SYSTEM_ADMIN).not.toContain('iam_grant.C');

@@ -101,7 +101,11 @@ describe('AT-IAM-02: DB seed parity & table-driven route permission matrix (ROLE
       })
     ).token;
     tokens.gov_officer = (
-      await ctx.createUserWithToken({ prefix: 'rm-gov', businessRole: 'ROLE_GOV_OFFICER' })
+      await ctx.createUserWithToken({
+        prefix: 'rm-gov',
+        businessRole: 'ROLE_GOV_OFFICER',
+        govVillageIds: [villageId],
+      })
     ).token;
     tokens.CONTENT_MODERATOR = (
       await ctx.createUserWithToken({

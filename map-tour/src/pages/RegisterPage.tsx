@@ -65,7 +65,7 @@ export function RegisterPage() {
 
     setIsSubmitting(true);
     try {
-      await register({
+      const result = await register({
         accountType,
         fullName: fullName.trim(),
         email: email.trim(),
@@ -73,7 +73,10 @@ export function RegisterPage() {
         phone: phone.trim() || undefined,
         villageSlug: accountType === 'resident' ? villageSlug : undefined,
       });
-      navigate('/tai-khoan', { replace: true });
+      navigate('/dang-nhap', {
+        replace: true,
+        state: { registrationMessage: result.message },
+      });
     } catch (err) {
       setError(formatIamErrorMessage(err));
     } finally {

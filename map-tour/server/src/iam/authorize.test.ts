@@ -21,10 +21,13 @@ function makeUserPrincipal(overrides?: Partial<Principal>): Principal {
     phone: null,
     status: 'active',
     statusReason: null,
-    businessRoles: [{ roleCode: 'ROLE_TOURIST', villageId: null, verification: 'self_declared' }],
+    businessRoles: [
+      { roleCode: 'ROLE_TOURIST', villageId: null, scopeVillageIds: [], verification: 'self_declared' },
+    ],
     roles: ['ROLE_TOURIST'],
     adminGrants: [],
     tenants: [],
+    govJurisdiction: [],
     permissions: [],
     ...overrides,
   };
@@ -198,6 +201,45 @@ describe('IAM authorize (effectivePermissions, union/intersection rules, PEP mid
     expect(formatted).toContain('village.V@global');
     expect(formatted).not.toContain('village.V@village');
     expect(formatted).toEqual([...formatted].sort());
+  });
+
+  it('grants tenant.V@village to ROLE_GOV_OFFICER ONLY when jurisdiction is non-empty (OI-11)', () => {
+    const govNoJur = makeUserPrincipal({
+      businessRoles: [
+        { roleCode: 'ROLE_GOV_OFFICER', villageId: null, scopeVillageIds: [], verification: 'admin_assigned' },
+      ],
+      roles: ['ROLE_GOV_OFFICER'],
+      govJurisdiction: [],
+    });
+    expect(formatScopedPermissions(govNoJur)).toEqual([
+      'profile.C@own',
+      'profile.U@own',
+      'profile.V@own',
+    ]);
+
+    const govWithJur = makeUserPrincipal({
+      businessRoles: [
+        { roleCode: 'ROLE_GOV_OFFICER', villageId: v1, scopeVillageIds: [v1, v2], verification: 'admin_assigned' },
+      ],
+      roles: ['ROLE_GOV_OFFICER'],
+      govJurisdiction: [
+        { id: v1, name: 'Village 1', slug: 'v1' },
+        { id: v2, name: 'Village 2', slug: 'v2' },
+      ],
+    });
+    const perms = formatScopedPermissions(govWithJur);
+    expect(perms).toEqual([
+      'profile.C@own',
+      'profile.U@own',
+      'profile.V@own',
+      'tenant.V@village',
+    ]);
+    // Must not grant unimplemented future permissions
+    expect(perms).not.toContain('assessment.V@village');
+    expect(perms).not.toContain('txn_report.V@village');
+    expect(perms).not.toContain('forecast.V@village');
+    // effectivePermissions (admin routes) must stay empty for GOV without adminGrants
+    expect(effectivePermissions(govWithJur).size).toBe(0);
   });
 
   it('enforces 401, 403 forbidden, default-deny global 403, entity 404, create 403, and req.scope in requirePermission', async () => {

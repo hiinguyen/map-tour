@@ -261,7 +261,11 @@ describe('AT-IAM-03: User & Business Role Admin APIs (UC-ADM-01) + Legacy Key 40
         Authorization: `Bearer ${sysAdmin.token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ role: 'ROLE_GOV_OFFICER', villageIds: [villageId] }),
+      body: JSON.stringify({
+        role: 'ROLE_GOV_OFFICER',
+        villageIds: [villageId],
+        reason: 'Phân công kiểm thử địa bàn làng nghề',
+      }),
     });
     expect(grantGov.status).toBe(201);
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AccountMenu } from '../components/AccountMenu';
 import { useAuth } from '../context/AuthContext';
 import { formatIamErrorMessage } from '../lib/iamLabels';
@@ -20,9 +20,15 @@ function sanitizeNextPath(raw: string | null): string {
 export function LoginPage() {
   const { user, isLoading, authConfig, sessionExpiredNotice, clearSessionExpiredNotice, login } = useAuth();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
 
   const nextPath = sanitizeNextPath(searchParams.get('next'));
+  const registrationMessage =
+    typeof (location.state as { registrationMessage?: unknown } | null)?.registrationMessage ===
+    'string'
+      ? (location.state as { registrationMessage: string }).registrationMessage
+      : null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -70,6 +76,12 @@ export function LoginPage() {
           <p className="iam-auth-card__lead">
             Đăng nhập để quản lý hồ sơ cá nhân, theo dõi các đóng góp hoặc truy cập trang quản trị được cấp quyền.
           </p>
+
+          {registrationMessage && (
+            <div className="iam-banner iam-banner--success" role="status">
+              <span>{registrationMessage}</span>
+            </div>
+          )}
 
           {sessionExpiredNotice && (
             <div className="iam-banner iam-banner--warning" role="alert">

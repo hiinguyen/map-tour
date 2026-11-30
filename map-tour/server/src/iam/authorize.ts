@@ -2,6 +2,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { sendIamError } from './errors.js';
 import {
   BUSINESS_ROLE_PERMISSIONS,
+  GOV_OFFICER_JURISDICTION_PERMISSIONS,
   LEGACY_ADMIN_KEY_PERMISSIONS,
   type BusinessRoleKey,
 } from './permissionCatalog.js';
@@ -167,6 +168,12 @@ export function formatScopedPermissions(principal: Principal): string[] {
         if (!canManageTenant) continue;
       }
       out.add(perm);
+    }
+    // OI-11 (FR-QL-09): ROLE_GOV_OFFICER with >= 1 jurisdiction village gets tenant.V@village only
+    if (role === 'ROLE_GOV_OFFICER' && principal.govJurisdiction.length > 0) {
+      for (const govPerm of GOV_OFFICER_JURISDICTION_PERMISSIONS) {
+        out.add(govPerm);
+      }
     }
   }
 

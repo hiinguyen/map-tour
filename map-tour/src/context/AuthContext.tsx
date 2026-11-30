@@ -24,6 +24,7 @@ import {
   subscribeAuthState,
   type AuthConfig,
   type AuthUser,
+  type RegisterAcceptedResponse,
 } from '../lib/auth';
 
 export interface AuthContextValue {
@@ -45,7 +46,7 @@ export interface AuthContextValue {
     fullName: string;
     phone?: string;
     villageSlug?: string;
-  }) => Promise<AuthUser>;
+  }) => Promise<RegisterAcceptedResponse>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
   saveLegacyKey: (key: string) => void;
@@ -156,9 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       villageSlug?: string;
     }) => {
       setSessionExpiredNotice(null);
-      const registeredUser = await registerAccount(input);
-      setUser(registeredUser);
-      return registeredUser;
+      return registerAccount(input);
     },
     [],
   );

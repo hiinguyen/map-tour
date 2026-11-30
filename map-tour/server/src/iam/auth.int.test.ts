@@ -118,7 +118,48 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     await pool.end();
   });
 
-  it('serves /auth/config, publishes public-only JWKS, and returns 503 auth_not_configured when key file is missing', async () => {
+  async function registerAndLogin(opts: {
+    accountType: 'tourist' | 'resident';
+    email: string;
+    fullName: string;
+    password: string;
+    phone?: string;
+    villageSlug?: string;
+  }) {
+    const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(opts),
+    });
+    expect(regRes.status).toBe(202);
+    expect(extractCookies(regRes).rawSetCookies).toHaveLength(0);
+
+    const loginRes = await fetch(`${baseUrl}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: opts.email, password: opts.password }),
+    });
+    expect(loginRes.status).toBe(200);
+    const loginBody = (await loginRes.json()) as {
+      accessToken: string;
+      expiresIn: number;
+      user: {
+        id: string;
+        email: string;
+        fullName: string;
+        phone: string | null;
+        status: string;
+        roles: string[];
+        adminProfiles: unknown[];
+        tenants: unknown[];
+        permissions: string[];
+      };
+    };
+    const cookies = extractCookies(loginRes);
+    return { loginRes, loginBody, cookies };
+  }
+
+  it('serves /auth/config (with mfaRequiredForAdmins & production registration default), publishes public-only JWKS, and returns 503 auth_not_configured when key file is missing', async () => {
     const cfgRes = await fetch(`${baseUrl}/api/v1/auth/config`, {
       headers: { Origin: allowedOrigin },
     });
@@ -127,8 +168,51 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     expect(cfgRes.headers.get('access-control-allow-credentials')).toBe('true');
     const cfg = (await cfgRes.json()) as Record<string, unknown>;
     expect(typeof cfg.registrationOpen).toBe('boolean');
+    expect(cfg.mfaRequiredForAdmins).toBe(true);
     expect(typeof cfg.legacyAdminKeyEnabled).toBe('boolean');
     expect(typeof cfg.accessTtlSeconds).toBe('number');
+
+    // NODE_ENV=production default closes registration unless AUTH_REGISTRATION_OPEN is explicitly set
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevRegOpen = process.env.AUTH_REGISTRATION_OPEN;
+    try {
+      process.env.NODE_ENV = 'production';
+      delete process.env.AUTH_REGISTRATION_OPEN;
+
+      const prodCfg = (await (await fetch(`${baseUrl}/api/v1/auth/config`)).json()) as {
+        registrationOpen: boolean;
+        mfaRequiredForAdmins: boolean;
+      };
+      expect(prodCfg.registrationOpen).toBe(false);
+      expect(prodCfg.mfaRequiredForAdmins).toBe(true);
+
+      const closedReg = await fetch(`${baseUrl}/api/v1/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accountType: 'tourist',
+          email: `closed.${crypto.randomBytes(4).toString('hex')}@example.com`,
+          fullName: 'Closed Prod User',
+          password: 'Strong-Prod-Password#2026',
+        }),
+      });
+      expect(closedReg.status).toBe(403);
+      expect((await closedReg.json()) as Record<string, unknown>).toMatchObject({
+        error: { code: 'registration_closed' },
+      });
+
+      // Explicit AUTH_REGISTRATION_OPEN=true overrides NODE_ENV=production
+      process.env.AUTH_REGISTRATION_OPEN = 'true';
+      const overrideCfg = (await (await fetch(`${baseUrl}/api/v1/auth/config`)).json()) as {
+        registrationOpen: boolean;
+      };
+      expect(overrideCfg.registrationOpen).toBe(true);
+    } finally {
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+      if (prevRegOpen === undefined) delete process.env.AUTH_REGISTRATION_OPEN;
+      else process.env.AUTH_REGISTRATION_OPEN = prevRegOpen;
+    }
 
     const jwksRes = await fetch(`${baseUrl}/api/v1/auth/jwks.json`);
     expect(jwksRes.status).toBe(200);
@@ -163,13 +247,14 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     });
   });
 
-  it('registers tourist and resident accounts, validates inputs, and rejects duplicates and non-self-registerable types', async () => {
+  it('registers tourist and resident with anti-enumeration 202 (byte-identical new vs duplicate, no tokens/cookies, existing account untouched)', async () => {
     const suffix = crypto.randomBytes(4).toString('hex');
     const touristEmail = `Tourist.${suffix}@Example.com`;
     const residentEmail = `resident.${suffix}@example.com`;
     const pw = 'Strong-Tourist-Pass#2026';
+    const attackerPw = 'Attacker-Different-Pass#2026';
 
-    // Rejects weak/common password
+    // Rejects weak/common password (400 does not depend on existence)
     const weakRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -220,7 +305,18 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
       error: { code: 'invalid_village' },
     });
 
-    // Register tourist OK
+    // Helper to extract comparable headers (everything except Date and X-Correlation-Id)
+    const comparableHeaders = (res: Response): Record<string, string> => {
+      const out: Record<string, string> = {};
+      res.headers.forEach((value, key) => {
+        const lower = key.toLowerCase();
+        if (lower === 'date' || lower === 'x-correlation-id') return;
+        out[lower] = value;
+      });
+      return out;
+    };
+
+    // Register NEW tourist => 202 accepted, NO tokens, NO Set-Cookie
     const regTouristRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -232,8 +328,53 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
         password: pw,
       }),
     });
-    expect(regTouristRes.status).toBe(201);
-    const touristBody = (await regTouristRes.json()) as {
+    expect(regTouristRes.status).toBe(202);
+    const newRawBody = await regTouristRes.text();
+    const newHeaders = comparableHeaders(regTouristRes);
+    expect(extractCookies(regTouristRes).rawSetCookies).toHaveLength(0);
+    expect(JSON.parse(newRawBody)).toEqual({
+      status: 'accepted',
+      message:
+        'Đã ghi nhận yêu cầu đăng ký. Nếu thông tin hợp lệ, bạn có thể đăng nhập bằng email và mật khẩu vừa đặt.',
+    });
+
+    // Register EXISTING email (case-insensitive) with DIFFERENT password/name/role =>
+    // MUST be byte-identical status, body, and headers (except Date/X-Correlation-Id), NO Set-Cookie
+    const dupRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        accountType: 'resident',
+        email: touristEmail.toLowerCase(),
+        fullName: 'Attacker Overwrite Name',
+        phone: '0999999999',
+        password: attackerPw,
+        villageSlug: sampleVillageSlug,
+      }),
+    });
+    expect(dupRes.status).toBe(202);
+    const dupRawBody = await dupRes.text();
+    const dupHeaders = comparableHeaders(dupRes);
+    expect(extractCookies(dupRes).rawSetCookies).toHaveLength(0);
+    expect(dupRawBody).toBe(newRawBody);
+    expect(dupHeaders).toEqual(newHeaders);
+
+    // Attacker's password MUST NOT log in to existing account
+    const attackerLogin = await fetch(`${baseUrl}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: touristEmail.toLowerCase(), password: attackerPw }),
+    });
+    expect(attackerLogin.status).toBe(401);
+
+    // Original user logs in with original password; name/phone/roles are untouched
+    const loginRes = await fetch(`${baseUrl}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: touristEmail, password: pw }),
+    });
+    expect(loginRes.status).toBe(200);
+    const touristBody = (await loginRes.json()) as {
       accessToken: string;
       expiresIn: number;
       user: {
@@ -250,6 +391,8 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     };
     createdUserIds.push(touristBody.user.id);
     expect(touristBody.accessToken).toBeTruthy();
+    expect(touristBody.user.fullName).toBe('Nguyen Du Khach');
+    expect(touristBody.user.phone).toBe('0912345678');
     expect(touristBody.user.roles).toEqual(['ROLE_TOURIST']);
     expect(touristBody.user.adminProfiles).toEqual([]);
     expect(touristBody.user.tenants).toEqual([]);
@@ -262,8 +405,8 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     ]);
     expect('password_hash' in touristBody.user).toBe(false);
 
-    // Check cookie attributes on Set-Cookie
-    const cookies = extractCookies(regTouristRes);
+    // Check cookie attributes on login Set-Cookie
+    const cookies = extractCookies(loginRes);
     const refreshSetCookie = cookies.rawSetCookies.find((c) => c.startsWith('mt_refresh='));
     const csrfSetCookie = cookies.rawSetCookies.find((c) => c.startsWith('mt_csrf='));
     expect(refreshSetCookie).toMatch(/HttpOnly/i);
@@ -272,40 +415,56 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     expect(csrfSetCookie).not.toMatch(/HttpOnly/i);
     expect(csrfSetCookie).toMatch(/SameSite=Strict/i);
 
-    // Duplicate email (case-insensitive) => 409
-    const dupRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        accountType: 'tourist',
-        email: touristEmail.toLowerCase(),
-        fullName: 'Duplicate',
-        password: pw,
-      }),
+    // Verify audit events: auth.register (success) AND auth.register_duplicate (anonymous, denied, target = existing user)
+    const regAudits = await pool.query<{
+      action: string;
+      actor_kind: string;
+      actor_user_id: string | null;
+      target_id: string | null;
+      outcome: string;
+    }>(
+      `SELECT action, actor_kind, actor_user_id, target_id, outcome
+         FROM iam_audit_events
+        WHERE target_id = $1
+          AND action IN ('auth.register', 'auth.register_duplicate')
+        ORDER BY id ASC`,
+      [touristBody.user.id],
+    );
+    expect(regAudits.rows).toHaveLength(2);
+    expect(regAudits.rows[0]).toMatchObject({
+      action: 'auth.register',
+      actor_kind: 'user',
+      actor_user_id: touristBody.user.id,
+      target_id: touristBody.user.id,
+      outcome: 'success',
     });
-    expect(dupRes.status).toBe(409);
-    expect((await dupRes.json()) as Record<string, unknown>).toMatchObject({
-      error: { code: 'email_already_exists' },
+    expect(regAudits.rows[1]).toMatchObject({
+      action: 'auth.register_duplicate',
+      actor_kind: 'anonymous',
+      actor_user_id: null,
+      target_id: touristBody.user.id,
+      outcome: 'denied',
     });
 
-    // Register resident with valid villageSlug OK
-    const regResidentRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        accountType: 'resident',
-        email: residentEmail,
-        fullName: 'Tran Nguoi Dan',
-        password: pw,
-        villageSlug: sampleVillageSlug,
-      }),
+    // Register resident with valid villageSlug OK (202) and login afterwards
+    const resident = await registerAndLogin({
+      accountType: 'resident',
+      email: residentEmail,
+      fullName: 'Tran Nguoi Dan',
+      password: pw,
+      villageSlug: sampleVillageSlug,
     });
-    expect(regResidentRes.status).toBe(201);
-    const residentBody = (await regResidentRes.json()) as {
-      user: { id: string; roles: string[] };
-    };
-    createdUserIds.push(residentBody.user.id);
-    expect(residentBody.user.roles).toEqual(['ROLE_RESIDENT']);
+    createdUserIds.push(resident.loginBody.user.id);
+    expect(resident.loginBody.user.roles).toEqual(['ROLE_RESIDENT']);
+
+    // GET /api/v1/auth/me works identically to /api/v1/users/me
+    const authMeRes = await fetch(`${baseUrl}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${resident.loginBody.accessToken}` },
+    });
+    expect(authMeRes.status).toBe(200);
+    expect(((await authMeRes.json()) as { user: { id: string } }).user.id).toBe(
+      resident.loginBody.user.id,
+    );
   });
 
   it('handles login, brute-force lockout, admin-locked 403-only-after-correct-password, and deactivated user invalidation', async () => {
@@ -313,19 +472,12 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     const email = `bf.${suffix}@example.com`;
     const pw = 'BruteForce-Safe-Pass#2026';
 
-    const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        accountType: 'tourist',
-        email,
-        fullName: 'BF User',
-        password: pw,
-      }),
+    const { loginBody: regBody, cookies: regCookies } = await registerAndLogin({
+      accountType: 'tourist',
+      email,
+      fullName: 'BF User',
+      password: pw,
     });
-    expect(regRes.status).toBe(201);
-    const regBody = (await regRes.json()) as { accessToken: string; user: { id: string } };
-    const regCookies = extractCookies(regRes);
     const userId = regBody.user.id;
     createdUserIds.push(userId);
 
@@ -459,18 +611,12 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     const email = `bf-race.${suffix}@example.com`;
     const pw = 'Parallel-Race-Safe#2026!';
 
-    const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        accountType: 'tourist',
-        email,
-        fullName: 'Race Test User',
-        password: pw,
-      }),
+    const { loginBody: regBody } = await registerAndLogin({
+      accountType: 'tourist',
+      email,
+      fullName: 'Race Test User',
+      password: pw,
     });
-    expect(regRes.status).toBe(201);
-    const regBody = (await regRes.json()) as { user: { id: string } };
     const userId = regBody.user.id;
     createdUserIds.push(userId);
 
@@ -516,20 +662,13 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     const email = `rot.${suffix}@example.com`;
     const pw = 'Refresh-Rotate-Pass#2026';
 
-    const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        accountType: 'tourist',
-        email,
-        fullName: 'Rotate User',
-        password: pw,
-      }),
+    const { loginBody: regBody, cookies: cookies1 } = await registerAndLogin({
+      accountType: 'tourist',
+      email,
+      fullName: 'Rotate User',
+      password: pw,
     });
-    expect(regRes.status).toBe(201);
-    const regBody = (await regRes.json()) as { accessToken: string; user: { id: string } };
     createdUserIds.push(regBody.user.id);
-    const cookies1 = extractCookies(regRes);
 
     // CSRF missing => 403
     const csrfMissing = await fetch(`${baseUrl}/api/v1/auth/refresh`, {
@@ -650,18 +789,12 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     const pw1 = 'Profile-Password-One#2026';
     const pw2 = 'Profile-Password-Two#2026';
 
-    const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        accountType: 'tourist',
-        email,
-        fullName: 'Initial Name',
-        password: pw1,
-      }),
+    const { loginBody: sessA } = await registerAndLogin({
+      accountType: 'tourist',
+      email,
+      fullName: 'Initial Name',
+      password: pw1,
     });
-    expect(regRes.status).toBe(201);
-    const sessA = (await regRes.json()) as { accessToken: string; user: { id: string } };
     const userId = sessA.user.id;
     createdUserIds.push(userId);
 
@@ -831,17 +964,12 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
 
     // 2. Spoofed headers WITH tourist Bearer token => still tourist only
     const suffix = crypto.randomBytes(4).toString('hex');
-    const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        accountType: 'tourist',
-        email: `spoof.${suffix}@example.com`,
-        fullName: 'Normal Tourist',
-        password: 'Spoof-Check-Password#2026',
-      }),
+    const { loginBody: regBody } = await registerAndLogin({
+      accountType: 'tourist',
+      email: `spoof.${suffix}@example.com`,
+      fullName: 'Normal Tourist',
+      password: 'Spoof-Check-Password#2026',
     });
-    const regBody = (await regRes.json()) as { accessToken: string; user: { id: string } };
     createdUserIds.push(regBody.user.id);
 
     const spoofWithToken = await fetch(`${baseUrl}/api/v1/users/me`, {
@@ -893,18 +1021,12 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     const email = `admin-tenant.${suffix}@example.com`;
     const pw = 'Admin-Tenant-Derived#2026';
 
-    const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        accountType: 'tourist',
-        email,
-        fullName: 'Derived Role User',
-        password: pw,
-      }),
+    const { loginBody: regBody } = await registerAndLogin({
+      accountType: 'tourist',
+      email,
+      fullName: 'Derived Role User',
+      password: pw,
     });
-    expect(regRes.status).toBe(201);
-    const regBody = (await regRes.json()) as { user: { id: string } };
     const userId = regBody.user.id;
     createdUserIds.push(userId);
 

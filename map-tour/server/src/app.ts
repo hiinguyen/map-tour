@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express from 'express';
-import { env } from './env.js';
+import { env, parseTrustProxy, type TrustProxySetting } from './env.js';
 import { sitesRouter } from './routes/sites.js';
 import { villagesRouter } from './routes/villages.js';
 import { routingRouter } from './routes/routing.js';
@@ -27,6 +27,7 @@ import { createRolesRouter } from './iam/routes/roles.js';
 import { createAdminProfilesRouter } from './iam/routes/adminProfiles.js';
 import { createTenantsRouter } from './iam/routes/tenants.js';
 import { createAuditRouter } from './iam/routes/audit.js';
+import { createGovRouter } from './iam/routes/gov.js';
 
 export type LocalDatasetMode = 'ephemeral' | 'persistent';
 
@@ -45,6 +46,8 @@ export interface CreateAppOptions {
   authLoginRateLimitMax?: number;
   /** Optional register rate-limit override for IAM auth router. */
   authRegisterRateLimitMax?: number;
+  /** Optional Express `trust proxy` override (defaults to `parseTrustProxy(process.env.TRUST_PROXY)`). */
+  trustProxy?: TrustProxySetting;
 }
 
 export function resolveLocalDataset(raw: string | undefined): LocalDatasetMode | undefined {
@@ -56,6 +59,11 @@ export function resolveLocalDataset(raw: string | undefined): LocalDatasetMode |
 
 export function createApp(options?: CreateAppOptions): express.Express {
   const app = express();
+  const trustProxy =
+    options?.trustProxy !== undefined
+      ? options.trustProxy
+      : parseTrustProxy(process.env.TRUST_PROXY);
+  app.set('trust proxy', trustProxy);
 
   // Gateway-equivalent boundary middleware MUST run first on every request:
   // strips spoofed client identity headers and establishes a safe UUID X-Correlation-Id.
@@ -108,6 +116,14 @@ export function createApp(options?: CreateAppOptions): express.Express {
     '/api/v1/audit-events',
     privilegedActionAudit,
     createAuditRouter({
+      keyProvider: options?.authKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/gov',
+    privilegedActionAudit,
+    createGovRouter({
       keyProvider: options?.authKeyProvider,
       corsOrigin: options?.authCorsOrigin,
     }),

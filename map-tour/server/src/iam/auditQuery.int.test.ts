@@ -99,7 +99,11 @@ describe('AT-IAM-03: Audit Events Query API (filters, ordering, IP visibility, r
         Authorization: `Bearer ${sysAdmin.token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ role: 'ROLE_GOV_OFFICER' }),
+      body: JSON.stringify({
+        role: 'ROLE_GOV_OFFICER',
+        villageIds: [],
+        reason: 'Phân công kiểm thử truy vấn nhật ký audit',
+      }),
     });
     expect(grantRole.status).toBe(201);
 

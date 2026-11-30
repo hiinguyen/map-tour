@@ -4,7 +4,7 @@
     "title": "Map Tour — Danh mục API Tài nguyên Du lịch & Dữ liệu Làng",
     "version": "1.0.0",
     "description": "Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.\n\nTài liệu sinh tự động từ sổ đăng ký API nguồn sự thật duy nhất. Các API đang tạm chặn hoặc dự kiến được liệt kê ở mục x-planned.",
-    "x-generated-at": "2026-11-29T13:35:21.366Z"
+    "x-generated-at": "2026-11-30T05:24:22.715Z"
   },
   "servers": [
     {
@@ -5856,17 +5856,66 @@
           "Xác thực & Phiên (IAM)"
         ],
         "summary": "Cấu hình xác thực công khai",
-        "description": "Trả về trạng thái mở đăng ký, chế độ khoá chuyển tiếp và thời hạn access token.\n\nGhi chú: Không lộ bí mật hay cấu hình nhạy cảm.",
+        "description": "Trả về trạng thái mở đăng ký, chính sách MFA cho quản trị, chế độ khoá chuyển tiếp và thời hạn access token.\n\nGhi chú: Không lộ bí mật hay cấu hình nhạy cảm.",
         "x-api-id": "IAM-AUTH-01",
         "x-readiness": "LIVE",
         "security": [],
         "responses": {
           "200": {
-            "description": "JSON { registrationOpen, legacyAdminKeyEnabled, accessTtlSeconds }",
+            "description": "JSON { registrationOpen, mfaRequiredForAdmins, legacyAdminKeyEnabled, accessTtlSeconds }",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "get_IAM_AUTH_07",
+        "tags": [
+          "Xác thực & Phiên (IAM)"
+        ],
+        "summary": "Xem thông tin tài khoản và phạm vi hiện tại",
+        "description": "Trả về hồ sơ, vai trò, địa bàn cơ quan quản lý (nếu có) và tập quyền hiệu lực của phiên đăng nhập hiện tại.\n\nGhi chú: Đồng bộ với GET /api/v1/users/me; trả thêm danh sách địa bàn (jurisdiction) cho tài khoản cơ quan quản lý.",
+        "x-api-id": "IAM-AUTH-07",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { user: { id, email, fullName, phone, status, roles, adminProfiles, tenants, jurisdiction?, permissions } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
                 }
               }
             }
@@ -5916,17 +5965,17 @@
           "Xác thực & Phiên (IAM)"
         ],
         "summary": "Đăng ký tài khoản du khách hoặc người dân",
-        "description": "Tạo tài khoản mới với vai trò ROLE_TOURIST hoặc ROLE_RESIDENT (gắn làng nghề) và cấp phiên đăng nhập.\n\nGhi chú: Không cho phép tự đăng ký vai trò thương nhân, lữ hành hay quản trị.",
+        "description": "Tiếp nhận yêu cầu tạo tài khoản với vai trò ROLE_TOURIST hoặc ROLE_RESIDENT (gắn làng nghề), chống dò email tồn tại.\n\nGhi chú: Trả 202 giống hệt nhau giữa email mới và email đã tồn tại; tài khoản cũ không bị thay đổi. Người dùng đăng nhập bằng POST /api/v1/auth/login sau khi đăng ký.",
         "x-api-id": "IAM-AUTH-03",
         "x-readiness": "LIVE",
         "security": [],
         "responses": {
-          "201": {
-            "description": "JSON { accessToken, expiresIn, user } + cookie HttpOnly mt_refresh & cookie mt_csrf",
+          "202": {
+            "description": "Lỗi xử lý phía máy chủ",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
                 }
               }
             }
@@ -5943,16 +5992,6 @@
           },
           "403": {
             "description": "Lỗi xử lý phía máy chủ",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6988,7 +7027,7 @@
           "Quản trị người dùng & phân quyền (IAM)"
         ],
         "summary": "Gán vai trò nghiệp vụ cho người dùng",
-        "description": "Gán vai trò ROLE_TOURIST, ROLE_RESIDENT (kèm villageId) hoặc ROLE_GOV_OFFICER cho tài khoản.\n\nGhi chú: Không cho gán ROLE_MERCHANT, ROLE_TOUR_OPERATOR hay ROLE_ADMIN trực tiếp (được suy ra tự động).",
+        "description": "Gán vai trò ROLE_TOURIST, ROLE_RESIDENT (kèm villageId) hoặc ROLE_GOV_OFFICER (kèm villageIds và lý do) cho tài khoản.\n\nGhi chú: Bắt buộc reason tối thiểu 5 ký tự khi gán ROLE_GOV_OFFICER; không cho gán ROLE_MERCHANT, ROLE_TOUR_OPERATOR hay ROLE_ADMIN trực tiếp.",
         "x-api-id": "IAM-USR-05",
         "x-readiness": "LIVE",
         "security": [
@@ -7060,6 +7099,106 @@
           },
           "409": {
             "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/roles/ROLE_GOV_OFFICER/jurisdiction": {
+      "put": {
+        "operationId": "put_IAM_USR_09",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Cập nhật địa bàn quản lý của cán bộ cơ quan quản lý",
+        "description": "Cập nhật danh sách làng nghề thuộc phạm vi quản lý của tài khoản có vai trò ROLE_GOV_OFFICER.\n\nGhi chú: Mảng villageIds rỗng đưa cán bộ về chỉ xem dữ liệu công khai; ghi nhật ký kiểm toán kèm danh sách địa bàn trước và sau.",
+        "x-api-id": "IAM-USR-09",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { user }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
             "content": {
               "application/json": {
                 "schema": {
@@ -8791,6 +8930,225 @@
           },
           "403": {
             "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gov/jurisdiction": {
+      "get": {
+        "operationId": "get_IAM_GOV_01",
+        "tags": [
+          "Cơ quan quản lý (IAM)"
+        ],
+        "summary": "Xem danh sách địa bàn làng nghề được phân công",
+        "description": "Trả về danh sách làng nghề thuộc phạm vi quản lý của cán bộ cơ quan quản lý đang đăng nhập.\n\nGhi chú: Trả 403 no_jurisdiction nếu cán bộ chưa có địa bàn; trả 403 forbidden cho vai trò khác kể cả quản trị viên.",
+        "x-api-id": "IAM-GOV-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { villages: [{ id, name, slug }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gov/tenants": {
+      "get": {
+        "operationId": "get_IAM_GOV_02",
+        "tags": [
+          "Cơ quan quản lý (IAM)"
+        ],
+        "summary": "Danh sách đơn vị kinh doanh & lữ hành đã duyệt trong địa bàn",
+        "description": "Cơ quan quản lý tra cứu chỉ đọc các đơn vị đã được duyệt (active) thuộc các làng nghề trong địa bàn quản lý.\n\nGhi chú: Không trả thông tin liên hệ hay danh tính thành viên; lọc villageId ngoài địa bàn trả 403 out_of_scope.",
+        "x-api-id": "IAM-GOV-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [{ id, kind, name, village: { id, name, slug }, status, approvedAt, activeMemberCount }], total, page, pageSize }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gov/tenants/{id}": {
+      "get": {
+        "operationId": "get_IAM_GOV_03",
+        "tags": [
+          "Cơ quan quản lý (IAM)"
+        ],
+        "summary": "Chi tiết đơn vị kinh doanh & lữ hành đã duyệt trong địa bàn",
+        "description": "Xem thông tin tóm tắt chỉ đọc của một đơn vị đã duyệt thuộc địa bàn quản lý.\n\nGhi chú: Đơn vị ngoài địa bàn hoặc chưa duyệt/đình chỉ/từ chối trả 404; không trả thông tin liên hệ hay danh tính thành viên.",
+        "x-api-id": "IAM-GOV-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { tenant: { id, kind, name, village: { id, name, slug }, status, approvedAt, activeMemberCount } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
             "content": {
               "application/json": {
                 "schema": {

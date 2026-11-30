@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express, { Router, type Request } from 'express';
 import { pool } from '../../db.js';
-import { env, resolveLegacyAdminKeyMode } from '../../env.js';
+import { env, resolveLegacyAdminKeyMode, resolveRegistrationOpen } from '../../env.js';
 import { authenticateBearer } from '../../middleware/authenticate.js';
 import { createFixedWindowRateLimiter } from '../../middleware/rateLimit.js';
 import {
@@ -18,6 +18,7 @@ import {
   type RequestMeta,
 } from '../identityService.js';
 import { defaultKeyProvider, type KeyProvider } from '../keys.js';
+import { toUserDto } from '../principal.js';
 import {
   REFRESH_COOKIE_NAME,
   assertCsrfAndOrigin,
@@ -93,19 +94,28 @@ export function createAuthRouter(options?: AuthRouterOptions): Router {
 
   // GET /api/v1/auth/config
   router.get('/config', (_req, res) => {
-    const registrationOpen =
-      process.env.AUTH_REGISTRATION_OPEN !== undefined
-        ? process.env.AUTH_REGISTRATION_OPEN.trim().toLowerCase() !== 'false'
-        : env.authRegistrationOpen;
+    const registrationOpen = resolveRegistrationOpen(
+      process.env.AUTH_REGISTRATION_OPEN,
+      process.env.NODE_ENV,
+    );
     const legacyMode = resolveLegacyAdminKeyMode(
       process.env.AUTH_LEGACY_ADMIN_KEY,
       process.env.ADMIN_IMPORT_KEY ?? env.adminImportKey,
     );
     res.json({
       registrationOpen,
+      mfaRequiredForAdmins: true,
       legacyAdminKeyEnabled: legacyMode === 'enabled',
       accessTtlSeconds: env.authAccessTtlSeconds,
     });
+  });
+
+  // GET /api/v1/auth/me
+  router.get('/me', authenticateBearer({ required: true, keyProvider }), (req, res) => {
+    if (!req.principal || req.principal.kind !== 'user') {
+      throw new IamError(401, 'invalid_token', 'Yêu cầu xác thực người dùng.');
+    }
+    res.json({ user: toUserDto(req.principal) });
   });
 
   // GET /api/v1/auth/jwks.json
@@ -140,12 +150,7 @@ export function createAuthRouter(options?: AuthRouterOptions): Router {
         buildRequestMeta(req, '/api/v1/auth/register'),
       );
 
-      setAuthCookies(res, result.refreshToken);
-      res.status(201).json({
-        accessToken: result.accessToken,
-        expiresIn: result.expiresIn,
-        user: result.user,
-      });
+      res.status(202).json(result);
     } catch (error) {
       next(error);
     }

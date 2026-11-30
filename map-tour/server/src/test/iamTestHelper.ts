@@ -26,6 +26,7 @@ export interface IamTestContext {
     prefix: string;
     businessRole?: 'ROLE_TOURIST' | 'ROLE_RESIDENT' | 'ROLE_GOV_OFFICER';
     residentVillageId?: string;
+    govVillageIds?: string[];
     adminGrant?: {
       profileCode: string;
       scopeType: 'global' | 'village';
@@ -63,6 +64,7 @@ export async function startIamTestServer(
     prefix: string;
     businessRole?: 'ROLE_TOURIST' | 'ROLE_RESIDENT' | 'ROLE_GOV_OFFICER';
     residentVillageId?: string;
+    govVillageIds?: string[];
     adminGrant?: {
       profileCode: string;
       scopeType: 'global' | 'village';
@@ -81,13 +83,22 @@ export async function startIamTestServer(
     createdUserIds.push(userId);
 
     if (opts.businessRole) {
+      const govIds = opts.businessRole === 'ROLE_GOV_OFFICER' ? (opts.govVillageIds ?? []) : [];
+      const singleVillageId =
+        opts.businessRole === 'ROLE_RESIDENT'
+          ? (opts.residentVillageId ?? null)
+          : opts.businessRole === 'ROLE_GOV_OFFICER'
+            ? (govIds[0] ?? null)
+            : null;
       await pool.query(
-        `INSERT INTO user_roles (user_id, role_code, village_id, verification, status)
-         VALUES ($1, $2, $3, 'self_declared', 'active')`,
+        `INSERT INTO user_roles (user_id, role_code, village_id, scope_village_ids, verification, status)
+         VALUES ($1, $2, $3, $4::uuid[], $5, 'active')`,
         [
           userId,
           opts.businessRole,
-          opts.businessRole === 'ROLE_RESIDENT' ? opts.residentVillageId ?? null : null,
+          singleVillageId,
+          govIds,
+          opts.businessRole === 'ROLE_GOV_OFFICER' ? 'admin_assigned' : 'self_declared',
         ],
       );
     }

@@ -18,7 +18,7 @@ ok('tampered payload rejected',(await j('GET','/api/v1/users/me',null,{authoriza
 ok('spoofed x-user-id without token 401',(await j('GET','/api/v1/users/me',null,{'x-user-id':me.d.user.id,'x-user-roles':'ROLE_ADMIN'})).s===401);
 // register tourist & race on failed counter
 const e2=`race${Date.now()}@example.test`; const r=await j('POST','/api/v1/auth/register',{accountType:'tourist',email:e2,password:'Kh0ng-De-Doan!2026',fullName:'Nguyễn Thử'});
-ok('register tourist',r.s===201||r.s===200,r);
+ok('register tourist → 202 generic, no token (IAM-OI-02)',r.s===202&&r.d.status==='accepted'&&!r.d.accessToken,r);
 for (let i=0;i<6;i++) await j('POST','/api/v1/auth/login',{email:e2,password:'wrong-password-xx'});
 const good=await j('POST','/api/v1/auth/login',{email:e2,password:'Kh0ng-De-Doan!2026'});
 ok('after 6 wrong attempts the correct password is refused with generic 401 (temporary lockout)',good.s===401&&good.d?.error?.code==='invalid_credentials',good);

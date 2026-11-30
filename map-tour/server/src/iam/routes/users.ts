@@ -27,6 +27,7 @@ import {
   revokeAllAdminUserSessions,
   revokeBusinessRole,
   updateAdminUserStatus,
+  updateGovOfficerJurisdiction,
 } from '../userAdminService.js';
 import { clearAuthCookies, getAllowedOrigins } from './cookies.js';
 
@@ -303,6 +304,7 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
           role: body.role,
           villageId: body.villageId,
           villageIds: body.villageIds,
+          reason: body.reason,
         },
         buildRequestMeta(req, '/api/v1/users/:id/roles'),
       );
@@ -312,6 +314,34 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
       next(error);
     }
   });
+
+  // PUT /api/v1/users/:id/roles/ROLE_GOV_OFFICER/jurisdiction
+  router.put(
+    '/:id/roles/ROLE_GOV_OFFICER/jurisdiction',
+    requirePermission('iam_role.U'),
+    async (req, res, next) => {
+      try {
+        const body =
+          typeof req.body === 'object' && req.body !== null
+            ? (req.body as Record<string, unknown>)
+            : {};
+        const user = await updateGovOfficerJurisdiction(
+          pool,
+          getUserPrincipal(req),
+          req.params.id,
+          {
+            villageIds: body.villageIds,
+            reason: body.reason,
+          },
+          buildRequestMeta(req, '/api/v1/users/:id/roles/ROLE_GOV_OFFICER/jurisdiction'),
+        );
+        res.locals.iamAuditRecorded = true;
+        res.json({ user });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 
   // POST /api/v1/users/:id/roles/:role/revoke
   router.post('/:id/roles/:role/revoke', requirePermission('iam_role.U'), async (req, res, next) => {

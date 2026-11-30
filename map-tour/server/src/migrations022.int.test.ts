@@ -7,6 +7,7 @@ import { pool } from './db.js';
 import { MIGRATIONS_DIR } from './test/pgHarness.js';
 
 const MIGRATION_022_PATH = path.join(MIGRATIONS_DIR, '022_identity_access.sql');
+const MIGRATION_023_PATH = path.join(MIGRATIONS_DIR, '023_iam_policy_closure.sql');
 
 // Exact rollback SQL documented in docs/iam/IAM_HANDOVER.md §Rollback 022
 const ROLLBACK_022_SQL = `
@@ -142,6 +143,7 @@ describe('Migration 022: identity & access management (AT-IAM-01, expand-only)',
       'api_catalog.V',
       'category.V',
       'contribution.A',
+      'contribution.U',
       'contribution.V',
       'media.A',
       'media.V',
@@ -152,7 +154,6 @@ describe('Migration 022: identity & access management (AT-IAM-01, expand-only)',
     expect(byProfile.get('DATA_EDITOR')).toEqual([
       'api_catalog.V',
       'category.V',
-      'contribution.U',
       'contribution.V',
       'media.C',
       'media.U',
@@ -340,10 +341,13 @@ describe('Migration 022: identity & access management (AT-IAM-01, expand-only)',
       );
       expect(batchAfter.rowCount).toBe(1);
     } finally {
+      const sql023 = await fs.readFile(MIGRATION_023_PATH, 'utf-8');
       await pool.query(`DELETE FROM resource_import_batches WHERE id = $1`, [batchId]);
       await pool.query(sql);
+      await pool.query(sql023);
       await pool.query(
-        `INSERT INTO schema_migrations (filename) VALUES ('022_identity_access.sql')
+        `INSERT INTO schema_migrations (filename)
+         VALUES ('022_identity_access.sql'), ('023_iam_policy_closure.sql')
          ON CONFLICT (filename) DO NOTHING`,
       );
     }
