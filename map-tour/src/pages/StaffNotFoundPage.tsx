@@ -1,5 +1,6 @@
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { AdminNav } from '../components/AdminNav';
+import { AuthUnavailablePanel } from '../components/AuthUnavailablePanel';
 import { ForbiddenPanel } from '../components/ForbiddenPanel';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -9,10 +10,10 @@ import {
 } from '../lib/portalAccess';
 
 export function StaffNotFoundPage() {
-  const { user, isLoading, isStaff, isLegacyKeyActive } = useAuth();
+  const { user, isLoading, authAvailable, isStaff, isLegacyKeyActive } = useAuth();
   const location = useLocation();
 
-  if (isLoading) {
+  if (authAvailable === null || isLoading) {
     return (
       <div className="admin-import">
         <header className="admin-import__header">
@@ -21,6 +22,10 @@ export function StaffNotFoundPage() {
         <p className="survey-state">Đang kiểm tra phiên đăng nhập...</p>
       </div>
     );
+  }
+
+  if (authAvailable === false) {
+    return <AuthUnavailablePanel />;
   }
 
   if (!user && !isLegacyKeyActive) {

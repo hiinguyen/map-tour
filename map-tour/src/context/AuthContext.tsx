@@ -10,7 +10,7 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   clearInMemoryAuth,
-  fetchAuthConfig,
+  fetchAuthConfigResult,
   fetchCurrentUserProfile,
   getCurrentAuthUser,
   getLegacyAdminKey,
@@ -23,6 +23,7 @@ import {
   registerAccount,
   setLegacyAdminKey,
   subscribeAuthState,
+  UNAVAILABLE_AUTH_CONFIG,
   verifyMfaChallenge,
   type AuthConfig,
   type AuthUser,
@@ -41,6 +42,13 @@ export const ADMIN_SESSION_EXPIRED_NOTICE =
 export interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
+  /**
+   * Availability of the IAM auth subsystem, derived strictly from `GET /api/v1/auth/config`:
+   * - `null` while the initial probe is in flight
+   * - `true` ONLY on HTTP 200 with a valid config body
+   * - `false` on any non-200 status (403/404/5xx), invalid payload, or network error
+   */
+  authAvailable: boolean | null;
   authConfig: AuthConfig;
   authConfigLoaded: boolean;
   permissions: readonly string[];
@@ -83,9 +91,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [user, setUser] = useState<AuthUser | null>(() => getCurrentAuthUser());
   const [isLoading, setIsLoading] = useState(true);
+  const [authAvailable, setAuthAvailable] = useState<boolean | null>(null);
   const [authConfig, setAuthConfig] = useState<AuthConfig>(DEFAULT_AUTH_CONFIG);
   const [authConfigLoaded, setAuthConfigLoaded] = useState(false);
-  const [legacyKey, setLegacyKeyState] = useState<string>(() => getLegacyAdminKey());
+  // Never read legacy key from sessionStorage before `/api/v1/auth/config` confirms
+  // auth is available and legacyAdminKeyEnabled is true.
+  const [legacyKey, setLegacyKeyState] = useState<string>('');
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -118,16 +129,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async function bootstrap() {
       try {
-        const [config, refreshedUser] = await Promise.all([
-          fetchAuthConfig(),
-          refreshAccessToken(),
-        ]);
-        if (!cancelled) {
-          setAuthConfig(config);
-          setAuthConfigLoaded(true);
-          if (refreshedUser) {
-            setUser(refreshedUser);
-          }
+        const result = await fetchAuthConfigResult();
+        if (cancelled) return;
+
+        setAuthAvailable(result.available);
+        setAuthConfig(result.config);
+        setAuthConfigLoaded(true);
+
+        if (!result.available) {
+          clearInMemoryAuth('logout');
+          setUser(null);
+          setLegacyKeyState('');
+          setAuthConfig(UNAVAILABLE_AUTH_CONFIG);
+          return;
+        }
+
+        if (result.config.legacyAdminKeyEnabled) {
+          setLegacyKeyState(getLegacyAdminKey());
+        } else {
+          setLegacyKeyState('');
+        }
+
+        const refreshedUser = await refreshAccessToken();
+        if (!cancelled && refreshedUser) {
+          setUser(refreshedUser);
         }
       } finally {
         if (!cancelled) {
@@ -143,11 +168,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const isLegacyKeyActive = useMemo(() => {
+    if (authAvailable !== true) return false;
     if (user !== null) return false;
+    if (!authConfig.legacyAdminKeyEnabled) return false;
     if (!legacyKey.trim()) return false;
-    if (authConfigLoaded && !authConfig.legacyAdminKeyEnabled) return false;
     return true;
-  }, [user, legacyKey, authConfigLoaded, authConfig.legacyAdminKeyEnabled]);
+  }, [authAvailable, user, legacyKey, authConfig.legacyAdminKeyEnabled]);
 
   const permissions = useMemo<readonly string[]>(() => {
     if (user) {
@@ -227,14 +253,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const saveLegacyKey = useCallback((key: string) => {
-    const trimmed = key.trim();
-    setLegacyAdminKey(trimmed);
-    setLegacyKeyState(trimmed);
-    if (trimmed) {
-      clearInMemoryAuth('logout');
-    }
-  }, []);
+  const saveLegacyKey = useCallback(
+    (key: string) => {
+      if (authAvailable !== true || !authConfig.legacyAdminKeyEnabled) {
+        return;
+      }
+      const trimmed = key.trim();
+      setLegacyAdminKey(trimmed);
+      setLegacyKeyState(trimmed);
+      if (trimmed) {
+        clearInMemoryAuth('logout');
+      }
+    },
+    [authAvailable, authConfig.legacyAdminKeyEnabled],
+  );
 
   const clearLegacyKey = useCallback(() => {
     setLegacyAdminKey('');
@@ -249,6 +281,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       isLoading,
+      authAvailable,
       authConfig,
       authConfigLoaded,
       permissions,
@@ -269,6 +302,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       user,
       isLoading,
+      authAvailable,
       authConfig,
       authConfigLoaded,
       permissions,

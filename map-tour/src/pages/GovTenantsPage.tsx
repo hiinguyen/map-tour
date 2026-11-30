@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AccountMenu } from '../components/AccountMenu';
+import { AuthUnavailablePanel } from '../components/AuthUnavailablePanel';
 import { useAuth } from '../context/AuthContext';
 import type { TenantKind } from '../lib/auth';
 import { listGovTenants, type GovTenantDto } from '../lib/iamApi';
@@ -16,7 +17,7 @@ const NO_JURISDICTION_MESSAGE =
   'Bạn chưa được phân công phạm vi quản lý. Bạn chỉ xem được dữ liệu công khai.';
 
 export function GovTenantsPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, authAvailable } = useAuth();
 
   const [villageId, setVillageId] = useState('');
   const [kind, setKind] = useState<TenantKind | ''>('');
@@ -66,6 +67,10 @@ export function GovTenantsPage() {
     }
   }, [hasJurisdiction, loadTenants]);
 
+  if (authAvailable === false) {
+    return <AuthUnavailablePanel />;
+  }
+
   return (
     <div className="iam-public-shell">
       <header className="iam-public-header">
@@ -81,7 +86,7 @@ export function GovTenantsPage() {
       </header>
 
       <main className="iam-public-main">
-        {isLoading ? (
+        {authAvailable === null || isLoading ? (
           <p className="survey-state">Đang tải dữ liệu...</p>
         ) : !user ? (
           <section className="iam-auth-card">

@@ -58,6 +58,14 @@ function GenericFieldInput({ field, value, onChange }: Props) {
 }
 
 export function AdminGenericPage() {
+  return (
+    <AdminKeyGate title="Dữ liệu khác" requiredPermission="resource.V" requireGlobal>
+      <AdminGenericPageContent />
+    </AdminKeyGate>
+  );
+}
+
+function AdminGenericPageContent() {
   const [entities, setEntities] = useState<GenericEntityMeta[] | null>(null);
   const [selectedEntityKey, setSelectedEntityKey] = useState('');
   const [search, setSearch] = useState('');
@@ -124,7 +132,6 @@ export function AdminGenericPage() {
   }
 
   return (
-    <AdminKeyGate title="Dữ liệu khác" requiredPermission="resource.V" requireGlobal>
       <div className="admin-import admin-village-edit">
         <header className="admin-import__header">
           <h1>Dữ liệu khác</h1>
@@ -211,6 +218,5 @@ export function AdminGenericPage() {
           </div>
         )}
       </div>
-    </AdminKeyGate>
   );
 }

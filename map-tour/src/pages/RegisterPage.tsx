@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AccountMenu } from '../components/AccountMenu';
+import { AuthUnavailablePanel } from '../components/AuthUnavailablePanel';
 import { useAuth } from '../context/AuthContext';
 import { fetchVillages } from '../lib/api';
 import { formatIamErrorMessage } from '../lib/iamLabels';
 import type { Village } from '../types';
 
 export function RegisterPage() {
-  const { user, isLoading, authConfig, authConfigLoaded, register } = useAuth();
+  const { user, isLoading, authAvailable, authConfig, authConfigLoaded, register } = useAuth();
   const navigate = useNavigate();
 
   const [accountType, setAccountType] = useState<'tourist' | 'resident'>('tourist');
@@ -25,12 +26,13 @@ export function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && user) {
+    if (authAvailable === true && !isLoading && user) {
       navigate('/tai-khoan', { replace: true });
     }
-  }, [isLoading, user, navigate]);
+  }, [authAvailable, isLoading, user, navigate]);
 
   useEffect(() => {
+    if (authAvailable !== true) return;
     let cancelled = false;
     void fetchVillages()
       .then((list) => {
@@ -45,7 +47,11 @@ export function RegisterPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [authAvailable]);
+
+  if (authAvailable === false) {
+    return <AuthUnavailablePanel />;
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -99,6 +105,9 @@ export function RegisterPage() {
       </header>
 
       <main className="iam-public-main">
+        {authAvailable === null || isLoading ? (
+          <p className="survey-state">Đang kiểm tra phiên đăng nhập...</p>
+        ) : (
         <section className="iam-auth-card" aria-labelledby="register-heading">
           <h1 id="register-heading">Đăng ký tài khoản</h1>
           <p className="iam-auth-card__lead">
@@ -292,6 +301,7 @@ export function RegisterPage() {
             </span>
           </div>
         </section>
+        )}
       </main>
     </div>
   );

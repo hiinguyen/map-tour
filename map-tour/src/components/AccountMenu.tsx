@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { STAFF_DASHBOARD_PATH } from '../lib/portalAccess';
 
 export function AccountMenu() {
-  const { user, isLoading, isStaff, logout } = useAuth();
+  const { user, isLoading, authAvailable, isStaff, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -34,7 +34,7 @@ export function AccountMenu() {
     };
   }, [open]);
 
-  if (isLoading) {
+  if (isLoading || authAvailable !== true) {
     return null;
   }
 

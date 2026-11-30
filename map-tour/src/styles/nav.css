@@ -189,6 +189,10 @@
   }
 }
 
+.nav-bar__account:empty {
+  display: none;
+}
+
 @media (max-width: 360px) {
   .nav-bar__brand {
     font-size: 0.86rem;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AccountMenu } from '../components/AccountMenu';
+import { AuthUnavailablePanel } from '../components/AuthUnavailablePanel';
 import { MfaSecurityPanel } from '../components/MfaSecurityPanel';
 import { useAuth } from '../context/AuthContext';
 import { fetchVillages } from '../lib/api';
@@ -60,6 +61,7 @@ export function AccountPage({ initialTab = 'profile' }: { initialTab?: AccountTa
   const {
     user,
     isLoading,
+    authAvailable,
     authConfig,
     authConfigLoaded,
     isStaff,
@@ -147,10 +149,11 @@ export function AccountPage({ initialTab = 'profile' }: { initialTab?: AccountTa
   }, [user?.id]);
 
   useEffect(() => {
+    if (authAvailable !== true) return;
     void fetchVillages()
       .then((list) => setVillages(list))
       .catch(() => undefined);
-  }, []);
+  }, [authAvailable]);
 
   const loadSessions = useCallback(async () => {
     setSessionsLoading(true);
@@ -377,6 +380,10 @@ export function AccountPage({ initialTab = 'profile' }: { initialTab?: AccountTa
     }
   }
 
+  if (authAvailable === false) {
+    return <AuthUnavailablePanel />;
+  }
+
   return (
     <div className="iam-public-shell">
       <header className="iam-public-header">
@@ -392,7 +399,7 @@ export function AccountPage({ initialTab = 'profile' }: { initialTab?: AccountTa
       </header>
 
       <main className="iam-public-main">
-        {isLoading ? (
+        {authAvailable === null || isLoading ? (
           <p className="survey-state">Đang tải thông tin tài khoản...</p>
         ) : !user ? (
           <section className="iam-auth-card">

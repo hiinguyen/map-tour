@@ -131,7 +131,9 @@ export function App() {
           <Route path="/dang-ky" element={<RegisterPage />} />
           <Route path="/tai-khoan" element={<AccountPage />} />
           <Route path="/tai-khoan/bao-mat" element={<AccountPage initialTab="security" />} />
+          <Route path="/tai-khoan/*" element={<AccountPage />} />
           <Route path="/quan-ly/to-chuc" element={<GovTenantsPage />} />
+          <Route path="/quan-ly/*" element={<GovTenantsPage />} />
           <Route path="/lang/:villageSlug" element={<VillageLayout />}>
             <Route index element={<HomePage />} />
             <Route path={APP_ROUTES.villageIntroduction} element={<VillageIntroductionPage />} />
