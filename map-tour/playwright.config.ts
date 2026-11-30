@@ -48,6 +48,7 @@ export default defineConfig({
         SURVEY_RATE_LIMIT_WRITE: '2000',
         AUTH_LOGIN_RATE_LIMIT_MAX: '200',
         AUTH_REGISTER_RATE_LIMIT_MAX: '200',
+        AUTH_MFA_VERIFY_RATE_LIMIT_MAX: '200',
       },
     },
     {

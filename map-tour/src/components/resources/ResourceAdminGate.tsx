@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { formatIamErrorMessage } from '../../lib/iamLabels';
 import { resolveFirstAdminRoute } from '../AccountMenu';
+import { MfaVerifyStep } from '../MfaVerifyStep';
 
 export interface ResourceAdminGateProps {
   title: string;
@@ -48,6 +49,7 @@ export function ResourceAdminGate({
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isSigningIn, setIsSigningIn] = useState(false);
 
@@ -83,8 +85,11 @@ export function ResourceAdminGate({
     clearSessionExpiredNotice();
     setIsSigningIn(true);
     try {
-      await login({ email: email.trim(), password });
+      const result = await login({ email: email.trim(), password });
       setPassword('');
+      if (result.kind === 'mfa_required') {
+        setMfaChallengeToken(result.challengeToken);
+      }
     } catch (error) {
       setLoginError(formatIamErrorMessage(error));
     } finally {
@@ -116,6 +121,9 @@ export function ResourceAdminGate({
   }
 
   if (user) {
+    if (user.mfaEnrollmentRequired) {
+      return <Navigate to="/tai-khoan/bao-mat" replace />;
+    }
     if (!checkUserAuthorized()) {
       const fallbackAdmin = hasAnyAdminPermission ? resolveFirstAdminRoute(hasPermission) : null;
       return (
@@ -180,46 +188,58 @@ export function ResourceAdminGate({
           </div>
         )}
 
-        <form className="admin-gate-form" onSubmit={(e) => void handleLoginSubmit(e)}>
-          <div className="iam-field">
-            <label htmlFor="resource-login-email">Email</label>
-            <input
-              id="resource-login-email"
-              type="email"
-              className="iam-input"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="ten@donvi.vn"
-            />
-          </div>
-          <div className="iam-field">
-            <label htmlFor="resource-login-password">Mật khẩu</label>
-            <input
-              id="resource-login-password"
-              type="password"
-              className="iam-input"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Nhập mật khẩu"
-            />
-          </div>
-          <div className="iam-actions">
-            <button
-              type="submit"
-              className="iam-btn iam-btn--primary"
-              disabled={isSigningIn || !email.trim() || !password}
-            >
-              {isSigningIn ? 'Đang đăng nhập...' : 'Đăng nhập'}
-            </button>
-            <Link to="/" className="iam-btn">
-              Về trang chủ
-            </Link>
-          </div>
-        </form>
+        {mfaChallengeToken ? (
+          <MfaVerifyStep
+            challengeToken={mfaChallengeToken}
+            idPrefix="resource-gate-mfa"
+            onSuccess={() => setMfaChallengeToken(null)}
+            onCancel={() => {
+              setMfaChallengeToken(null);
+              setLoginError(null);
+            }}
+          />
+        ) : (
+          <form className="admin-gate-form" onSubmit={(e) => void handleLoginSubmit(e)}>
+            <div className="iam-field">
+              <label htmlFor="resource-login-email">Email</label>
+              <input
+                id="resource-login-email"
+                type="email"
+                className="iam-input"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="ten@donvi.vn"
+              />
+            </div>
+            <div className="iam-field">
+              <label htmlFor="resource-login-password">Mật khẩu</label>
+              <input
+                id="resource-login-password"
+                type="password"
+                className="iam-input"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Nhập mật khẩu"
+              />
+            </div>
+            <div className="iam-actions">
+              <button
+                type="submit"
+                className="iam-btn iam-btn--primary"
+                disabled={isSigningIn || !email.trim() || !password}
+              >
+                {isSigningIn ? 'Đang đăng nhập...' : 'Đăng nhập'}
+              </button>
+              <Link to="/" className="iam-btn">
+                Về trang chủ
+              </Link>
+            </div>
+          </form>
+        )}
 
         {showLegacyDisclosure && (
           <details open className="admin-gate-legacy">

@@ -1005,3 +1005,121 @@
     font-size: 0.82rem;
   }
 }
+
+/* --- MFA & Security Panel Styles (AT-IAM-08) ------------------------------ */
+
+.iam-input--code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.14em;
+  max-width: 240px;
+}
+
+.iam-link-btn {
+  padding: 0.25rem 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.iam-link-btn:hover {
+  color: var(--color-primary-container);
+}
+
+.iam-link-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.iam-subpanel {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--color-panel);
+}
+
+.iam-subpanel h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-primary);
+}
+
+.iam-mfa-qr-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.1rem;
+}
+
+.iam-mfa-qr-box {
+  flex: none;
+  padding: 0.6rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  max-width: 100%;
+}
+
+.iam-mfa-qr-box img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.iam-mfa-manual {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.iam-mfa-secret {
+  display: block;
+  padding: 0.55rem 0.75rem;
+  border: 1px dashed var(--color-outline);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.iam-recovery-grid {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .iam-recovery-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.iam-recovery-code {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+  text-align: center;
+}
+
+.iam-recovery-code code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}

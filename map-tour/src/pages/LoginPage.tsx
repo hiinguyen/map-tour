@@ -2,23 +2,21 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AccountMenu } from '../components/AccountMenu';
+import { MfaVerifyStep } from '../components/MfaVerifyStep';
 import { useAuth } from '../context/AuthContext';
 import { formatIamErrorMessage } from '../lib/iamLabels';
-
-function sanitizeNextPath(raw: string | null): string {
-  if (!raw) return '/tai-khoan';
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) {
-    return '/tai-khoan';
-  }
-  if (trimmed === '/dang-nhap' || trimmed === '/dang-ky') {
-    return '/tai-khoan';
-  }
-  return trimmed;
-}
+import { sanitizeNextPath } from '../lib/safeRedirect';
 
 export function LoginPage() {
-  const { user, isLoading, authConfig, sessionExpiredNotice, clearSessionExpiredNotice, login } = useAuth();
+  const {
+    user,
+    isLoading,
+    authConfig,
+    authConfigLoaded,
+    sessionExpiredNotice,
+    clearSessionExpiredNotice,
+    login,
+  } = useAuth();
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -32,12 +30,13 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!isLoading && user) {
-      navigate(nextPath, { replace: true });
+      navigate(user.mfaEnrollmentRequired ? '/tai-khoan/bao-mat' : nextPath, { replace: true });
     }
   }, [isLoading, user, navigate, nextPath]);
 
@@ -47,8 +46,13 @@ export function LoginPage() {
     clearSessionExpiredNotice();
     setIsSubmitting(true);
     try {
-      await login({ email: email.trim(), password });
-      navigate(nextPath, { replace: true });
+      const result = await login({ email: email.trim(), password });
+      if (result.kind === 'mfa_required') {
+        setPassword('');
+        setMfaChallengeToken(result.challengeToken);
+        return;
+      }
+      navigate(result.mfaEnrollmentRequired ? '/tai-khoan/bao-mat' : nextPath, { replace: true });
     } catch (err) {
       setError(formatIamErrorMessage(err));
     } finally {
@@ -95,61 +99,76 @@ export function LoginPage() {
             </div>
           )}
 
-          <form className="iam-form" onSubmit={(e) => void handleSubmit(e)}>
-            <div className="iam-field">
-              <label htmlFor="login-email">Email</label>
-              <input
-                id="login-email"
-                type="email"
-                className="iam-input"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="ban@vidu.vn"
-              />
-            </div>
+          {mfaChallengeToken ? (
+            <MfaVerifyStep
+              challengeToken={mfaChallengeToken}
+              idPrefix="login-mfa"
+              onSuccess={(loggedInUser) => {
+                setMfaChallengeToken(null);
+                navigate(loggedInUser.mfaEnrollmentRequired ? '/tai-khoan/bao-mat' : nextPath, {
+                  replace: true,
+                });
+              }}
+              onCancel={() => {
+                setMfaChallengeToken(null);
+                setError(null);
+              }}
+            />
+          ) : (
+            <form className="iam-form" onSubmit={(e) => void handleSubmit(e)}>
+              <div className="iam-field">
+                <label htmlFor="login-email">Email</label>
+                <input
+                  id="login-email"
+                  type="email"
+                  className="iam-input"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="ban@vidu.vn"
+                />
+              </div>
 
-            <div className="iam-field">
-              <label htmlFor="login-password">Mật khẩu</label>
-              <input
-                id="login-password"
-                type="password"
-                className="iam-input"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Nhập mật khẩu"
-              />
-            </div>
+              <div className="iam-field">
+                <label htmlFor="login-password">Mật khẩu</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  className="iam-input"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Nhập mật khẩu"
+                />
+              </div>
 
-            <div className="iam-actions">
-              <button
-                type="submit"
-                className="iam-btn iam-btn--primary"
-                disabled={isSubmitting || !email.trim() || !password}
-              >
-                {isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
-              </button>
-              <Link to="/" className="iam-btn">
-                Về trang chủ
-              </Link>
-            </div>
-          </form>
+              <div className="iam-actions">
+                <button
+                  type="submit"
+                  className="iam-btn iam-btn--primary"
+                  disabled={isSubmitting || !email.trim() || !password}
+                >
+                  {isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+                </button>
+                <Link to="/" className="iam-btn">
+                  Về trang chủ
+                </Link>
+              </div>
+            </form>
+          )}
 
-          <div className="iam-auth-card__footer">
-            {authConfig.registrationOpen ? (
+          {(!authConfigLoaded || authConfig.registrationOpen) && (
+            <div className="iam-auth-card__footer">
               <span>
                 Chưa có tài khoản?{' '}
                 <Link to="/dang-ky" className="admin-inline-link">
                   Đăng ký ngay
                 </Link>
               </span>
-            ) : (
-              <span>Chức năng tự đăng ký hiện đang tạm đóng.</span>
-            )}
-          </div>
+            </div>
+          )}
         </section>
       </main>
     </div>

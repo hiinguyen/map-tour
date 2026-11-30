@@ -8,7 +8,7 @@ import { formatIamErrorMessage } from '../lib/iamLabels';
 import type { Village } from '../types';
 
 export function RegisterPage() {
-  const { user, isLoading, authConfig, register } = useAuth();
+  const { user, isLoading, authConfig, authConfigLoaded, register } = useAuth();
   const navigate = useNavigate();
 
   const [accountType, setAccountType] = useState<'tourist' | 'resident'>('tourist');
@@ -20,6 +20,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [acceptedMessage, setAcceptedMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -73,10 +74,9 @@ export function RegisterPage() {
         phone: phone.trim() || undefined,
         villageSlug: accountType === 'resident' ? villageSlug : undefined,
       });
-      navigate('/dang-nhap', {
-        replace: true,
-        state: { registrationMessage: result.message },
-      });
+      setPassword('');
+      setConfirmPassword('');
+      setAcceptedMessage(result.message);
     } catch (err) {
       setError(formatIamErrorMessage(err));
     } finally {
@@ -106,9 +106,23 @@ export function RegisterPage() {
             hộ kinh doanh hoặc đơn vị lữ hành trong mục Tài khoản.
           </p>
 
-          {!authConfig.registrationOpen ? (
-            <div className="iam-banner iam-banner--warning" role="alert">
-              <span>Chức năng tự đăng ký tài khoản hiện đang tạm đóng. Vui lòng quay lại sau.</span>
+          {authConfigLoaded && !authConfig.registrationOpen ? (
+            <div className="iam-banner iam-banner--warning" role="alert" data-testid="registration-closed-banner">
+              <span>Đăng ký tài khoản đang tạm đóng.</span>
+            </div>
+          ) : acceptedMessage ? (
+            <div data-testid="register-accepted-notice">
+              <div className="iam-banner iam-banner--success" role="status">
+                <span>{acceptedMessage}</span>
+              </div>
+              <div className="iam-actions" style={{ marginTop: '1rem' }}>
+                <Link to="/dang-nhap" className="iam-btn iam-btn--primary">
+                  Đăng nhập
+                </Link>
+                <Link to="/" className="iam-btn">
+                  Về trang chủ
+                </Link>
+              </div>
             </div>
           ) : (
             <>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AccountMenu, resolveFirstAdminRoute } from '../components/AccountMenu';
+import { MfaSecurityPanel } from '../components/MfaSecurityPanel';
 import { useAuth } from '../context/AuthContext';
 import { fetchVillages } from '../lib/api';
 import type { TenantKind } from '../lib/auth';
@@ -36,13 +37,26 @@ import {
 } from '../lib/iamLabels';
 import type { Village } from '../types';
 
-type AccountTab = 'profile' | 'password' | 'sessions' | 'contributions' | 'tenants';
+type AccountTab = 'profile' | 'security' | 'password' | 'sessions' | 'contributions' | 'tenants';
 
-export function AccountPage() {
-  const { user, isLoading, hasPermission, hasAnyAdminPermission, logout, refreshUser } = useAuth();
+export function AccountPage({ initialTab = 'profile' }: { initialTab?: AccountTab } = {}) {
+  const {
+    user,
+    isLoading,
+    authConfig,
+    authConfigLoaded,
+    hasPermission,
+    hasAnyAdminPermission,
+    logout,
+    refreshUser,
+  } = useAuth();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<AccountTab>('profile');
+  const [activeTab, setActiveTab] = useState<AccountTab>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   // Profile tab
   const [fullName, setFullName] = useState('');
@@ -353,9 +367,11 @@ export function AccountPage() {
               <Link to="/dang-nhap?next=%2Ftai-khoan" className="iam-btn iam-btn--primary">
                 Đăng nhập
               </Link>
-              <Link to="/dang-ky" className="iam-btn">
-                Đăng ký tài khoản
-              </Link>
+              {(!authConfigLoaded || authConfig.registrationOpen) && (
+                <Link to="/dang-ky" className="iam-btn">
+                  Đăng ký tài khoản
+                </Link>
+              )}
             </div>
           </section>
         ) : (
@@ -392,6 +408,7 @@ export function AccountPage() {
               {(
                 [
                   ['profile', 'Hồ sơ'],
+                  ['security', 'Bảo mật'],
                   ['password', 'Đổi mật khẩu'],
                   ['sessions', 'Phiên đăng nhập'],
                   ['contributions', 'Đóng góp của tôi'],
@@ -404,7 +421,14 @@ export function AccountPage() {
                   role="tab"
                   aria-selected={activeTab === tabKey}
                   className={`iam-tab${activeTab === tabKey ? ' iam-tab--active' : ''}`}
-                  onClick={() => setActiveTab(tabKey)}
+                  onClick={() => {
+                    setActiveTab(tabKey);
+                    if (tabKey === 'security') {
+                      navigate('/tai-khoan/bao-mat', { replace: true });
+                    } else if (initialTab === 'security') {
+                      navigate('/tai-khoan', { replace: true });
+                    }
+                  }}
                 >
                   {label}
                 </button>
@@ -413,6 +437,7 @@ export function AccountPage() {
 
             {/* TAB 1: HỒ SƠ */}
             {activeTab === 'profile' && (
+              <>
               <section className="iam-card" aria-labelledby="tab-profile-heading">
                 <h2 id="tab-profile-heading" className="iam-card__title" style={{ marginBottom: '0.85rem' }}>
                   Thông tin hồ sơ cá nhân
@@ -507,7 +532,43 @@ export function AccountPage() {
                   </div>
                 </form>
               </section>
+
+              {user.roles.includes('ROLE_GOV_OFFICER') && (
+                <section
+                  className="iam-card"
+                  aria-labelledby="gov-jurisdiction-section-heading"
+                  data-testid="account-gov-jurisdiction"
+                >
+                  <div className="iam-card__header">
+                    <h2 id="gov-jurisdiction-section-heading" className="iam-card__title">
+                      Phạm vi quản lý
+                    </h2>
+                    <Link to="/quan-ly/to-chuc" className="iam-btn iam-btn--primary iam-btn--sm">
+                      Xem tổ chức thuộc phạm vi quản lý
+                    </Link>
+                  </div>
+                  {user.jurisdiction && user.jurisdiction.length > 0 ? (
+                    <div className="iam-chips">
+                      {user.jurisdiction.map((v) => (
+                        <span key={v.id} className="iam-badge iam-badge--system">
+                          {v.name}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="iam-banner iam-banner--warning" role="status">
+                      <span>
+                        Bạn chưa được phân công phạm vi quản lý. Bạn chỉ xem được dữ liệu công khai.
+                      </span>
+                    </div>
+                  )}
+                </section>
+              )}
+              </>
             )}
+
+            {/* TAB 2: BẢO MẬT (MFA) */}
+            {activeTab === 'security' && <MfaSecurityPanel />}
 
             {/* TAB 2: ĐỔI MẬT KHẨU */}
             {activeTab === 'password' && (

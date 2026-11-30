@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { fetchVillages } from '../lib/api';
 import type { AdminScopeType } from '../lib/auth';
 import {
+  adminResetUserMfa,
   createUserAdminGrant,
   getAdminUserDetail,
   grantUserBusinessRole,
@@ -15,6 +16,7 @@ import {
   revokeUserAdminGrant,
   revokeUserBusinessRole,
   updateAdminUserStatus,
+  updateGovOfficerJurisdiction,
   type AdminProfileDto,
   type AdminUserDetailDto,
 } from '../lib/iamApi';
@@ -66,6 +68,7 @@ function AdminUserDetailContent() {
   const { user: currentUser, hasPermission } = useAuth();
 
   const canManageStatus = hasPermission('iam_user.U', { requireGlobal: true });
+  const canResetMfa = hasPermission('iam_user.U_admin', { requireGlobal: true });
   const canManageRoles = hasPermission('iam_role.U', { requireGlobal: true });
   const canGrantAdmin = hasPermission('iam_grant.C', { requireGlobal: true });
   const canRevokeAdmin = hasPermission('iam_grant.U', { requireGlobal: true });
@@ -82,11 +85,21 @@ function AdminUserDetailContent() {
   const [statusDialogAction, setStatusDialogAction] = useState<StatusAction | null>(null);
   const [statusReason, setStatusReason] = useState('');
 
+  // Reset MFA confirmation dialog (Owner only)
+  const [resetMfaOpen, setResetMfaOpen] = useState(false);
+  const [resetMfaReason, setResetMfaReason] = useState('');
+
   // Business role grant form
   const [newRole, setNewRole] = useState<'ROLE_TOURIST' | 'ROLE_RESIDENT' | 'ROLE_GOV_OFFICER'>(
     'ROLE_GOV_OFFICER',
   );
   const [roleVillageId, setRoleVillageId] = useState('');
+  const [newGovVillageIds, setNewGovVillageIds] = useState<string[]>([]);
+  const [newGovReason, setNewGovReason] = useState('');
+
+  // GOV jurisdiction editor (when user already has active ROLE_GOV_OFFICER)
+  const [govVillageIds, setGovVillageIds] = useState<string[]>([]);
+  const [govReason, setGovReason] = useState('');
 
   // Admin grant form (Owner only)
   const [grantProfileCode, setGrantProfileCode] = useState('DATA_EDITOR');
@@ -122,6 +135,18 @@ function AdminUserDetailContent() {
       setDetail(loadedDetail);
       setVillages(loadedVillages);
       setProfiles(loadedProfiles.filter((p) => p.status === 'active'));
+      const activeGov = loadedDetail.roles.find(
+        (r) => r.roleCode === 'ROLE_GOV_OFFICER' && r.status === 'active',
+      );
+      if (activeGov) {
+        const ids =
+          activeGov.villageIds && activeGov.villageIds.length > 0
+            ? activeGov.villageIds
+            : (loadedDetail.user.jurisdiction ?? []).map((v) => v.id);
+        setGovVillageIds(ids);
+      } else {
+        setGovVillageIds([]);
+      }
     } catch (err) {
       setLoadError(formatIamErrorMessage(err));
     } finally {
@@ -183,16 +208,92 @@ function AdminUserDetailContent() {
     }
   }
 
+  async function handleConfirmResetMfa(event: FormEvent) {
+    event.preventDefault();
+    if (!detail) return;
+    if (resetMfaReason.trim().length < 5) {
+      setBanner({ kind: 'error', text: 'Vui lòng nhập lý do tối thiểu 5 ký tự khi đặt lại MFA.' });
+      return;
+    }
+    setIsBusy(true);
+    setBanner(null);
+    try {
+      const res = await adminResetUserMfa(detail.user.id, resetMfaReason.trim());
+      setResetMfaOpen(false);
+      setResetMfaReason('');
+      setBanner({
+        kind: 'success',
+        text: `Đã đặt lại xác thực hai lớp (thu hồi ${res.revokedSessions} phiên). Người dùng sẽ phải thiết lập lại MFA ở lần đăng nhập tới.`,
+      });
+      await loadAll();
+    } catch (err) {
+      setBanner({ kind: 'error', text: formatIamErrorMessage(err) });
+      setResetMfaOpen(false);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  function toggleNewGovVillage(vid: string) {
+    setNewGovVillageIds((prev) =>
+      prev.includes(vid) ? prev.filter((id) => id !== vid) : [...prev, vid],
+    );
+  }
+
+  function toggleGovVillage(vid: string) {
+    setGovVillageIds((prev) =>
+      prev.includes(vid) ? prev.filter((id) => id !== vid) : [...prev, vid],
+    );
+  }
+
+  async function handleSaveGovJurisdiction(event: FormEvent) {
+    event.preventDefault();
+    if (!detail) return;
+    if (govReason.trim().length < 5) {
+      setBanner({
+        kind: 'error',
+        text: 'Vui lòng nhập lý do tối thiểu 5 ký tự khi cập nhật phạm vi quản lý.',
+      });
+      return;
+    }
+    setIsBusy(true);
+    setBanner(null);
+    try {
+      await updateGovOfficerJurisdiction(detail.user.id, {
+        villageIds: govVillageIds,
+        reason: govReason.trim(),
+      });
+      setGovReason('');
+      setBanner({ kind: 'success', text: 'Đã cập nhật phạm vi quản lý địa bàn.' });
+      await loadAll();
+    } catch (err) {
+      setBanner({ kind: 'error', text: formatIamErrorMessage(err) });
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
   async function handleGrantRole(event: FormEvent) {
     event.preventDefault();
     if (!detail) return;
+    if (newRole === 'ROLE_GOV_OFFICER' && newGovReason.trim().length < 5) {
+      setBanner({
+        kind: 'error',
+        text: 'Vui lòng nhập lý do tối thiểu 5 ký tự khi gán vai trò Cơ quan quản lý.',
+      });
+      return;
+    }
     setIsBusy(true);
     setBanner(null);
     try {
       await grantUserBusinessRole(detail.user.id, {
         role: newRole,
         villageId: newRole === 'ROLE_RESIDENT' && roleVillageId ? roleVillageId : undefined,
+        villageIds: newRole === 'ROLE_GOV_OFFICER' ? newGovVillageIds : undefined,
+        reason: newRole === 'ROLE_GOV_OFFICER' ? newGovReason.trim() : undefined,
       });
+      setNewGovVillageIds([]);
+      setNewGovReason('');
       setBanner({
         kind: 'success',
         text: `Đã gán vai trò "${formatRoleLabel(newRole)}".`,
@@ -250,7 +351,7 @@ function AdminUserDetailContent() {
       setGrantVillageIds([]);
       setBanner({
         kind: 'success',
-        text: `Đã cấp hồ sơ quyền "${formatAdminProfileLabel(grantProfileCode)}". Quyền có hiệu lực ngay ở yêu cầu tiếp theo.`,
+        text: `Đã cấp hồ sơ quyền "${formatAdminProfileLabel(grantProfileCode)}". Quyền sẽ có hiệu lực sau khi người dùng đăng nhập kèm xác thực hai lớp (MFA).`,
       });
       await loadAll();
     } catch (err) {
@@ -351,6 +452,17 @@ function AdminUserDetailContent() {
                 <dt>Phiên đang hoạt động</dt>
                 <dd>{detail.sessionSummary.activeCount} phiên</dd>
               </div>
+              <div>
+                <dt>Xác thực hai lớp (MFA)</dt>
+                <dd>
+                  <span
+                    className={`iam-badge ${detail.user.mfaEnabled ? 'iam-badge--active' : 'iam-badge--pending'}`}
+                    data-testid="user-detail-mfa-status"
+                  >
+                    {detail.user.mfaEnabled ? 'Đã bật' : 'Chưa bật'}
+                  </span>
+                </dd>
+              </div>
               {detail.user.statusReason && (
                 <div>
                   <dt>Lý do trạng thái hiện tại</dt>
@@ -421,6 +533,19 @@ function AdminUserDetailContent() {
                 >
                   Thu hồi tất cả phiên
                 </button>
+                {canResetMfa && !isSelf && Boolean(detail.user.mfaEnabled) && (
+                  <button
+                    type="button"
+                    className="iam-btn iam-btn--danger"
+                    disabled={isBusy}
+                    onClick={() => {
+                      setResetMfaReason('');
+                      setResetMfaOpen(true);
+                    }}
+                  >
+                    Đặt lại xác thực hai lớp
+                  </button>
+                )}
               </div>
             )}
           </section>
@@ -449,7 +574,17 @@ function AdminUserDetailContent() {
                     {detail.roles.map((r, idx) => (
                       <tr key={`${r.roleCode}-${r.grantedAt}-${idx}`}>
                         <td>{formatRoleLabel(r.roleCode)}</td>
-                        <td>{r.villageId ? villageNameById.get(r.villageId) ?? '—' : '—'}</td>
+                        <td>
+                          {r.roleCode === 'ROLE_GOV_OFFICER'
+                            ? r.villageIds && r.villageIds.length > 0
+                              ? r.villageIds
+                                  .map((vid) => villageNameById.get(vid) ?? 'Làng đã chọn')
+                                  .join(', ')
+                              : 'Chỉ xem dữ liệu công khai'
+                            : r.villageId
+                              ? villageNameById.get(r.villageId) ?? '—'
+                              : '—'}
+                        </td>
                         <td>
                           <span className={`iam-badge iam-badge--${r.status}`}>
                             {r.status === 'active' ? 'Đang hiệu lực' : 'Đã thu hồi'}
@@ -518,12 +653,117 @@ function AdminUserDetailContent() {
                     </div>
                   )}
                 </div>
+
+                {newRole === 'ROLE_GOV_OFFICER' && (
+                  <>
+                    <div className="iam-field">
+                      <span className="iam-field__label">
+                        Phạm vi quản lý (tuỳ chọn — bỏ trống nếu chỉ xem dữ liệu công khai)
+                      </span>
+                      <div className="iam-checkbox-grid">
+                        {villages.map((v) => (
+                          <label key={v.id} className="iam-checkbox-item">
+                            <input
+                              type="checkbox"
+                              checked={newGovVillageIds.includes(v.id)}
+                              onChange={() => toggleNewGovVillage(v.id)}
+                            />
+                            <span>{v.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="iam-field">
+                      <label htmlFor="grant-gov-reason">Lý do phân công (bắt buộc)</label>
+                      <input
+                        id="grant-gov-reason"
+                        type="text"
+                        className="iam-input"
+                        required
+                        minLength={5}
+                        maxLength={500}
+                        value={newGovReason}
+                        onChange={(e) => setNewGovReason(e.target.value)}
+                        placeholder="Ví dụ: Phân công cán bộ phụ trách địa bàn làng nghề..."
+                      />
+                    </div>
+                  </>
+                )}
+
                 <div className="iam-actions">
                   <button type="submit" className="iam-btn iam-btn--primary iam-btn--sm" disabled={isBusy}>
                     Gán vai trò
                   </button>
                 </div>
               </form>
+            )}
+
+            {/* PHẠM VI QUẢN LÝ (GOV OFFICER) */}
+            {detail.roles.some((r) => r.roleCode === 'ROLE_GOV_OFFICER' && r.status === 'active') && (
+              <div className="iam-subpanel" data-testid="gov-jurisdiction-editor">
+                <h3 style={{ marginBottom: '0.5rem' }}>Phạm vi quản lý (Cơ quan quản lý)</h3>
+                <div style={{ marginBottom: '0.75rem' }}>
+                  {detail.user.jurisdiction && detail.user.jurisdiction.length > 0 ? (
+                    <div className="iam-chips">
+                      {detail.user.jurisdiction.map((v) => (
+                        <span key={v.id} className="iam-badge iam-badge--system">
+                          {v.name}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="iam-badge iam-badge--pending" data-testid="gov-jurisdiction-empty-badge">
+                      Chỉ xem dữ liệu công khai
+                    </span>
+                  )}
+                </div>
+
+                {canManageRoles && (
+                  <form className="iam-form" onSubmit={(e) => void handleSaveGovJurisdiction(e)}>
+                    <div className="iam-field">
+                      <span className="iam-field__label">Chọn các làng nghề thuộc phạm vi quản lý</span>
+                      <div className="iam-checkbox-grid">
+                        {villages.map((v) => (
+                          <label key={v.id} className="iam-checkbox-item">
+                            <input
+                              type="checkbox"
+                              checked={govVillageIds.includes(v.id)}
+                              onChange={() => toggleGovVillage(v.id)}
+                            />
+                            <span>{v.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <p className="iam-field__hint">
+                        Bỏ chọn tất cả làng sẽ đưa tài khoản về chế độ Chỉ xem dữ liệu công khai.
+                      </p>
+                    </div>
+                    <div className="iam-field">
+                      <label htmlFor="gov-jurisdiction-reason">Lý do cập nhật phạm vi quản lý (bắt buộc)</label>
+                      <input
+                        id="gov-jurisdiction-reason"
+                        type="text"
+                        className="iam-input"
+                        required
+                        minLength={5}
+                        maxLength={500}
+                        value={govReason}
+                        onChange={(e) => setGovReason(e.target.value)}
+                        placeholder="Ví dụ: Điều chuyển địa bàn quản lý theo quyết định mới"
+                      />
+                    </div>
+                    <div className="iam-actions">
+                      <button
+                        type="submit"
+                        className="iam-btn iam-btn--primary iam-btn--sm"
+                        disabled={isBusy}
+                      >
+                        Lưu phạm vi quản lý
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
             )}
           </section>
 
@@ -828,6 +1068,56 @@ function AdminUserDetailContent() {
                   className="iam-btn"
                   disabled={isBusy}
                   onClick={() => setStatusDialogAction(null)}
+                >
+                  Huỷ
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Dialog đặt lại xác thực hai lớp (Owner only) */}
+      {resetMfaOpen && detail && (
+        <div className="iam-modal-backdrop" role="presentation">
+          <div
+            className="iam-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-mfa-dialog-title"
+          >
+            <h2 id="reset-mfa-dialog-title">Đặt lại xác thực hai lớp (MFA)</h2>
+            <p className="iam-field__hint" style={{ marginBottom: '0.85rem' }}>
+              Thao tác này sẽ thu hồi yếu tố TOTP, xoá toàn bộ mã khôi phục và đăng xuất ngay mọi phiên của tài khoản{' '}
+              <strong>{detail.user.email}</strong>.
+            </p>
+            <form className="iam-form" onSubmit={(e) => void handleConfirmResetMfa(e)}>
+              <div className="iam-field">
+                <label htmlFor="reset-mfa-reason">Lý do đặt lại MFA (bắt buộc)</label>
+                <textarea
+                  id="reset-mfa-reason"
+                  className="iam-textarea"
+                  required
+                  minLength={5}
+                  maxLength={500}
+                  value={resetMfaReason}
+                  onChange={(e) => setResetMfaReason(e.target.value)}
+                  placeholder="Ví dụ: Người dùng mất thiết bị xác thực đã được xác minh danh tính..."
+                />
+              </div>
+              <div className="iam-actions">
+                <button
+                  type="submit"
+                  className="iam-btn iam-btn--danger"
+                  disabled={isBusy || resetMfaReason.trim().length < 5}
+                >
+                  Xác nhận đặt lại
+                </button>
+                <button
+                  type="button"
+                  className="iam-btn"
+                  disabled={isBusy}
+                  onClick={() => setResetMfaOpen(false)}
                 >
                   Huỷ
                 </button>

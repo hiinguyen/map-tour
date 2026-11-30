@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   clearInMemoryAuth,
   fetchAuthConfig,
@@ -22,10 +23,15 @@ import {
   registerAccount,
   setLegacyAdminKey,
   subscribeAuthState,
+  verifyMfaChallenge,
   type AuthConfig,
   type AuthUser,
+  type LoginResult,
   type RegisterAcceptedResponse,
 } from '../lib/auth';
+
+export const ADMIN_SESSION_EXPIRED_NOTICE =
+  'Phiên quản trị đã hết hạn do không hoạt động hoặc quá thời gian cho phép. Vui lòng đăng nhập lại.';
 
 export interface AuthContextValue {
   user: AuthUser | null;
@@ -38,7 +44,12 @@ export interface AuthContextValue {
   hasAnyAdminPermission: boolean;
   sessionExpiredNotice: string | null;
   clearSessionExpiredNotice: () => void;
-  login: (input: { email: string; password: string }) => Promise<AuthUser>;
+  login: (input: { email: string; password: string }) => Promise<LoginResult>;
+  verifyMfa: (input: {
+    challengeToken: string;
+    code?: string;
+    recoveryCode?: string;
+  }) => Promise<AuthUser>;
   register: (input: {
     accountType: 'tourist' | 'resident';
     email: string;
@@ -62,6 +73,8 @@ const DEFAULT_AUTH_CONFIG: AuthConfig = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [user, setUser] = useState<AuthUser | null>(() => getCurrentAuthUser());
   const [isLoading, setIsLoading] = useState(true);
   const [authConfig, setAuthConfig] = useState<AuthConfig>(DEFAULT_AUTH_CONFIG);
@@ -72,7 +85,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribe = subscribeAuthState(({ user: nextUser, reason }) => {
       setUser(nextUser);
-      if (reason === 'expired') {
+      if (reason === 'session_expired') {
+        setSessionExpiredNotice(ADMIN_SESSION_EXPIRED_NOTICE);
+        if (location.pathname !== '/dang-nhap') {
+          navigate('/dang-nhap', { replace: true });
+        }
+      } else if (reason === 'expired') {
         setSessionExpiredNotice(
           'Phiên đăng nhập đã hết hiệu lực hoặc tài khoản đã bị khoá. Vui lòng đăng nhập lại.',
         );
@@ -81,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
     return unsubscribe;
-  }, []);
+  }, [navigate, location.pathname]);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,10 +160,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (input: { email: string; password: string }) => {
     setSessionExpiredNotice(null);
-    const loggedInUser = await loginWithPassword(input);
-    setUser(loggedInUser);
-    return loggedInUser;
+    const result = await loginWithPassword(input);
+    if (result.kind === 'authenticated') {
+      setUser(result.user);
+    }
+    return result;
   }, []);
+
+  const verifyMfa = useCallback(
+    async (input: { challengeToken: string; code?: string; recoveryCode?: string }) => {
+      setSessionExpiredNotice(null);
+      const loggedInUser = await verifyMfaChallenge(input);
+      setUser(loggedInUser);
+      return loggedInUser;
+    },
+    [],
+  );
 
   const register = useCallback(
     async (input: {
@@ -208,6 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionExpiredNotice,
       clearSessionExpiredNotice,
       login,
+      verifyMfa,
       register,
       logout,
       refreshUser,
@@ -226,6 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionExpiredNotice,
       clearSessionExpiredNotice,
       login,
+      verifyMfa,
       register,
       logout,
       refreshUser,

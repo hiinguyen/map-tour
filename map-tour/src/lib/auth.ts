@@ -71,7 +71,20 @@ export interface AuthTokenResponse {
   accessToken: string;
   expiresIn: number;
   user: AuthUser;
+  mfaEnrollmentRequired?: boolean;
 }
+
+export type LoginResult =
+  | {
+      kind: 'authenticated';
+      user: AuthUser;
+      mfaEnrollmentRequired: boolean;
+    }
+  | {
+      kind: 'mfa_required';
+      challengeToken: string;
+      expiresIn: number;
+    };
 
 export class IamApiError extends Error {
   readonly status: number;
@@ -129,10 +142,19 @@ let inFlightRefresh: Promise<AuthUser | null> | null = null;
 let cachedAuthConfig: AuthConfig | null = null;
 let inFlightConfig: Promise<AuthConfig> | null = null;
 
+type AuthStateReason =
+  | 'login'
+  | 'register'
+  | 'refresh'
+  | 'logout'
+  | 'expired'
+  | 'session_expired'
+  | 'profile_update';
+
 type AuthStateListener = (state: {
   user: AuthUser | null;
   isAuthenticated: boolean;
-  reason?: 'login' | 'register' | 'refresh' | 'logout' | 'expired' | 'profile_update';
+  reason?: AuthStateReason;
 }) => void;
 
 const listeners = new Set<AuthStateListener>();
@@ -144,9 +166,7 @@ export function subscribeAuthState(listener: AuthStateListener): () => void {
   };
 }
 
-function notifyListeners(
-  reason?: 'login' | 'register' | 'refresh' | 'logout' | 'expired' | 'profile_update',
-): void {
+function notifyListeners(reason?: AuthStateReason): void {
   const snapshot = {
     user: currentUser,
     isAuthenticated: accessToken !== null && currentUser !== null,
@@ -229,12 +249,12 @@ function setSessionState(
   notifyListeners(reason);
 }
 
-export function clearInMemoryAuth(reason: 'logout' | 'expired' = 'logout'): void {
+export function clearInMemoryAuth(reason: 'logout' | 'expired' | 'session_expired' = 'logout'): void {
   clearRefreshTimer();
   const hadSession = accessToken !== null || currentUser !== null;
   accessToken = null;
   currentUser = null;
-  if (hadSession) {
+  if (hadSession || reason === 'session_expired') {
     notifyListeners(reason);
   }
 }
@@ -355,10 +375,37 @@ function mergeHeaders(base: HeadersInit | undefined, authHeaders: Record<string,
   return merged;
 }
 
+async function peekErrorCode(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.clone().json()) as {
+      error?: string | { code?: string };
+      code?: string;
+    };
+    if (body && typeof body.error === 'object' && body.error !== null && typeof body.error.code === 'string') {
+      return body.error.code;
+    }
+    if (typeof body?.code === 'string') {
+      return body.code;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeAuthUser(user: AuthUser, topLevelEnrollmentRequired?: boolean): AuthUser {
+  const mfaEnrollmentRequired = Boolean(topLevelEnrollmentRequired || user.mfaEnrollmentRequired);
+  return {
+    ...user,
+    mfaEnrollmentRequired,
+  };
+}
+
 /**
  * Wrapper around `fetch` for `/api/admin/*` endpoints:
  * - Injects `buildAdminAuthHeaders`.
- * - On `401` when using Bearer auth, attempts ONE silent refresh and retries ONCE.
+ * - On `401 session_expired`, clears memory auth immediately with reason `session_expired`.
+ * - On other `401` when using Bearer auth, attempts ONE silent refresh and retries ONCE.
  * - If refresh fails, clears in-memory auth state so open admin screens kick back to login.
  */
 export async function adminFetch(input: string, init?: RequestInit): Promise<Response> {
@@ -369,14 +416,26 @@ export async function adminFetch(input: string, init?: RequestInit): Promise<Res
   });
 
   if (response.status === 401 && usedBearer) {
+    const errCode = await peekErrorCode(response);
+    if (errCode === 'session_expired') {
+      clearInMemoryAuth('session_expired');
+      return response;
+    }
     const refreshedUser = await refreshAccessToken();
     if (refreshedUser && accessToken) {
-      return fetch(input, {
+      const retried = await fetch(input, {
         ...init,
         headers: mergeHeaders(init?.headers, buildAdminAuthHeaders()),
       });
+      if (retried.status === 401) {
+        const retryCode = await peekErrorCode(retried);
+        clearInMemoryAuth(retryCode === 'session_expired' ? 'session_expired' : 'expired');
+      }
+      return retried;
     }
-    clearInMemoryAuth('expired');
+    if (accessToken !== null || currentUser !== null) {
+      clearInMemoryAuth('expired');
+    }
   }
 
   return response;
@@ -385,7 +444,8 @@ export async function adminFetch(input: string, init?: RequestInit): Promise<Res
 /**
  * Wrapper around `fetch` for Bearer-only IAM `/api/v1/*` endpoints:
  * - Never sends `x-admin-key`.
- * - On `401`, attempts ONE silent refresh and retries ONCE.
+ * - On `401 session_expired`, clears memory auth immediately with reason `session_expired`.
+ * - On other `401`, attempts ONE silent refresh and retries ONCE.
  * - If refresh fails, clears in-memory auth state immediately.
  */
 export async function iamFetch(input: string, init?: RequestInit): Promise<Response> {
@@ -396,14 +456,26 @@ export async function iamFetch(input: string, init?: RequestInit): Promise<Respo
   });
 
   if (response.status === 401 && usedBearer) {
+    const errCode = await peekErrorCode(response);
+    if (errCode === 'session_expired') {
+      clearInMemoryAuth('session_expired');
+      return response;
+    }
     const refreshedUser = await refreshAccessToken();
     if (refreshedUser && accessToken) {
-      return fetch(input, {
+      const retried = await fetch(input, {
         ...init,
         headers: mergeHeaders(init?.headers, buildBearerHeaders()),
       });
+      if (retried.status === 401) {
+        const retryCode = await peekErrorCode(retried);
+        clearInMemoryAuth(retryCode === 'session_expired' ? 'session_expired' : 'expired');
+      }
+      return retried;
     }
-    clearInMemoryAuth('expired');
+    if (accessToken !== null || currentUser !== null) {
+      clearInMemoryAuth('expired');
+    }
   }
 
   return response;
@@ -482,12 +554,14 @@ export async function refreshAccessToken(): Promise<AuthUser | null> {
         },
       });
       if (!response.ok) {
-        clearInMemoryAuth('expired');
+        const errCode = await peekErrorCode(response);
+        clearInMemoryAuth(errCode === 'session_expired' ? 'session_expired' : 'expired');
         return null;
       }
       const data = (await response.json()) as AuthTokenResponse;
-      setSessionState(data.accessToken, data.expiresIn, data.user, 'refresh');
-      return data.user;
+      const normalized = normalizeAuthUser(data.user, data.mfaEnrollmentRequired);
+      setSessionState(data.accessToken, data.expiresIn, normalized, 'refresh');
+      return normalized;
     } catch {
       return null;
     } finally {
@@ -501,7 +575,7 @@ export async function refreshAccessToken(): Promise<AuthUser | null> {
 export async function loginWithPassword(input: {
   email: string;
   password: string;
-}): Promise<AuthUser> {
+}): Promise<LoginResult> {
   const response = await fetch(`${API_BASE_URL}/v1/auth/login`, {
     method: 'POST',
     credentials: 'include',
@@ -514,16 +588,42 @@ export async function loginWithPassword(input: {
   const data = (await response.json()) as Partial<AuthTokenResponse> & {
     mfaRequired?: boolean;
     challengeToken?: string;
+    expiresIn?: number;
   };
-  if (data.mfaRequired) {
-    throw new IamApiError(
-      200,
-      'mfa_required',
-      'MFA required — tài khoản này yêu cầu xác thực hai lớp (TOTP) để hoàn tất đăng nhập.',
-    );
+  if (data.mfaRequired && typeof data.challengeToken === 'string') {
+    return {
+      kind: 'mfa_required',
+      challengeToken: data.challengeToken,
+      expiresIn: typeof data.expiresIn === 'number' ? data.expiresIn : 300,
+    };
   }
-  setSessionState(data.accessToken!, data.expiresIn!, data.user!, 'login');
-  return data.user!;
+  const normalized = normalizeAuthUser(data.user!, data.mfaEnrollmentRequired);
+  setSessionState(data.accessToken!, data.expiresIn!, normalized, 'login');
+  return {
+    kind: 'authenticated',
+    user: normalized,
+    mfaEnrollmentRequired: Boolean(normalized.mfaEnrollmentRequired),
+  };
+}
+
+export async function verifyMfaChallenge(input: {
+  challengeToken: string;
+  code?: string;
+  recoveryCode?: string;
+}): Promise<AuthUser> {
+  const response = await fetch(`${API_BASE_URL}/v1/auth/mfa/verify`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) {
+    throw await parseIamApiError(response);
+  }
+  const data = (await response.json()) as AuthTokenResponse;
+  const normalized = normalizeAuthUser(data.user, data.mfaEnrollmentRequired);
+  setSessionState(data.accessToken, data.expiresIn, normalized, 'login');
+  return normalized;
 }
 
 export async function registerAccount(input: {
@@ -575,9 +675,10 @@ export async function fetchCurrentUserProfile(): Promise<AuthUser> {
   if (!response.ok) {
     throw await parseIamApiError(response);
   }
-  const data = (await response.json()) as { user: AuthUser };
-  updateInMemoryUser(data.user);
-  return data.user;
+  const data = (await response.json()) as { user: AuthUser; mfaEnrollmentRequired?: boolean };
+  const normalized = normalizeAuthUser(data.user, data.mfaEnrollmentRequired);
+  updateInMemoryUser(normalized);
+  return normalized;
 }
 
 // =========================================================================

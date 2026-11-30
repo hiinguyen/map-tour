@@ -4,7 +4,7 @@
     "title": "Map Tour — Danh mục API Tài nguyên Du lịch & Dữ liệu Làng",
     "version": "1.0.0",
     "description": "Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.\n\nTài liệu sinh tự động từ sổ đăng ký API nguồn sự thật duy nhất. Các API đang tạm chặn hoặc dự kiến được liệt kê ở mục x-planned.",
-    "x-generated-at": "2026-11-30T06:18:29.074Z"
+    "x-generated-at": "2026-11-30T07:38:11.282Z"
   },
   "servers": [
     {
@@ -5881,7 +5881,7 @@
           "Xác thực & Phiên (IAM)"
         ],
         "summary": "Xem thông tin tài khoản và phạm vi hiện tại",
-        "description": "Trả về hồ sơ, vai trò, địa bàn cơ quan quản lý (nếu có) và tập quyền hiệu lực của phiên đăng nhập hiện tại.\n\nGhi chú: Đồng bộ với GET /api/v1/users/me; trả thêm danh sách địa bàn (jurisdiction) cho tài khoản cơ quan quản lý.",
+        "description": "Trả về hồ sơ, vai trò, địa bàn cơ quan quản lý (nếu có) và tập quyền hiệu lực của phiên đăng nhập hiện tại.\n\nGhi chú: Đồng bộ với GET /api/v1/users/me; trả mfaEnrollmentRequired=true khi tài khoản quản trị chưa thiết lập MFA.",
         "x-api-id": "IAM-AUTH-07",
         "x-readiness": "LIVE",
         "security": [
@@ -5891,7 +5891,7 @@
         ],
         "responses": {
           "200": {
-            "description": "JSON { user: { id, email, fullName, phone, status, roles, adminProfiles, tenants, jurisdiction?, permissions } }",
+            "description": "JSON { user: { id, email, fullName, phone, status, roles, adminProfiles, tenants, jurisdiction?, mfaEnabled, mfaEnrollmentRequired?, permissions }, mfaEnrollmentRequired? }",
             "content": {
               "application/json": {
                 "schema": {
@@ -6200,13 +6200,13 @@
           "Xác thực & Phiên (IAM)"
         ],
         "summary": "Làm mới phiên và xoay vòng refresh token",
-        "description": "Cấp access token mới và xoay vòng refresh token; phát hiện dùng lại token cũ để thu hồi cả họ phiên.\n\nGhi chú: Phát hiện dùng lại refresh token sẽ thu hồi toàn bộ chuỗi phiên và ghi nhật ký auth.refresh_reuse.",
+        "description": "Cấp access token mới và xoay vòng refresh token; phát hiện dùng lại token cũ để thu hồi cả họ phiên.\n\nGhi chú: Phát hiện dùng lại refresh token sẽ thu hồi toàn bộ chuỗi phiên và ghi nhật ký auth.refresh_reuse. Không gia hạn thời gian không hoạt động (idle 30 phút) hay thời hạn tuyệt đối (8 giờ) của phiên quản trị.",
         "x-api-id": "IAM-AUTH-05",
         "x-readiness": "LIVE",
         "security": [],
         "responses": {
           "200": {
-            "description": "JSON { accessToken, expiresIn, user } + cookie mới",
+            "description": "JSON { accessToken, expiresIn, user, mfaEnrollmentRequired? } + cookie mới",
             "content": {
               "application/json": {
                 "schema": {
@@ -6310,7 +6310,7 @@
           "Tài khoản cá nhân (IAM)"
         ],
         "summary": "Xem hồ sơ và quyền hiện tại của tôi",
-        "description": "Trả về thông tin tài khoản, vai trò, hồ sơ quản trị, tenant và danh sách quyền có phạm vi của người đang đăng nhập.\n\nGhi chú: Không chấp nhận khoá quản trị dùng chung.",
+        "description": "Trả về thông tin tài khoản, vai trò, hồ sơ quản trị, tenant và danh sách quyền có phạm vi của người đang đăng nhập.\n\nGhi chú: Không chấp nhận khoá quản trị dùng chung; trả mfaEnrollmentRequired=true khi tài khoản quản trị chưa kích hoạt MFA.",
         "x-api-id": "IAM-ME-01",
         "x-readiness": "LIVE",
         "security": [
@@ -6320,7 +6320,7 @@
         ],
         "responses": {
           "200": {
-            "description": "JSON { user: { id, email, fullName, phone, status, roles, adminProfiles, tenants, permissions } }",
+            "description": "JSON { user: { id, email, fullName, phone, status, roles, adminProfiles, tenants, jurisdiction?, mfaEnabled, mfaEnrollmentRequired?, permissions }, mfaEnrollmentRequired? }",
             "content": {
               "application/json": {
                 "schema": {
@@ -7766,7 +7766,7 @@
           "Quản trị người dùng & phân quyền (IAM)"
         ],
         "summary": "Cấp hồ sơ quyền quản trị (admin grant)",
-        "description": "Cấp hồ sơ quyền quản trị kèm phạm vi toàn hệ thống hoặc theo danh sách làng cho người dùng đang hoạt động.\n\nGhi chú: Chặn tự cấp cho chính mình; OWNER chỉ được cấp phạm vi global; có hiệu lực ngay ở request tiếp theo.",
+        "description": "Cấp hồ sơ quyền quản trị kèm phạm vi toàn hệ thống hoặc theo danh sách làng cho người dùng đang hoạt động.\n\nGhi chú: Chặn tự cấp cho chính mình; OWNER chỉ được cấp phạm vi global; quyền quản trị mới chỉ có hiệu lực sau phiên đăng nhập xác thực MFA mới.",
         "x-api-id": "IAM-USR-07",
         "x-readiness": "LIVE",
         "security": [

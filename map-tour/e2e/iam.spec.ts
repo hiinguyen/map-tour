@@ -2,9 +2,12 @@ import path from 'node:path';
 import type { APIRequestContext, Page } from '@playwright/test';
 import {
   API_BASE,
+  apiLoginWithMfa,
+  completeMfaEnrollmentInUi,
   createSubmittedSurveyViaApi,
   expect,
   getEvidenceDir,
+  nextTotpCodeForSecret,
   readOwnerCredentials,
   setSurveyCategoriesViaApi,
   test,
@@ -117,12 +120,9 @@ async function apiLogin(
   request: APIRequestContext,
   email: string,
   password: string,
+  totpSecret?: string,
 ): Promise<{ accessToken: string; user: { id: string; email: string } }> {
-  const res = await request.post(`${API_BASE}/v1/auth/login`, {
-    data: { email, password },
-  });
-  expect(res.status()).toBe(200);
-  return (await res.json()) as { accessToken: string; user: { id: string; email: string } };
+  return apiLoginWithMfa(request, email, password, totpSecret);
 }
 
 async function apiRegisterTourist(
@@ -137,16 +137,29 @@ async function apiRegisterTourist(
       fullName: input.fullName,
     },
   });
-  expect(res.status()).toBe(201);
-  return (await res.json()) as { accessToken: string; user: { id: string; email: string } };
+  expect(res.status()).toBe(202);
+  return apiLoginWithMfa(request, input.email, input.password);
 }
 
-async function loginViaUi(page: Page, email: string, password: string): Promise<void> {
+async function loginViaUi(
+  page: Page,
+  email: string,
+  password: string,
+  opts?: { totpSecret?: string; enrollMfaIfRequired?: boolean },
+): Promise<void> {
   await page.goto('/dang-nhap');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Mật khẩu').fill(password);
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  if (opts?.totpSecret) {
+    await expect(page.getByLabel('Mã xác thực (6 số)')).toBeVisible({ timeout: 10_000 });
+    await page.getByLabel('Mã xác thực (6 số)').fill(await nextTotpCodeForSecret(opts.totpSecret));
+    await page.getByRole('button', { name: 'Xác nhận' }).click();
+  }
   await expect(page).toHaveURL(/\/tai-khoan/);
+  if (opts?.enrollMfaIfRequired && page.url().includes('/tai-khoan/bao-mat')) {
+    await completeMfaEnrollmentInUi(page, password);
+  }
 }
 
 test.describe('AT-IAM-04 — IAM Frontend Authentication, RBAC/ABAC UI & Security', () => {
@@ -192,6 +205,13 @@ test.describe('AT-IAM-04 — IAM Frontend Authentication, RBAC/ABAC UI & Securit
     await page.getByLabel('Mật khẩu', { exact: true }).fill(initialPassword);
     await page.getByLabel('Xác nhận mật khẩu').fill(initialPassword);
     await page.getByRole('button', { name: 'Đăng ký tài khoản' }).click();
+
+    await expect(page.getByTestId('register-accepted-notice')).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId('register-accepted-notice').getByRole('link', { name: 'Đăng nhập' }).click();
+    await expect(page).toHaveURL(/\/dang-nhap/);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Mật khẩu').fill(initialPassword);
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
 
     await expect(page).toHaveURL(/\/tai-khoan/);
     await expect(page.getByRole('heading', { level: 1, name: 'Tài khoản của tôi' })).toBeVisible();
@@ -299,7 +319,12 @@ test.describe('AT-IAM-04 — IAM Frontend Authentication, RBAC/ABAC UI & Securit
     test.setTimeout(240_000);
     const suffix = Date.now().toString(36);
     const ownerCreds = readOwnerCredentials();
-    const ownerAuth = await apiLogin(request, ownerCreds.email, ownerCreds.password);
+    const ownerAuth = await apiLogin(
+      request,
+      ownerCreds.email,
+      ownerCreds.password,
+      ownerCreds.totpSecret,
+    );
 
     // Fetch two distinct villages from public API
     const villagesRes = await request.get(`${API_BASE}/villages`);
@@ -395,6 +420,11 @@ test.describe('AT-IAM-04 — IAM Frontend Authentication, RBAC/ABAC UI & Securit
     await ownerPage.getByLabel('Email').fill(ownerCreds.email);
     await ownerPage.getByLabel('Mật khẩu').fill(ownerCreds.password);
     await ownerPage.getByRole('button', { name: 'Đăng nhập' }).click();
+    await expect(ownerPage.getByLabel('Mã xác thực (6 số)')).toBeVisible({ timeout: 10_000 });
+    await ownerPage
+      .getByLabel('Mã xác thực (6 số)')
+      .fill(await nextTotpCodeForSecret(ownerCreds.totpSecret));
+    await ownerPage.getByRole('button', { name: 'Xác nhận' }).click();
 
     await expect(ownerPage.getByTestId('admin-users-table')).toBeVisible({ timeout: 15_000 });
     // Verify U1 + U2 on users list at 320px and 390px: stacked user cards with status badges & unclipped identity bar
@@ -426,19 +456,20 @@ test.describe('AT-IAM-04 — IAM Frontend Authentication, RBAC/ABAC UI & Securit
     await capture6ViewportEvidence(ownerPage, 'user-detail');
 
     // Grant DATA_EDITOR scoped strictly to villageA via UI
-    await ownerPage.getByLabel('Hồ sơ quản trị').selectOption('DATA_EDITOR');
-    await ownerPage.getByLabel('Phạm vi áp dụng').selectOption('village');
-    await ownerPage.getByLabel(villageA.name, { exact: true }).check();
-    await ownerPage.getByLabel('Lý do cấp quyền (tuỳ chọn)').fill('Phân công làng A');
-    await ownerPage.getByRole('button', { name: 'Cấp quyền quản trị' }).click();
+    const grantForm = ownerPage.getByTestId('admin-grant-form');
+    await grantForm.getByLabel('Hồ sơ quản trị').selectOption('DATA_EDITOR');
+    await grantForm.getByLabel('Phạm vi áp dụng').selectOption('village');
+    await grantForm.getByLabel(villageA.name, { exact: true }).check();
+    await grantForm.getByLabel('Lý do cấp quyền (tuỳ chọn)').fill('Phân công làng A');
+    await grantForm.getByRole('button', { name: 'Cấp quyền quản trị' }).click();
     await expect(ownerPage.getByRole('alert')).toContainText('Đã cấp hồ sơ quyền');
 
     // =========================================================================
-    // 2. Village-scoped DATA_EDITOR sees ONLY villageA resources and NO "Người dùng" menu
+    // 2. Village-scoped DATA_EDITOR enrols MFA, sees ONLY villageA resources and NO "Người dùng" menu
     // =========================================================================
     const editorContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const editorPage = await editorContext.newPage();
-    await loginViaUi(editorPage, editorEmail, editorPassword);
+    await loginViaUi(editorPage, editorEmail, editorPassword, { enrollMfaIfRequired: true });
 
     await editorPage.goto('/admin/resources');
     await expect(editorPage.getByTestId('resources-table')).toBeVisible({ timeout: 15_000 });
@@ -493,20 +524,19 @@ test.describe('AT-IAM-04 — IAM Frontend Authentication, RBAC/ABAC UI & Securit
     await editorContext.close();
 
     // =========================================================================
-    // 4. CONTENT_MODERATOR can approve a survey, but has NO edit button
+    // 4. CONTENT_MODERATOR enrols MFA, can edit (CR-IAM-01) and approve a survey
     // =========================================================================
     const modContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const modPage = await modContext.newPage();
-    await loginViaUi(modPage, modEmail, modPassword);
+    await loginViaUi(modPage, modEmail, modPassword, { enrollMfaIfRequired: true });
 
     await modPage.goto(`/admin/surveys/${survey.id}`);
     await expect(modPage.getByRole('heading', { level: 1, name: survey.title })).toBeVisible({
       timeout: 15_000,
     });
-    // Moderator has NO edit inputs and NO "Lưu chỉnh sửa" button
-    await expect(modPage.getByRole('button', { name: 'Lưu chỉnh sửa' })).toHaveCount(0);
-    await expect(modPage.locator('#survey-title')).toHaveCount(0);
-    await expect(modPage.getByRole('button', { name: /^(Chọn danh mục|Đổi danh mục)$/ })).toHaveCount(0);
+    // Per CR-IAM-01 (AT-IAM-06/08), CONTENT_MODERATOR has contribution.U and can edit before approval
+    await expect(modPage.getByRole('button', { name: 'Lưu chỉnh sửa' }).first()).toBeVisible();
+    await expect(modPage.locator('#survey-title')).toBeVisible();
 
     // Moderator CAN approve
     await modPage.getByRole('button', { name: 'Duyệt' }).click();

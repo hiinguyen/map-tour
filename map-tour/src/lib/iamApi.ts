@@ -82,6 +82,7 @@ export interface AdminUserDetailDto {
   roles: Array<{
     roleCode: string;
     villageId: string | null;
+    villageIds?: string[];
     verification: string;
     status: string;
     grantedAt: string;
@@ -316,12 +317,154 @@ export async function revokeAdminUserSessions(userId: string): Promise<{ revoked
   return res.json();
 }
 
+export interface MfaStatusDto {
+  enabled: boolean;
+  status: 'none' | 'pending' | 'active';
+  required: boolean;
+  createdAt: string | null;
+  activatedAt: string | null;
+  remainingRecoveryCodes: number;
+}
+
+export interface GovTenantDto {
+  id: string;
+  kind: TenantKind;
+  name: string;
+  village: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+  status: 'active';
+  approvedAt: string | null;
+  activeMemberCount: number;
+}
+
+export async function getMyMfaStatus(): Promise<MfaStatusDto> {
+  const res = await iamFetch(`${API_BASE_URL}/v1/users/me/mfa`);
+  if (!res.ok) throw await parseIamApiError(res);
+  return res.json();
+}
+
+export async function setupMyTotp(
+  currentPassword: string,
+): Promise<{ otpauthUri: string; secretBase32: string }> {
+  const res = await iamFetch(`${API_BASE_URL}/v1/users/me/mfa/totp/setup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ currentPassword }),
+  });
+  if (!res.ok) throw await parseIamApiError(res);
+  return res.json();
+}
+
+export async function confirmMyTotp(
+  code: string,
+): Promise<{ recoveryCodes: string[]; user: AuthUser }> {
+  const res = await iamFetch(`${API_BASE_URL}/v1/users/me/mfa/totp/confirm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  if (!res.ok) throw await parseIamApiError(res);
+  const data = (await res.json()) as { recoveryCodes: string[]; user: AuthUser };
+  updateInMemoryUser(data.user);
+  return data;
+}
+
+export async function regenerateMyRecoveryCodes(
+  code: string,
+): Promise<{ recoveryCodes: string[] }> {
+  const res = await iamFetch(`${API_BASE_URL}/v1/users/me/mfa/recovery-codes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  if (!res.ok) throw await parseIamApiError(res);
+  return res.json();
+}
+
+export async function disableMyMfa(input: {
+  currentPassword: string;
+  code: string;
+}): Promise<{ ok: true }> {
+  const res = await iamFetch(`${API_BASE_URL}/v1/users/me/mfa/disable`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw await parseIamApiError(res);
+  return res.json();
+}
+
+export async function adminResetUserMfa(
+  userId: string,
+  reason: string,
+): Promise<{ ok: true; revokedFactors: number; revokedSessions: number }> {
+  const res = await iamFetch(`${API_BASE_URL}/v1/users/${encodeURIComponent(userId)}/mfa/reset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason }),
+  });
+  if (!res.ok) throw await parseIamApiError(res);
+  return res.json();
+}
+
+export async function updateGovOfficerJurisdiction(
+  userId: string,
+  input: { villageIds: string[]; reason: string },
+): Promise<AuthUser> {
+  const res = await iamFetch(
+    `${API_BASE_URL}/v1/users/${encodeURIComponent(userId)}/roles/ROLE_GOV_OFFICER/jurisdiction`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  );
+  if (!res.ok) throw await parseIamApiError(res);
+  const data = (await res.json()) as { user: AuthUser };
+  return data.user;
+}
+
+export async function getMyGovJurisdiction(): Promise<
+  Array<{ id: string; name: string; slug: string }>
+> {
+  const res = await iamFetch(`${API_BASE_URL}/v1/gov/jurisdiction`);
+  if (!res.ok) throw await parseIamApiError(res);
+  const data = (await res.json()) as {
+    villages?: Array<{ id: string; name: string; slug: string }>;
+  };
+  return Array.isArray(data.villages) ? data.villages : [];
+}
+
+export async function listGovTenants(filters: {
+  villageId?: string;
+  kind?: TenantKind | '';
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<{ items: GovTenantDto[]; total: number; page: number; pageSize: number }> {
+  const params = new URLSearchParams();
+  if (filters.villageId) params.set('villageId', filters.villageId);
+  if (filters.kind) params.set('kind', filters.kind);
+  if (filters.q?.trim()) params.set('q', filters.q.trim());
+  if (filters.page) params.set('page', String(filters.page));
+  if (filters.pageSize) params.set('pageSize', String(filters.pageSize));
+  const qs = params.toString() ? `?${params.toString()}` : '';
+
+  const res = await iamFetch(`${API_BASE_URL}/v1/gov/tenants${qs}`);
+  if (!res.ok) throw await parseIamApiError(res);
+  return res.json();
+}
+
 export async function grantUserBusinessRole(
   userId: string,
   input: {
     role: 'ROLE_TOURIST' | 'ROLE_RESIDENT' | 'ROLE_GOV_OFFICER';
     villageId?: string;
     villageIds?: string[];
+    reason?: string;
   },
 ): Promise<AuthUser> {
   const res = await iamFetch(`${API_BASE_URL}/v1/users/${encodeURIComponent(userId)}/roles`, {

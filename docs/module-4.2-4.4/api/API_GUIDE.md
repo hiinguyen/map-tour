@@ -1,7 +1,7 @@
 # Hướng dẫn tích hợp API — Nền tảng Tài nguyên Du lịch Map Tour
 
 - **Phiên bản danh mục:** `1.0.0`
-- **Thời điểm sinh tài liệu:** `2026-11-30T06:18:29.074Z`
+- **Thời điểm sinh tài liệu:** `2026-11-30T07:38:11.282Z`
 - **Thống kê sẵn sàng:** 116 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 124 mục)
 - **Phạm vi:** Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.
 

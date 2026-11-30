@@ -85,6 +85,9 @@ const RegisterPage = lazy(() =>
 const AccountPage = lazy(() =>
   import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })),
 );
+const GovTenantsPage = lazy(() =>
+  import('./pages/GovTenantsPage').then((m) => ({ default: m.GovTenantsPage })),
+);
 const AdminUsersListPage = lazy(() =>
   import('./pages/AdminUsersListPage').then((m) => ({ default: m.AdminUsersListPage })),
 );
@@ -118,6 +121,8 @@ export function App() {
           <Route path="/dang-nhap" element={<LoginPage />} />
           <Route path="/dang-ky" element={<RegisterPage />} />
           <Route path="/tai-khoan" element={<AccountPage />} />
+          <Route path="/tai-khoan/bao-mat" element={<AccountPage initialTab="security" />} />
+          <Route path="/quan-ly/to-chuc" element={<GovTenantsPage />} />
           <Route path="/lang/:villageSlug" element={<VillageLayout />}>
             <Route index element={<HomePage />} />
             <Route path={APP_ROUTES.villageIntroduction} element={<VillageIntroductionPage />} />

@@ -95,6 +95,14 @@ export function AccountMenu() {
           <Link to="/tai-khoan" className="account-menu__item" role="menuitem">
             Tài khoản
           </Link>
+          <Link to="/tai-khoan/bao-mat" className="account-menu__item" role="menuitem">
+            {user.mfaEnrollmentRequired ? 'Thiết lập bảo mật (MFA)' : 'Bảo mật'}
+          </Link>
+          {user.roles.includes('ROLE_GOV_OFFICER') && (
+            <Link to="/quan-ly/to-chuc" className="account-menu__item" role="menuitem">
+              Tổ chức thuộc phạm vi quản lý
+            </Link>
+          )}
           {hasAnyAdminPermission && (
             <Link to={adminHome} className="account-menu__item" role="menuitem">
               Quản trị

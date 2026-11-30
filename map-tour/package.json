@@ -14,12 +14,14 @@
     "@photo-sphere-viewer/core": "^5.14.3",
     "maplibre-gl": "^6.0.0",
     "pmtiles": "^4.4.1",
+    "qrcode": "1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.30.4"
+    "react-router-dom": "6.30.6"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
+    "@types/qrcode": "1.5.6",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",

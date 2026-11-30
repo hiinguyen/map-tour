@@ -283,6 +283,7 @@ export function formatAuditActorLabel(event: {
 export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   // Auth & self-service
   'auth.register': 'Đăng ký tài khoản',
+  'auth.register_duplicate': 'Yêu cầu đăng ký trùng email',
   'auth.login': 'Đăng nhập',
   'auth.admin_login': 'Đăng nhập quản trị',
   'auth.login_failed': 'Đăng nhập thất bại',
@@ -292,6 +293,15 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   'auth.profile_updated': 'Cập nhật hồ sơ cá nhân',
   'user.profile_updated': 'Cập nhật hồ sơ cá nhân',
   'auth.session_revoked': 'Thu hồi phiên đăng nhập',
+  'auth.session_expired': 'Phiên đăng nhập hết hạn',
+  'auth.mfa_challenge_issued': 'Yêu cầu xác thực hai lớp',
+  'auth.mfa_verified': 'Xác thực hai lớp thành công',
+  'auth.mfa_verify_failed': 'Xác thực hai lớp thất bại',
+  'auth.mfa_setup_started': 'Khởi tạo thiết lập xác thực hai lớp',
+  'auth.mfa_enrolled': 'Kích hoạt xác thực hai lớp',
+  'auth.mfa_confirm_failed': 'Xác nhận thiết lập MFA thất bại',
+  'auth.mfa_recovery_codes_regenerated': 'Tạo lại mã khôi phục MFA',
+  'auth.mfa_disabled': 'Tắt xác thực hai lớp',
 
   // IAM administration
   'iam.user.lock': 'Khoá tài khoản',
@@ -301,6 +311,12 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   'iam.sessions.revoke_all': 'Thu hồi toàn bộ phiên của tài khoản',
   'iam.role.grant': 'Gán vai trò nghiệp vụ',
   'iam.role.revoke': 'Thu hồi vai trò nghiệp vụ',
+  'iam.role.gov_jurisdiction_update': 'Cập nhật phạm vi quản lý',
+  'iam.role.jurisdiction_updated': 'Cập nhật phạm vi quản lý địa bàn',
+  'iam.owner_bootstrap': 'Khởi tạo chủ sở hữu hệ thống',
+  'iam.mfa.reset': 'Đặt lại xác thực hai lớp (MFA)',
+  'iam.operator.mfa_reset': 'Đặt lại MFA từ công cụ vận hành',
+  'iam.operator.password_reset': 'Đặt lại mật khẩu từ công cụ vận hành',
   'iam.grant.create': 'Cấp hồ sơ quyền quản trị',
   'iam.grant.revoke': 'Thu hồi hồ sơ quyền quản trị',
   'iam.profile.create': 'Tạo hồ sơ quyền quản trị mới',
@@ -526,6 +542,22 @@ const IAM_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   note_required: 'Vui lòng nhập ghi chú lý do trước khi xác nhận.',
   rate_limited: 'Bạn thao tác quá nhiều lần trong thời gian ngắn. Vui lòng thử lại sau ít phút.',
   auth_not_configured: 'Dịch vụ xác thực chưa được cấu hình đầy đủ trên máy chủ.',
+  invalid_mfa_code: 'Mã xác thực không đúng hoặc đã hết hạn.',
+  mfa_enrollment_required:
+    'Tài khoản quản trị phải bật xác thực hai lớp trước khi sử dụng chức năng quản trị.',
+  mfa_reauth_required: 'Vui lòng đăng nhập lại kèm xác thực hai lớp để sử dụng quyền quản trị mới.',
+  mfa_required_for_admin:
+    'Tài khoản quản trị bắt buộc duy trì xác thực hai lớp và không thể tự tắt.',
+  mfa_not_configured: 'Dịch vụ xác thực hai lớp chưa được cấu hình trên máy chủ.',
+  mfa_already_enabled: 'Tài khoản này đã kích hoạt xác thực hai lớp.',
+  mfa_not_pending: 'Vui lòng khởi tạo thiết lập xác thực hai lớp trước khi xác nhận mã.',
+  mfa_not_enabled: 'Tài khoản chưa kích hoạt xác thực hai lớp.',
+  cannot_self_reset_mfa: 'Không thể tự đặt lại xác thực hai lớp của chính tài khoản đang đăng nhập.',
+  session_expired:
+    'Phiên quản trị đã hết hạn do không hoạt động hoặc quá thời gian cho phép. Vui lòng đăng nhập lại.',
+  session_revoked: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.',
+  no_jurisdiction:
+    'Bạn chưa được phân công phạm vi quản lý. Bạn chỉ xem được dữ liệu công khai.',
 };
 
 export function formatIamErrorMessage(error: unknown): string {
