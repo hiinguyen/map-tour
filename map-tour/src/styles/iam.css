@@ -276,19 +276,29 @@
 }
 
 .admin-gate-forbidden {
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+  box-sizing: border-box;
   background: var(--color-surface-container-lowest);
   border: 1px solid var(--color-outline-variant);
   border-radius: var(--radius-md);
   padding: 1.5rem;
-  max-width: 560px;
   margin: 1.5rem auto;
   box-shadow: var(--shadow-raise);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .admin-gate-forbidden h2 {
   margin: 0 0 0.5rem;
   color: var(--color-primary);
   font-size: 1.25rem;
+}
+
+.admin-gate-forbidden p {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .admin-gate-forbidden__actions {
@@ -469,7 +479,8 @@
   accent-color: var(--color-primary);
 }
 
-.iam-btn {
+.iam-btn,
+.admin-import button.iam-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -488,43 +499,51 @@
   transition: background var(--duration-fast) var(--ease);
 }
 
-.iam-btn:hover:not(:disabled) {
+.iam-btn:hover:not(:disabled),
+.admin-import button.iam-btn:hover:not(:disabled) {
   background: var(--color-surface-container-low);
 }
 
-.iam-btn:disabled {
+.iam-btn:disabled,
+.admin-import button.iam-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-.iam-btn:focus-visible {
+.iam-btn:focus-visible,
+.admin-import button.iam-btn:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-.iam-btn--primary {
+.iam-btn--primary,
+.admin-import button.iam-btn--primary {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-on-primary);
 }
 
-.iam-btn--primary:hover:not(:disabled) {
+.iam-btn--primary:hover:not(:disabled),
+.admin-import button.iam-btn--primary:hover:not(:disabled) {
   background: var(--color-primary-container);
   border-color: var(--color-primary-container);
   color: var(--color-on-primary);
 }
 
-.iam-btn--danger {
+.iam-btn--danger,
+.admin-import button.iam-btn--danger {
   background: #fff1f0;
   border-color: #c93b2b;
   color: #8b0000;
 }
 
-.iam-btn--danger:hover:not(:disabled) {
+.iam-btn--danger:hover:not(:disabled),
+.admin-import button.iam-btn--danger:hover:not(:disabled) {
   background: #ffe0dc;
 }
 
-.iam-btn--sm {
+.iam-btn--sm,
+.admin-import button.iam-btn--sm {
   min-height: 36px;
   padding: 0.3rem 0.7rem;
   font-size: 0.84rem;
@@ -966,8 +985,14 @@
 
 @media (max-width: 480px) {
   .iam-auth-card,
-  .iam-card {
+  .iam-card,
+  .admin-gate-forbidden {
     padding: 0.95rem;
+  }
+
+  .admin-import.admin-key-gate,
+  .admin-import.staff-dashboard {
+    padding: 1.25rem 0.85rem 2.5rem;
   }
 
   .iam-table th,
@@ -1276,6 +1301,8 @@
 
 .staff-dashboard__greeting h1 {
   margin: 0 0 0.45rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .staff-dashboard__chips {
@@ -1290,10 +1317,6 @@
   gap: 0.4rem;
   font-size: 0.88rem;
   color: var(--color-on-surface-variant);
-}
-
-.staff-dashboard__top-actions {
-  flex: 0 0 auto;
 }
 
 .staff-dashboard__main {
@@ -1379,4 +1402,58 @@
   font-size: 0.86rem;
   color: var(--color-on-surface-variant);
   line-height: 1.45;
+}
+
+/* Compact public header & account menu at <= 420px (prevents 1-word-per-line brand wrap) */
+@media (max-width: 420px) {
+  .portal__header-inner,
+  .iam-public-header__inner {
+    padding-inline: 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .portal__brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0.45rem;
+    font-size: 0.92rem;
+    line-height: 1.22;
+  }
+
+  .portal__brand .motif-seal {
+    width: 1.55rem;
+    height: 1.55rem;
+    font-size: 0.72rem;
+    flex: none;
+  }
+
+  .account-menu__trigger {
+    max-width: 120px;
+    padding: 0.25rem 0.5rem;
+    gap: 0.3rem;
+    font-size: 0.76rem;
+  }
+
+  .account-menu__avatar {
+    width: 20px;
+    height: 20px;
+    font-size: 0.68rem;
+  }
+
+  .account-menu__login-link {
+    padding: 0.3rem 0.65rem;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .portal__brand {
+    font-size: 0.86rem;
+    line-height: 1.2;
+  }
+
+  .account-menu__trigger {
+    max-width: 108px;
+    padding: 0.25rem 0.45rem;
+  }
 }

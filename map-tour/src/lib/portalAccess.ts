@@ -443,6 +443,18 @@ export function postLoginTarget(
 }
 
 /**
+ * True when `rawPath` is a bearer-only staff/IAM route where the transitional
+ * legacy shared admin key is never accepted and must not be offered.
+ */
+export function isBearerOnlyStaffPath(rawPath: string): boolean {
+  const pathOnly = stripQueryAndHash(rawPath);
+  if (pathOnly.startsWith('/admin/users/')) {
+    return true;
+  }
+  return STAFF_SECTION_CATALOG.some((def) => !def.legacyVisible && def.path === pathOnly);
+}
+
+/**
  * Resolves the login portal destination on `401 session_expired` / `session_revoked`:
  * while on `/admin` or `/admin/*` -> `/admin/login`, elsewhere -> `/dang-nhap`.
  */

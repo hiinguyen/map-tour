@@ -7,7 +7,7 @@ Dành cho người dùng cuối và người quản trị Map-Tour. Ảnh minh h
 | Việc | Cách làm |
 |---|---|
 | Đăng ký | Góc trên phải → **Đăng nhập** → **Đăng ký ngay**. Chọn **Du khách** hoặc **Người dân địa phương** (chọn làng của mình). Mật khẩu từ 10 ký tự, không dùng mật khẩu phổ biến. Sau khi gửi, hệ thống luôn hiện cùng một thông báo "Đã ghi nhận yêu cầu đăng ký…" (vì lý do bảo mật, không cho biết email đã có tài khoản hay chưa) → bấm **Đăng nhập**. Nếu trang báo "Đăng ký tài khoản đang tạm đóng", liên hệ quản trị. Hệ thống **chưa gửi email** xác nhận. |
-| Đăng nhập | **Đăng nhập** → email + mật khẩu. Nhập sai nhiều lần liên tiếp, tài khoản tạm khoá 15 phút (tăng dần). |
+| Đăng nhập | **Đăng nhập** (`/dang-nhap`) → email + mật khẩu (nút **Hiện mật khẩu** để kiểm tra lại). Nhập sai nhiều lần liên tiếp, tài khoản tạm khoá 15 phút (tăng dần). |
 | Tài khoản của tôi | Menu tên người dùng → **Tài khoản**: Hồ sơ (họ tên, điện thoại), **Bảo mật** (xác thực hai lớp), Đổi mật khẩu (đăng xuất các thiết bị khác), Phiên đăng nhập (đăng xuất từng thiết bị hoặc tất cả), Đóng góp của tôi, Tổ chức của tôi. |
 | Quên mật khẩu | Chưa có tự phục vụ qua email. Liên hệ quản trị; người vận hành máy chủ đặt lại bằng `iam:reset-password`. |
 | Cơ quan quản lý | **Tài khoản → Phạm vi quản lý** hiện các làng được phân công và liên kết **Tổ chức thuộc phạm vi quản lý** (`/quan-ly/to-chuc`): danh sách hộ kinh doanh / đơn vị lữ hành đã duyệt trong địa bàn, chỉ đọc, không có thông tin liên hệ. Chưa được phân công ⇒ chỉ xem dữ liệu công khai. |
@@ -17,7 +17,8 @@ Dành cho người dùng cuối và người quản trị Map-Tour. Ảnh minh h
 
 ## 2. Quản trị viên
 
-Đăng nhập bằng tài khoản được cấp quyền → menu tên người dùng → **Quản trị**. Thanh quản trị chỉ hiện các mục mà tài khoản
+Đăng nhập tại **cổng quản lý** `/admin/login` (hoặc từ website: menu tên người dùng → **Khu vực quản lý**) → **bảng điều khiển** `/admin`
+chỉ hiện các chức năng tài khoản được phép. Thanh quản trị chỉ hiện các mục mà tài khoản
 có quyền; backend luôn kiểm tra lại quyền và phạm vi.
 
 ### Xác thực hai lớp (bắt buộc với mọi tài khoản quản trị)

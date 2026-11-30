@@ -164,3 +164,34 @@
     display: none;
   }
 }
+
+@media (max-width: 420px) {
+  .nav-bar__brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+    gap: 0.45rem;
+    padding: 0.55rem 0 0.45rem 0.75rem;
+    font-size: 0.92rem;
+    line-height: 1.22;
+  }
+
+  .nav-bar__brand .motif-seal {
+    width: 1.55rem;
+    height: 1.55rem;
+    font-size: 0.72rem;
+    flex: none;
+  }
+
+  .nav-bar__account {
+    flex: none;
+    padding: 0.55rem 0.75rem 0.45rem 0.4rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav-bar__brand {
+    font-size: 0.86rem;
+    line-height: 1.2;
+  }
+}

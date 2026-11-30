@@ -8,6 +8,7 @@ import {
 } from '../../../src/lib/auth.js';
 import {
   canAccessStaffPath,
+  isBearerOnlyStaffPath,
   isStaff,
   legacyStaffSections,
   postLoginTarget,
@@ -420,6 +421,18 @@ describe('portalAccess (AT-PORTAL-01 single source of truth)', () => {
       expect(resolveExpiryLoginPath('/tai-khoan')).toBe('/dang-nhap');
       expect(resolveExpiryLoginPath('/quan-ly/to-chuc')).toBe('/dang-nhap');
       expect(resolveExpiryLoginPath('/')).toBe('/dang-nhap');
+    });
+
+    it('identifies bearer-only IAM staff paths so legacy key is never offered for them', () => {
+      expect(isBearerOnlyStaffPath('/admin/users')).toBe(true);
+      expect(isBearerOnlyStaffPath('/admin/users/u-123?tab=grants')).toBe(true);
+      expect(isBearerOnlyStaffPath('/admin/tenants')).toBe(true);
+      expect(isBearerOnlyStaffPath('/admin/roles')).toBe(true);
+      expect(isBearerOnlyStaffPath('/admin/audit')).toBe(true);
+      expect(isBearerOnlyStaffPath('/quan-ly/to-chuc')).toBe(true);
+      expect(isBearerOnlyStaffPath('/admin')).toBe(false);
+      expect(isBearerOnlyStaffPath('/admin/resources')).toBe(false);
+      expect(isBearerOnlyStaffPath('/admin/surveys')).toBe(false);
     });
   });
 

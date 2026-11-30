@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { AdminNav } from '../components/AdminNav';
 import { ForbiddenPanel } from '../components/ForbiddenPanel';
 import { useAuth } from '../context/AuthContext';
@@ -47,8 +47,7 @@ function formatCountLabel(sectionKey: string, count: number | undefined): string
 }
 
 export function StaffDashboardPage() {
-  const { user, isLoading, isStaff, isLegacyKeyActive, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user, isLoading, isStaff, isLegacyKeyActive } = useAuth();
   const [counts, setCounts] = useState<SectionCounts>({});
 
   const sections = useMemo<StaffSection[]>(() => {
@@ -205,11 +204,6 @@ export function StaffDashboardPage() {
     ? user.roles.filter((r) => !(r === 'ROLE_ADMIN' && user.adminProfiles.length > 0))
     : [];
 
-  async function handleLogout() {
-    await logout();
-    navigate(STAFF_LOGIN_PATH, { replace: true });
-  }
-
   return (
     <div className="admin-import staff-dashboard" data-testid="staff-dashboard">
       <header className="admin-import__header">
@@ -250,24 +244,6 @@ export function StaffDashboardPage() {
                 Đang sử dụng khoá quản trị dùng chung (chế độ chuyển tiếp).
               </p>
             )}
-          </div>
-
-          <div className="iam-actions staff-dashboard__top-actions">
-            <Link to="/" className="iam-btn iam-btn--sm">
-              Về website
-            </Link>
-            {user && (
-              <Link to="/tai-khoan" className="iam-btn iam-btn--sm">
-                Tài khoản của tôi
-              </Link>
-            )}
-            <button
-              type="button"
-              className="iam-btn iam-btn--sm"
-              onClick={() => void handleLogout()}
-            >
-              Đăng xuất
-            </button>
           </div>
         </div>
 

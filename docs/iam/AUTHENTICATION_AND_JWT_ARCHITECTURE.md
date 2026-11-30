@@ -120,3 +120,14 @@ Khoá công khai công bố tại `GET /api/v1/auth/jwks.json` cho API Gateway t
 | GET | `/api/v1/users/me/contributions` | đóng góp của tôi (4.1, chỉ tiêu đề/trạng thái) | Bearer |
 
 Lỗi chuẩn giống `/api/v1`: `{ "error": { "code", "message", "details?" } }`, luôn có `X-Correlation-Id`, không lộ stack trace.
+
+## 8. Hai cổng đăng nhập (2026-11-30)
+
+- `/dang-nhap` (người dùng) và `/admin/login` (cán bộ quản lý, quản trị) gọi **cùng** `POST /api/v1/auth/login` và `/auth/mfa/verify`;
+  không có backend xác thực thứ hai, không có tài khoản/mật khẩu riêng theo cổng. Không đổi API contract.
+- Quyền khu vực quản lý tính ở frontend (`src/lib/portalAccess.ts`) **chỉ** để hiển thị, từ `permissions`/`roles`/`jurisdiction` do
+  `/auth/me` trả về cho phiên hiện tại; backend vẫn quyết định mọi truy cập. Tài khoản quản trị chưa MFA không được coi là có quyền quản lý.
+- Điều hướng sau đăng nhập qua `sanitizeNextPath` (chặn `//`, `\`, mã hoá, `javascript:`, `/dang-nhap`, `/dang-ky`, `/admin/login`) rồi
+  kiểm tra tài khoản có được mở đích đó; nếu không ⇒ `/tai-khoan` (cổng người dùng) hoặc `/admin` (cổng quản lý).
+- Hết phiên: đang ở `/admin…` ⇒ `/admin/login`, nơi khác ⇒ `/dang-nhap`. Đăng xuất xoá toàn bộ trạng thái người dùng phía client.
+- Chi tiết: `PUBLIC_AND_ADMIN_PORTAL_GUIDE.md`.

@@ -6,6 +6,7 @@ import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { formatIamErrorMessage } from '../lib/iamLabels';
 import {
+  isBearerOnlyStaffPath,
   postLoginTarget,
   STAFF_DASHBOARD_PATH,
   STAFF_NOT_AUTHORIZED_MESSAGE,
@@ -51,6 +52,7 @@ export function StaffLoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [adminKeyInput, setAdminKeyInput] = useState('');
+  const targetIsBearerOnly = Boolean(rawNext && isBearerOnlyStaffPath(rawNext));
 
   if (!isLoading && user) {
     const target = postLoginTarget('staff', user, rawNext);
@@ -59,7 +61,7 @@ export function StaffLoginPage() {
     }
   }
 
-  if (!isLoading && !user && isLegacyKeyActive) {
+  if (!isLoading && !user && isLegacyKeyActive && !targetIsBearerOnly) {
     return <Navigate to={resolveLegacyTarget(rawNext)} replace />;
   }
 
@@ -103,7 +105,8 @@ export function StaffLoginPage() {
     setError(null);
   }
 
-  const showLegacyDisclosure = authConfigLoaded && authConfig.legacyAdminKeyEnabled;
+  const showLegacyDisclosure =
+    authConfigLoaded && authConfig.legacyAdminKeyEnabled && !targetIsBearerOnly;
 
   return (
     <div className="iam-public-shell iam-staff-shell">
@@ -168,6 +171,15 @@ export function StaffLoginPage() {
           >
             <h1 id="staff-login-heading">Đăng nhập hệ thống quản lý</h1>
             <p className="iam-auth-card__lead">Dành cho cán bộ quản lý và quản trị viên</p>
+
+            {isLegacyKeyActive && targetIsBearerOnly && !error && (
+              <div className="iam-banner iam-banner--warning" role="alert">
+                <span>
+                  Trang này yêu cầu đăng nhập bằng tài khoản quản trị cá nhân (không hỗ trợ khoá
+                  quản trị dùng chung).
+                </span>
+              </div>
+            )}
 
             {sessionExpiredNotice && (
               <div className="iam-banner iam-banner--warning" role="alert">
