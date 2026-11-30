@@ -59,7 +59,7 @@ Phạm vi: `public` (không cần đăng nhập), `own`, `provider`, `related`, 
 | ROLE_RESIDENT | + `profile.VCU@own`, `contribution.C`, `contribution.V@own` | Gian hàng V/C*, Sản phẩm/Dịch vụ C*: **OPEN (OI-02/03)** — không cấp |
 | ROLE_MERCHANT | + `profile.VCU@own`, `contribution.C`, `contribution.V@own`, `tenant.V@tenant`, `tenant.U@tenant` (chỉ owner/manager của tenant) | store/product/service VCU-own: khung tenant có, đối tượng chưa có |
 | ROLE_TOUR_OPERATOR | + `profile.VCU@own`, `tenant.V@tenant`, `tenant.U@tenant` | tour VCUP-own: chưa có. Không có quyền đóng góp gắn tài khoản (ô trống) — vẫn đóng góp ẩn danh được như mọi khách |
-| ROLE_GOV_OFFICER | + `profile.VCU@own`; dữ liệu công khai như mọi người | Booking V*, Review V*, Báo cáo VE*, Dataset/Model V*: **OPEN (OI-11)** — **không cấp**; không xem dữ liệu cá nhân |
+| ROLE_GOV_OFFICER | + `profile.VCU@own`; dữ liệu công khai như mọi người. **Có phân công địa bàn** (`user_roles.scope_village_ids`, AD-IAM-04): + `tenant.V@village` — xem tổ chức đã duyệt trong các làng được phân công (FR-QL-09), không có liên hệ/danh tính thành viên | `assessment.V`, `txn_report.V`, `forecast.V` @village: khai báo, **chưa có chức năng — không cấp**. Booking V*, Review V*, Dataset/Model V*: không cấp. Không có giá trị "toàn hệ thống/toàn vùng" (OI-11 **ĐÃ ĐÓNG**) |
 
 ## 4. Hồ sơ quản trị (ROLE_ADMIN) → quyền
 
@@ -70,12 +70,12 @@ quyết định (AD-02, AD-03).
 |---|---|---|---|---|---|
 | `village.V` / `.C` / `.U` / `.A` | V C U A | V | V | V C U | — |
 | `resource.V` / `.C` / `.U` / `.A` / `.P` | V C U A P¹ | V | V A | V C U | — |
-| `resource.E` (xuất Excel 4.2) — AD-03 | ✓ | — | — | ✓ | — |
+| `resource.E` (xuất Excel 4.2) — CR-IAM-03 | ✓ | — | — | ✓ | — |
 | `media.V` / `.C` / `.U` / `.A` / `.P` | V C U A P¹ | V | V A | V C U | — |
-| `contribution.V` / `.U` (AD-02) / `.A` | V U A | V | V A | V U | — |
+| `contribution.V` / `.U` (CR-IAM-02) / `.A` | V U A | V | V **U** A | V | — |
 | `category.V` / `.C` / `.U` | V C U | V C U | V | V | — |
 | `iam_user.V` / `.U` (người không phải quản trị) | V U | V U | — | — | — |
-| `iam_user.U` cho tài khoản quản trị | ✓ | — | — | — | — |
+| `iam_user.U` cho tài khoản quản trị (gồm đặt lại MFA) | ✓ | — | — | — | — |
 | `iam_role.V` / `.U` (gán/thu hồi role nghiệp vụ) | V U | V U | — | — | — |
 | `iam_grant.V` / `.C` / `.U` (cấp/thu hồi quyền quản trị) | V C U | V | — | — | — |
 | `iam_profile.V` / `.C` / `.U` (UC-ADM-02/03) | V C U | V | — | — | — |
@@ -109,7 +109,7 @@ Mọi route `/api/admin/*` cũ yêu cầu principal đã xác thực + quyền d
 | adminGeneric | `PATCH/DELETE /admin/media/:id` | `media.U` | — |
 | adminKml | `POST /admin/import/kml/parse|commit` | `village.U` | — |
 | adminSurveys | `GET /admin/surveys`, `/:id`, `/forms`, `/:id/link-options`, media file | `contribution.V` | ✓ (lọc/kiểm làng của phiếu) |
-| adminSurveys | `PUT /admin/surveys/:id`, `PUT …/categories`, `DELETE …/media/:mediaId` | `contribution.U` | ✓ |
+| adminSurveys | `PUT /admin/surveys/:id`, `PUT …/categories`, `DELETE …/media/:mediaId` | `contribution.U` (CONTENT_MODERATOR/OWNER) | ✓ |
 | adminSurveys | `POST /admin/surveys/:id/review` (approve/return/reject) | `contribution.A` | ✓ |
 | adminSurveys | `GET /admin/resource-categories`, `…/events`, `…/impact` | `category.V` | — |
 | adminSurveys | `POST/PATCH /admin/resource-categories…`, deactivate/reactivate | `category.C` / `category.U` | — |
@@ -125,10 +125,17 @@ Mọi route `/api/admin/*` cũ yêu cầu principal đã xác thực + quyền d
 
 Route đóng góp công khai `/api/public/surveys/*` và `/api/v1/*` công khai: **không đổi** (không cần đăng nhập).
 
+Route Cơ quan QL (mới, AD-IAM-04): `GET /api/v1/gov/jurisdiction`, `GET /api/v1/gov/tenants`, `GET /api/v1/gov/tenants/:id` — cần
+ROLE_GOV_OFFICER có ≥ 1 làng được phân công; phạm vi lấy từ CSDL. Phân công: `POST /api/v1/users/:id/roles` (ROLE_GOV_OFFICER,
+`villageIds`, `reason`) và `PUT /api/v1/users/:id/roles/ROLE_GOV_OFFICER/jurisdiction` — `iam_role.U`.
+
 ## 6. Quyết định kiến trúc liên quan
 
 - **AD-01** Business role MERCHANT/TOUR_OPERATOR được suy ra từ membership tenant đã duyệt, không lưu trực tiếp.
-- **AD-02** `contribution.U` cho DATA_EDITOR/OWNER: Ch.8 ghi Admin "VA" cho Đóng góp, nhưng Module 4.1 đã nghiệm thu cho phép
-  quản trị chỉnh nội dung phiếu trước khi duyệt. Giữ hành vi 4.1, tách quyền U khỏi A. **Cần Human xác nhận** (IAM-OI-06).
-- **AD-03** `resource.E`: Ch.8 không ghi E cho Tài nguyên ở cột Admin; Module 4.2 (xuất Excel) đã được giao và nghiệm thu.
-  Cấp cho DATA_EDITOR/OWNER, không cấp cho Cơ quan QL (OI-11). **Cần Human xác nhận** (IAM-OI-07).
+- **AD-02 → CR-IAM-02 (ĐÃ PHÊ DUYỆT 2026-11-30)** `contribution.U` (hiệu đính trước duyệt) chỉ cho CONTENT_MODERATOR và OWNER;
+  DATA_EDITOR **không** còn quyền này (migration 023). Mọi lần sửa ghi audit. Khoá chung chuyển tiếp giữ năng lực 4.1.
+- **AD-03 → CR-IAM-03 (ĐÃ PHÊ DUYỆT 2026-11-30)** `resource.E`: yêu cầu bổ sung sau baseline Ch.8; cấp OWNER/DATA_EDITOR (hoặc hồ sơ
+  tuỳ chỉnh do Owner cấp), phạm vi làng ép ở backend, không xuất trường `restricted`/liên hệ/dữ liệu người dùng. Không cấp Cơ quan QL.
+- **AD-IAM-04 (OI-11)** và **AD-IAM-05 (MFA)**: xem `CHANGE_REQUESTS_AND_DECISIONS.md`.
+- **MFA:** mọi quyền ở §4 chỉ có hiệu lực trên phiên đã xác thực hai lớp (TOTP); tài khoản có grant nhưng chưa bật MFA nhận
+  `403 mfa_enrollment_required` trên mọi route quản trị.

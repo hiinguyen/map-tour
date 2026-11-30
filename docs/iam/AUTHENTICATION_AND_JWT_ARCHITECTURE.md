@@ -53,10 +53,35 @@ Khoá công khai công bố tại `GET /api/v1/auth/jwks.json` cho API Gateway t
 
 - Opaque 256 bit ngẫu nhiên; CSDL chỉ lưu SHA-256. Cookie `mt_refresh`: `HttpOnly; SameSite=Strict; Path=/api/v1/auth; Secure`
   (`AUTH_COOKIE_SECURE=false` chỉ cho local http).
-- Thời hạn: nhàn rỗi `AUTH_REFRESH_IDLE_SECONDS` (mặc định 7 ngày), tuyệt đối `AUTH_REFRESH_ABSOLUTE_SECONDS` (30 ngày).
+- Thời hạn phiên thường: nhàn rỗi `AUTH_REFRESH_IDLE_SECONDS` (mặc định 7 ngày), tuyệt đối `AUTH_REFRESH_ABSOLUTE_SECONDS` (30 ngày).
+- **Phiên quản trị** (`auth_sessions.privileged`, AD-IAM-05): nhàn rỗi `AUTH_ADMIN_IDLE_SECONDS` = **1800 s (30 phút)**, tính từ
+  `last_activity_at` — chỉ request API có xác thực mới cập nhật (ghi tối đa 1 lần/phút), **`/auth/refresh` không gia hạn**; tuyệt đối
+  `AUTH_ADMIN_ABSOLUTE_SECONDS` = **28800 s (8 giờ)** từ lúc tạo phiên. Kiểm tra ở **server** trên mọi request và khi refresh; hết hạn ⇒
+  `401 session_expired`, phiên bị thu hồi (`idle_timeout`/`absolute_timeout`) + audit `auth.session_expired`. Access token vẫn 10 phút.
 - Mỗi lần refresh **xoay vòng** token; dùng lại token cũ ⇒ thu hồi **toàn bộ họ phiên** (`family_id`) + audit `auth.refresh_reuse`.
 - Access token chỉ giữ trong **bộ nhớ** của SPA (không localStorage/sessionStorage); tải lại trang ⇒ gọi `/auth/refresh`.
 - Đăng xuất: thu hồi session hiện tại, xoá cookie. "Đăng xuất mọi nơi": thu hồi mọi session của user.
+
+## 4b. Xác thực hai lớp (MFA) — AD-IAM-05
+
+- **Phạm vi bắt buộc:** mọi user có ≥ 1 admin grant đang hiệu lực (OWNER, SYSTEM_ADMIN, CONTENT_MODERATOR, DATA_EDITOR,
+  DATA_AI_OPERATOR, hồ sơ tuỳ chỉnh). Tính từ CSDL mỗi request, không từ token.
+- **Phương thức:** TOTP RFC 6238 (SHA-1, 6 số, 30 s, cửa sổ ±1 bước), thư viện `otpauth@9.5.2`. Từ chối phát lại: bước thời gian đã dùng
+  (`last_used_step`) không dùng lại được. Không có mã cố định / mã mặc định.
+- **Lưu secret:** AES-256-GCM (IV ngẫu nhiên 12 byte, AAD gắn user id), khoá 32 byte trong tệp `AUTH_MFA_ENCRYPTION_KEY_FILE` (0600,
+  ngoài repo), `key_id` để xoay khoá sau này. Thiếu/sai khoá ⇒ **fail closed** (`503 mfa_not_configured`, không ai có quyền quản trị).
+  Secret chỉ trả **một lần** khi thiết lập; không có trong audit, log, API khác.
+- **Đăng nhập:** mật khẩu đúng + có TOTP ⇒ `200 {mfaRequired, challengeToken, expiresIn:300}`, chưa có phiên/cookie; `POST /auth/mfa/verify`
+  với mã TOTP hoặc mã khôi phục ⇒ tạo phiên `privileged` + `mfa_verified_at`. Challenge lưu SHA-256, dùng 1 lần, tối đa 5 lần thử, rate
+  limit theo IP; lần sai cộng vào bộ đếm khoá tài khoản.
+- **Chưa bật MFA:** đăng nhập được nhưng **không có quyền quản trị** (`403 mfa_enrollment_required`) cho tới khi thiết lập
+  (`/users/me/mfa/totp/setup` cần mật khẩu hiện tại → `/confirm` với mã) — xác nhận xong thì phiên hiện tại được nâng cấp, các phiên khác bị thu hồi.
+- **Mã khôi phục:** 10 mã × 60 bit, lưu SHA-256, hiện một lần, dùng một lần; tạo lại cần mã TOTP.
+- **Đổi quyền:** grant mới cấp giữa phiên **không** có hiệu lực cho tới khi đăng nhập lại có MFA; thu hồi grant / khoá / thu hồi phiên có hiệu lực ngay.
+- **Khôi phục:** Owner đặt lại MFA cho quản trị khác (`POST /users/:id/mfa/reset`, cần lý do, không tự đặt lại cho mình, thu hồi mọi
+  phiên của người đó). Owner cuối cùng mất thiết bị ⇒ người vận hành trên máy chủ chạy `iam:reset-mfa` / `iam:reset-password`
+  (cờ xác nhận production, audit `system`). Không tự tắt MFA khi đang có quyền quản trị.
+- **Chưa có:** WebAuthn/passkey, MFA cho người dùng thường, quên mật khẩu tự phục vụ qua email (cần hạ tầng email — IAM-OI-01).
 
 ## 5. CSRF
 
@@ -67,7 +92,10 @@ Khoá công khai công bố tại `GET /api/v1/auth/jwks.json` cho API Gateway t
 
 ## 6. Chống brute-force / credential stuffing
 
-- Theo IP: `POST /auth/login` 20 lần / 5 phút; `/auth/register` 10 lần / giờ (bộ nhớ trong tiến trình — giới hạn: không chia sẻ giữa nhiều bản sao).
+- Theo IP: `POST /auth/login` 20 lần / 5 phút; `/auth/register` 10 lần / giờ; `/auth/mfa/verify` 10 lần / 5 phút.
+  Bộ nhớ trong tiến trình ⇒ **giới hạn đã kiểm thử** (`rateLimit.int.test.ts`): mất khi khởi động lại; không chia sẻ giữa nhiều tiến trình
+  (mỗi bản sao đếm riêng — khoá theo tài khoản trong PostgreSQL thì dùng chung). Sau reverse proxy phải đặt `TRUST_PROXY` (số hop hoặc
+  `loopback`); không đặt ⇒ `X-Forwarded-For` bị bỏ qua (không lách được) nhưng mọi người dùng chung IP của proxy. Mục tiêu: Redis (G-02).
 - Theo tài khoản: 5 lần sai liên tiếp ⇒ khoá tạm `locked_until = now + 15 phút` (tăng gấp đôi tới 24 giờ); đăng nhập đúng ⇒ reset.
 - Phản hồi luôn chung: `401 {"error":{"code":"invalid_credentials"}}` cho sai mật khẩu / không tồn tại / khoá tạm; tài khoản bị quản trị
   khoá ⇒ `403 account_locked` **chỉ khi mật khẩu đúng** (không tiết lộ cho kẻ đoán).
@@ -77,10 +105,13 @@ Khoá công khai công bố tại `GET /api/v1/auth/jwks.json` cho API Gateway t
 
 | Method | Path | Mô tả | Xác thực |
 |---|---|---|---|
-| GET | `/api/v1/auth/config` | `{ registrationOpen, legacyAdminKeyEnabled, accessTtlSeconds }` | không |
+| GET | `/api/v1/auth/config` | `{ registrationOpen, mfaRequiredForAdmins, legacyAdminKeyEnabled, accessTtlSeconds }` | không |
 | GET | `/api/v1/auth/jwks.json` | khoá công khai | không |
-| POST | `/api/v1/auth/register` | du khách / người dân | không (rate limit) |
-| POST | `/api/v1/auth/login` | trả `{accessToken, expiresIn, user}` + cookie | không (rate limit) |
+| POST | `/api/v1/auth/register` | du khách / người dân — luôn `202` chung, không token (CR-IAM-01); mặc định đóng khi `NODE_ENV=production` | không (rate limit) |
+| POST | `/api/v1/auth/login` | trả `{accessToken, expiresIn, user}` + cookie, hoặc `{mfaRequired, challengeToken}` | không (rate limit) |
+| POST | `/api/v1/auth/mfa/verify` | bước 2 (TOTP / mã khôi phục) | challenge (rate limit) |
+| GET/POST | `/api/v1/users/me/mfa`, `…/totp/setup`, `…/totp/confirm`, `…/recovery-codes`, `…/disable` | quản lý MFA của tôi | Bearer |
+| POST | `/api/v1/users/:id/mfa/reset` | Owner đặt lại MFA người khác | Bearer + `iam_user.U_admin` |
 | POST | `/api/v1/auth/refresh` | xoay vòng | cookie + CSRF |
 | POST | `/api/v1/auth/logout` | thu hồi phiên hiện tại | cookie + CSRF (Bearer tuỳ chọn) |
 | GET/PATCH | `/api/v1/users/me` | hồ sơ của tôi (`profile.V/U@own`) | Bearer |

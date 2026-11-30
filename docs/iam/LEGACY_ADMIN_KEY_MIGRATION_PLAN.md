@@ -21,6 +21,11 @@ Quy tắc chung (cả hai chế độ):
   quyền tài khoản, không thể trở thành Owner).
 - Thiếu `ADMIN_IMPORT_KEY` ⇒ như `disabled`.
 
+### Lưu ý sau khi có MFA (AD-IAM-05, 2026-11-30)
+Khoá chung **không đi qua MFA** (không có danh tính). Vì vậy khi khoá còn `enabled`, MFA của tài khoản quản trị chưa bảo vệ được các
+route cũ — đây là rủi ro **HIGH** trong `SECURITY_TEST_REPORT.md` §6. Điều kiện tắt khoá: mọi người dùng khoá chung đã có tài khoản
+quản trị riêng **đã bật MFA**. Hồ sơ DATA_EDITOR mất `contribution.U` (CR-IAM-02) nhưng khoá chung vẫn giữ năng lực 4.1 cho tới khi tắt.
+
 ## 3. Lộ trình
 
 | Bước | Môi trường | Hành động | Ai |

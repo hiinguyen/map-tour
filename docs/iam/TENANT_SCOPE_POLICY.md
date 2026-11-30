@@ -36,11 +36,18 @@ KT §11.1 (tenant, provider_id dưới tenant), KT §12.1 (scope modifiers), KT 
 - ROLE_MERCHANT / ROLE_TOUR_OPERATOR có hiệu lực ⇔ ≥1 membership active trong tenant active cùng loại (AD-01).
 - Tenant `suspended`: mọi quyền `@tenant` của thành viên bị từ chối ngay.
 
-## 4. Cơ quan quản lý (ROLE_GOV_OFFICER)
+## 4. Cơ quan quản lý (ROLE_GOV_OFFICER) — OI-11 ĐÃ ĐÓNG (AD-IAM-04, 2026-11-30)
 
-- Chỉ quản trị cấp role (SYSTEM_ADMIN/OWNER). Lưu tuỳ chọn danh sách địa bàn (`village_ids`) để dùng khi OI-11 chốt.
-- Hiện **chỉ xem dữ liệu công khai** như mọi người; không xem dữ liệu cá nhân, đóng góp chưa duyệt, booking, báo cáo giao dịch.
-- **OI-11 (OPEN):** phạm vi dữ liệu từng cấp cơ quan. Không mặc định cán bộ quản lý xem toàn bộ dữ liệu cá nhân.
+- Role và **địa bàn** chỉ do quản trị có `iam_role.U` (OWNER/SYSTEM_ADMIN) phân công; **bắt buộc lý do**; audit trước/sau
+  (`iam.role.grant`, `iam.role.gov_jurisdiction_update`), `verification = admin_assigned`.
+- Địa bàn = `user_roles.scope_village_ids` — danh sách làng **tường minh**. Không có giá trị "toàn hệ thống" hay "toàn vùng ĐBSH";
+  quản lý nhiều địa bàn ⇒ liệt kê từng làng trong một phân công có lý do.
+- **Chưa phân công** ⇒ chỉ dữ liệu công khai như mọi người (`/api/v1/gov/*` ⇒ `403 no_jurisdiction`).
+- **Có phân công** ⇒ `tenant.V@village`: danh sách/chi tiết tổ chức (hộ KD, lữ hành) **đã duyệt** trong các làng đó
+  (`/api/v1/gov/tenants`) — chỉ tên, loại, làng, trạng thái, ngày duyệt, số thành viên; **không** liên hệ, **không** danh tính thành viên.
+- Ngoài phạm vi: chi tiết ⇒ 404; bộ lọc `villageId` ngoài phạm vi ⇒ `403 out_of_scope`. Phạm vi đọc từ CSDL mỗi request ⇒ gỡ phân
+  công có hiệu lực ngay. Cơ quan QL **không** có quyền `/api/admin/*`, không xuất Excel, không xem đóng góp chưa duyệt / dữ liệu cá nhân.
+- `assessment.V`, `txn_report.V`, `forecast.V` @village được khai báo cho chức năng tương lai — chưa có endpoint, không cấp.
 
 ## 5. Phạm vi quản trị theo làng
 
