@@ -14,14 +14,17 @@ import {
 import { generateEd25519PrivateKeyPem } from '../src/iam/keys.js';
 import { generateMfaEncryptionKeyBase64 } from '../src/iam/mfaCrypto.js';
 
+const LOCAL_TEST_DB_MARKER = 'map-tour-local-test';
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SERVER_ROOT = path.resolve(THIS_DIR, '..');
 const DEFAULT_PERSISTENT_DIR = path.join(SERVER_ROOT, '.local-pg');
 
 interface CliOptions {
   ephemeral: boolean;
+  dataDir: string | null;
   keyFile: string | null;
   ownerFile: string | null;
+  seedRoleAccounts: string | null;
   apiPort: number;
 }
 
@@ -33,14 +36,21 @@ interface StoredDbCredentials {
 
 function parseCliArgs(argv: string[]): CliOptions {
   let ephemeral = false;
+  let dataDir: string | null = null;
   let keyFile: string | null = null;
   let ownerFile: string | null = null;
+  let seedRoleAccounts: string | null = null;
   let apiPort = Number(process.env.API_PORT ?? 8787);
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--ephemeral') {
       ephemeral = true;
+    } else if (arg === '--data-dir' && argv[i + 1]) {
+      dataDir = path.resolve(argv[i + 1]);
+      i += 1;
+    } else if (arg.startsWith('--data-dir=')) {
+      dataDir = path.resolve(arg.slice('--data-dir='.length));
     } else if (arg === '--key-file' && argv[i + 1]) {
       keyFile = path.resolve(argv[i + 1]);
       i += 1;
@@ -51,6 +61,11 @@ function parseCliArgs(argv: string[]): CliOptions {
       i += 1;
     } else if (arg.startsWith('--owner-file=')) {
       ownerFile = path.resolve(arg.slice('--owner-file='.length));
+    } else if (arg === '--seed-role-accounts' && argv[i + 1]) {
+      seedRoleAccounts = path.resolve(argv[i + 1]);
+      i += 1;
+    } else if (arg.startsWith('--seed-role-accounts=')) {
+      seedRoleAccounts = path.resolve(arg.slice('--seed-role-accounts='.length));
     } else if (arg === '--port' && argv[i + 1]) {
       apiPort = Number(argv[i + 1]);
       i += 1;
@@ -59,11 +74,15 @@ function parseCliArgs(argv: string[]): CliOptions {
     }
   }
 
+  if (ephemeral && dataDir) {
+    throw new Error('Cannot combine --ephemeral and --data-dir.');
+  }
+
   if (!Number.isInteger(apiPort) || apiPort <= 0 || apiPort > 65535) {
     throw new Error(`Invalid API port: ${apiPort}`);
   }
 
-  return { ephemeral, keyFile, ownerFile, apiPort };
+  return { ephemeral, dataDir, keyFile, ownerFile, seedRoleAccounts, apiPort };
 }
 
 async function pathExists(targetPath: string): Promise<boolean> {
@@ -136,13 +155,18 @@ async function loadOrCreateDbCredentials(
 }
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('Refusing to start dev-local when NODE_ENV=production.');
+    process.exit(1);
+  }
+
   const options = parseCliArgs(process.argv.slice(2));
   const host = '127.0.0.1';
   const pgPort = await getFreePort(host);
 
   const baseDir = options.ephemeral
     ? await fs.mkdtemp(path.join(os.tmpdir(), 'mt-local-'))
-    : DEFAULT_PERSISTENT_DIR;
+    : (options.dataDir ?? DEFAULT_PERSISTENT_DIR);
   const dataDir = path.join(baseDir, 'data');
   // Keep Unix socket path short (< 107 bytes on Linux) by placing it under os.tmpdir()
   const socketDir = options.ephemeral
@@ -269,6 +293,8 @@ async function main() {
     try {
       if (!hasExistingCluster) {
         await applyInitAndMigrations(client);
+        const safeDbIdent = `"${creds.database.replace(/"/g, '""')}"`;
+        await client.query(`COMMENT ON DATABASE ${safeDbIdent} IS '${LOCAL_TEST_DB_MARKER}'`);
       } else {
         await applyPendingMigrations(client);
       }
@@ -294,14 +320,21 @@ async function main() {
     process.env.RESOURCE_UPLOADS_DIR = resourceUploadsDir;
     process.env.LOCAL_DATASET = options.ephemeral ? 'ephemeral' : 'persistent';
 
-    const [{ createApp }, { pool }, { bootstrapOwner }, { defaultMfaKeyProvider }, { enrollActiveTotpDirect }] =
-      await Promise.all([
-        import('../src/app.js'),
-        import('../src/db.js'),
-        import('../src/iam/bootstrapOwner.js'),
-        import('../src/iam/mfaCrypto.js'),
-        import('../src/iam/mfaService.js'),
-      ]);
+    const [
+      { createApp },
+      { pool },
+      { bootstrapOwner },
+      { defaultMfaKeyProvider },
+      { enrollActiveTotpDirect },
+      { seedRoleAccounts },
+    ] = await Promise.all([
+      import('../src/app.js'),
+      import('../src/db.js'),
+      import('../src/iam/bootstrapOwner.js'),
+      import('../src/iam/mfaCrypto.js'),
+      import('../src/iam/mfaService.js'),
+      import('../src/iam/demoRoleAccounts.js'),
+    ]);
     dbPoolEnd = () => pool.end();
 
     if (options.ephemeral && options.ownerFile) {
@@ -333,10 +366,22 @@ async function main() {
       server.on('error', reject);
     });
 
-    console.log(`LOCAL API READY http://${host}:${options.apiPort}`);
+    const apiBaseUrl = `http://${host}:${options.apiPort}`;
+    console.log(`LOCAL API READY ${apiBaseUrl}`);
     console.log(`ADMIN KEY FILE: ${keyFilePath}`);
     if (options.ephemeral && options.ownerFile) {
       console.log(`OWNER FILE: ${options.ownerFile}`);
+    }
+
+    if (options.seedRoleAccounts) {
+      await seedRoleAccounts({
+        pool,
+        baseUrl: apiBaseUrl,
+        credentialsFile: options.seedRoleAccounts,
+        dbHost: host,
+        isEmbeddedLocalCluster: true,
+        nodeEnv: process.env.NODE_ENV,
+      });
     }
   } catch (error) {
     const tail = pgLogs.slice(-10).join('').trim();
