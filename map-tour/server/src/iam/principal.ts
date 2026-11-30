@@ -62,6 +62,10 @@ export interface Principal {
   tenants: PrincipalTenantMembership[];
   govJurisdiction: GovJurisdictionVillage[];
   permissions: string[];
+  mfaEnabled: boolean;
+  mfaEnrollmentRequired: boolean;
+  mfaReauthRequired: boolean;
+  mfaConfigMissingForAdmin: boolean;
 }
 
 export interface LegacyKeyPrincipal {
@@ -102,6 +106,8 @@ export interface UserDto {
     memberRole: TenantMemberRole;
   }>;
   jurisdiction?: GovJurisdictionVillage[];
+  mfaEnabled: boolean;
+  mfaEnrollmentRequired: boolean;
   permissions: string[];
 }
 
@@ -127,6 +133,7 @@ interface AdminGrantRow {
   profile_code: string;
   scope_type: AdminScopeType;
   scope_village_ids: string[] | null;
+  granted_at: Date;
   permissions: string[] | null;
 }
 
@@ -139,15 +146,35 @@ interface TenantMembershipRow {
   village_id: string | null;
 }
 
+export interface LoadPrincipalOptions {
+  sessionId?: string;
+  mfaConfigured?: boolean;
+}
+
 /**
  * Loads the complete IAM principal (user + active business roles + derived MERCHANT/TOUR_OPERATOR
- * + active admin grants with profile permissions + active tenant memberships) in one helper.
+ * + active admin grants with profile permissions + active tenant memberships + MFA state).
+ *
+ * When `sessionId` is provided (live authenticated request/login/refresh):
+ * - Enforces fail-closed MFA gating for privileged users (AT-IAM-07):
+ *   - Missing MFA encryption key (`mfaConfigured === false`) => no effective admin grants (`mfaConfigMissingForAdmin = true`).
+ *   - Privileged user without active TOTP factor => no effective admin grants (`mfaEnrollmentRequired = true`).
+ *   - Session not privileged or not MFA-verified => no effective admin grants (`mfaReauthRequired = true`).
+ *   - Admin grants created AFTER `session.mfa_verified_at` do not activate mid-session (require re-login with MFA).
+ *   - Revoked grants take effect immediately (filtered out by `g.status = 'active'`).
  */
 export async function loadPrincipal(
   db: Queryable,
   userId: string,
-  sessionId?: string,
+  sessionIdOrOptions?: string | LoadPrincipalOptions,
 ): Promise<Principal | null> {
+  const opts: LoadPrincipalOptions =
+    typeof sessionIdOrOptions === 'string'
+      ? { sessionId: sessionIdOrOptions }
+      : (sessionIdOrOptions ?? {});
+  const sessionId = opts.sessionId;
+  const mfaConfigured = opts.mfaConfigured ?? true;
+
   const userRes = await db.query<UserRow>(
     `SELECT id, email, email_normalized, full_name, phone, status, status_reason
        FROM users
@@ -159,7 +186,7 @@ export async function loadPrincipal(
   }
   const user = userRes.rows[0];
 
-  const [rolesRes, grantsRes, membershipsRes] = await Promise.all([
+  const [rolesRes, grantsRes, membershipsRes, mfaRes, sessionRes] = await Promise.all([
     db.query<UserRoleRow>(
       `SELECT role_code, village_id, scope_village_ids, verification
          FROM user_roles
@@ -172,6 +199,7 @@ export async function loadPrincipal(
               g.profile_code,
               g.scope_type,
               g.scope_village_ids,
+              g.granted_at,
               COALESCE(
                 array_agg(DISTINCT p.permission ORDER BY p.permission)
                   FILTER (WHERE p.permission IS NOT NULL),
@@ -184,7 +212,7 @@ export async function loadPrincipal(
            ON p.profile_code = ap.code
         WHERE g.user_id = $1
           AND g.status = 'active'
-        GROUP BY g.id, g.profile_code, g.scope_type, g.scope_village_ids
+        GROUP BY g.id, g.profile_code, g.scope_type, g.scope_village_ids, g.granted_at
         ORDER BY g.profile_code ASC, g.granted_at ASC`,
       [userId],
     ),
@@ -202,6 +230,24 @@ export async function loadPrincipal(
         ORDER BY t.created_at ASC`,
       [userId],
     ),
+    db.query<{ id: string }>(
+      `SELECT id
+         FROM user_mfa_factors
+        WHERE user_id = $1
+          AND type = 'totp'
+          AND status = 'active'
+        LIMIT 1`,
+      [userId],
+    ),
+    sessionId
+      ? db.query<{ privileged: boolean; mfa_verified_at: Date | null }>(
+          `SELECT privileged, mfa_verified_at
+             FROM auth_sessions
+            WHERE id = $1 AND user_id = $2
+            LIMIT 1`,
+          [sessionId, userId],
+        )
+      : Promise.resolve({ rowCount: 0, rows: [] as Array<{ privileged: boolean; mfa_verified_at: Date | null }> }),
   ]);
 
   const businessRoles: PrincipalBusinessRole[] = rolesRes.rows.map((row) => ({
@@ -228,7 +274,41 @@ export async function loadPrincipal(
     }));
   }
 
-  const adminGrants: PrincipalAdminGrant[] = grantsRes.rows.map((row) => ({
+  const mfaEnabled = (mfaRes.rowCount ?? 0) > 0;
+  const rawGrants = grantsRes.rows;
+  const hasRawAdminGrants = rawGrants.length > 0;
+
+  let effectiveGrantRows: AdminGrantRow[] = rawGrants;
+  let mfaEnrollmentRequired = false;
+  let mfaReauthRequired = false;
+  let mfaConfigMissingForAdmin = false;
+
+  if (sessionId && hasRawAdminGrants) {
+    const sessionRow = sessionRes.rows[0] ?? null;
+    if (!mfaConfigured) {
+      mfaConfigMissingForAdmin = true;
+      mfaEnrollmentRequired = !mfaEnabled;
+      effectiveGrantRows = [];
+    } else if (!mfaEnabled) {
+      mfaEnrollmentRequired = true;
+      effectiveGrantRows = [];
+    } else if (!sessionRow || !sessionRow.privileged || !sessionRow.mfa_verified_at) {
+      mfaReauthRequired = true;
+      effectiveGrantRows = [];
+    } else {
+      const mfaVerifiedMs = new Date(sessionRow.mfa_verified_at).getTime();
+      effectiveGrantRows = rawGrants.filter(
+        (g) => new Date(g.granted_at).getTime() <= mfaVerifiedMs,
+      );
+      if (effectiveGrantRows.length === 0) {
+        mfaReauthRequired = true;
+      }
+    }
+  } else if (!sessionId && hasRawAdminGrants && !mfaEnabled) {
+    mfaEnrollmentRequired = true;
+  }
+
+  const adminGrants: PrincipalAdminGrant[] = effectiveGrantRows.map((row) => ({
     grantId: row.id,
     code: row.profile_code,
     scopeType: row.scope_type,
@@ -286,6 +366,10 @@ export async function loadPrincipal(
     tenants,
     govJurisdiction,
     permissions: [...permissionSet].sort(),
+    mfaEnabled,
+    mfaEnrollmentRequired,
+    mfaReauthRequired,
+    mfaConfigMissingForAdmin,
   };
 }
 
@@ -318,6 +402,8 @@ export function toUserDto(principal: Principal): UserDto {
           })),
         }
       : {}),
+    mfaEnabled: principal.mfaEnabled,
+    mfaEnrollmentRequired: principal.mfaEnrollmentRequired,
     permissions: formatScopedPermissions(principal),
   };
 }

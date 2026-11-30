@@ -21,6 +21,7 @@ import { privilegedActionAudit } from './middleware/adminAudit.js';
 import { createAuthenticateAdmin } from './middleware/authenticate.js';
 import { IamError, sendIamError } from './iam/errors.js';
 import type { KeyProvider } from './iam/keys.js';
+import type { MfaKeyProvider } from './iam/mfaCrypto.js';
 import { createAuthRouter } from './iam/routes/auth.js';
 import { createUsersRouter } from './iam/routes/users.js';
 import { createRolesRouter } from './iam/routes/roles.js';
@@ -40,12 +41,18 @@ export interface CreateAppOptions {
   apiV1RateLimitWindowMs?: number;
   /** Optional key provider override for IAM auth/users routers (e.g. integration tests). */
   authKeyProvider?: KeyProvider;
+  /** Optional MFA AES-256-GCM key provider override (e.g. integration tests). */
+  authMfaKeyProvider?: MfaKeyProvider;
+  /** Optional controllable clock (ms) for deterministic TOTP step tests. */
+  authMfaNow?: () => number;
   /** Optional CORS origin override for IAM routers. */
   authCorsOrigin?: string;
   /** Optional login rate-limit override for IAM auth router. */
   authLoginRateLimitMax?: number;
   /** Optional register rate-limit override for IAM auth router. */
   authRegisterRateLimitMax?: number;
+  /** Optional MFA verify rate-limit override for IAM auth router. */
+  authMfaVerifyRateLimitMax?: number;
   /** Optional Express `trust proxy` override (defaults to `parseTrustProxy(process.env.TRUST_PROXY)`). */
   trustProxy?: TrustProxySetting;
 }
@@ -75,9 +82,12 @@ export function createApp(options?: CreateAppOptions): express.Express {
     '/api/v1/auth',
     createAuthRouter({
       keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      mfaNow: options?.authMfaNow,
       corsOrigin: options?.authCorsOrigin,
       loginRateLimitMax: options?.authLoginRateLimitMax,
       registerRateLimitMax: options?.authRegisterRateLimitMax,
+      mfaVerifyRateLimitMax: options?.authMfaVerifyRateLimitMax,
     }),
   );
   app.use(
@@ -85,6 +95,8 @@ export function createApp(options?: CreateAppOptions): express.Express {
     privilegedActionAudit,
     createUsersRouter({
       keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      mfaNow: options?.authMfaNow,
       corsOrigin: options?.authCorsOrigin,
     }),
   );
@@ -93,6 +105,7 @@ export function createApp(options?: CreateAppOptions): express.Express {
     privilegedActionAudit,
     createRolesRouter({
       keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
       corsOrigin: options?.authCorsOrigin,
     }),
   );
@@ -101,6 +114,7 @@ export function createApp(options?: CreateAppOptions): express.Express {
     privilegedActionAudit,
     createAdminProfilesRouter({
       keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
       corsOrigin: options?.authCorsOrigin,
     }),
   );
@@ -109,6 +123,7 @@ export function createApp(options?: CreateAppOptions): express.Express {
     privilegedActionAudit,
     createTenantsRouter({
       keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
       corsOrigin: options?.authCorsOrigin,
     }),
   );
@@ -117,6 +132,7 @@ export function createApp(options?: CreateAppOptions): express.Express {
     privilegedActionAudit,
     createAuditRouter({
       keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
       corsOrigin: options?.authCorsOrigin,
     }),
   );
@@ -125,6 +141,7 @@ export function createApp(options?: CreateAppOptions): express.Express {
     privilegedActionAudit,
     createGovRouter({
       keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
       corsOrigin: options?.authCorsOrigin,
     }),
   );
@@ -169,7 +186,10 @@ export function createApp(options?: CreateAppOptions): express.Express {
   app.use(
     '/api',
     privilegedActionAudit,
-    createAuthenticateAdmin({ keyProvider: options?.authKeyProvider }),
+    createAuthenticateAdmin({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+    }),
   );
   app.use('/api', adminRouter);
   app.use('/api', adminSitesRouter);

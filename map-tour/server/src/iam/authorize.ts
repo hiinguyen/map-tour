@@ -219,6 +219,36 @@ export function requirePermission(
         return;
       }
 
+      if (principal.kind === 'user') {
+        if (principal.mfaConfigMissingForAdmin) {
+          sendIamError(
+            res,
+            503,
+            'mfa_not_configured',
+            'Hệ thống xác thực hai lớp (MFA) chưa được cấu hình khoá mã hoá.',
+          );
+          return;
+        }
+        if (principal.mfaEnrollmentRequired) {
+          sendIamError(
+            res,
+            403,
+            'mfa_enrollment_required',
+            'Tài khoản quản trị bắt buộc thiết lập xác thực hai lớp (MFA) trước khi sử dụng chức năng quản trị.',
+          );
+          return;
+        }
+        if (principal.mfaReauthRequired) {
+          sendIamError(
+            res,
+            403,
+            'mfa_reauth_required',
+            'Quyền quản trị yêu cầu đăng nhập lại và xác thực hai lớp (MFA).',
+          );
+          return;
+        }
+      }
+
       const permMap = effectivePermissions(principal);
       const effectiveScope = intersectScopes(permMap, requiredPerms);
       if (!effectiveScope) {

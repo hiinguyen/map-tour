@@ -3,6 +3,12 @@ import { resolveRegistrationOpen } from '../env.js';
 import { recordAuditEvent } from './audit.js';
 import { IamError } from './errors.js';
 import type { KeyProvider } from './keys.js';
+import { defaultMfaKeyProvider, type MfaKeyProvider } from './mfaCrypto.js';
+import {
+  createMfaChallenge,
+  hasActiveAdminGrants,
+  hasActiveTotpFactor,
+} from './mfaService.js';
 import {
   assertPasswordPolicy,
   hashPassword,
@@ -37,7 +43,16 @@ export interface AuthTokenResult {
   expiresIn: number;
   refreshToken: string;
   user: UserDto;
+  mfaEnrollmentRequired?: boolean;
 }
+
+export interface MfaChallengeResult {
+  mfaRequired: true;
+  challengeToken: string;
+  expiresIn: number;
+}
+
+export type LoginResult = AuthTokenResult | MfaChallengeResult;
 
 export const REGISTER_ACCEPTED_MESSAGE =
   'Đã ghi nhận yêu cầu đăng ký. Nếu thông tin hợp lệ, bạn có thể đăng nhập bằng email và mật khẩu vừa đặt.';
@@ -263,7 +278,9 @@ export async function loginUser(
   keyProvider: KeyProvider,
   input: { email?: unknown; password?: unknown },
   meta: RequestMeta,
-): Promise<AuthTokenResult> {
+  mfaKeyProvider: MfaKeyProvider = defaultMfaKeyProvider,
+  mfaNow: () => number = () => Date.now(),
+): Promise<LoginResult> {
   const keyMaterial = await keyProvider.getKeyMaterial();
 
   if (
@@ -420,6 +437,33 @@ export async function loginUser(
     throw new IamError(403, 'account_deactivated', 'Tài khoản đã bị vô hiệu hoá.');
   }
 
+  // Check if user has an ACTIVE TOTP factor => require MFA challenge before creating any session/tokens
+  const hasTotp = await hasActiveTotpFactor(pool, user.id);
+  if (hasTotp) {
+    // Fail closed if MFA encryption key is missing (503 mfa_not_configured)
+    await mfaKeyProvider.getKey();
+    const challenge = await createMfaChallenge(pool, user.id, meta.ip, mfaNow);
+    await recordAuditEvent(pool, {
+      actorUserId: user.id,
+      actorKind: 'user',
+      actorLabel: user.email_normalized,
+      action: 'auth.mfa_challenge_issued',
+      targetType: 'user',
+      targetId: user.id,
+      outcome: 'success',
+      httpMethod: meta.httpMethod ?? 'POST',
+      route: meta.route ?? '/api/v1/auth/login',
+      statusCode: 200,
+      correlationId: meta.correlationId,
+      ip: meta.ip,
+    });
+    return {
+      mfaRequired: true,
+      challengeToken: challenge.challengeToken,
+      expiresIn: challenge.expiresIn,
+    };
+  }
+
   await pool.query(
     `UPDATE users
         SET failed_login_count = 0,
@@ -429,13 +473,21 @@ export async function loginUser(
     [user.id],
   );
 
+  const isPrivileged = await hasActiveAdminGrants(pool, user.id);
+  const mfaConfigured = await mfaKeyProvider.isConfigured();
+
   const session = await createSession(pool, {
     userId: user.id,
     ip: meta.ip,
     userAgent: meta.userAgent,
+    privileged: isPrivileged,
+    mfaVerifiedAt: null,
   });
 
-  const principal = await loadPrincipal(pool, user.id, session.sessionId);
+  const principal = await loadPrincipal(pool, user.id, {
+    sessionId: session.sessionId,
+    mfaConfigured,
+  });
   if (!principal) {
     throw new IamError(500, 'internal_error', 'Không thể tải thông tin tài khoản.');
   }
@@ -460,7 +512,10 @@ export async function loginUser(
     statusCode: 200,
     correlationId: meta.correlationId,
     ip: meta.ip,
-    detail: { roles: principal.roles },
+    detail: {
+      roles: principal.roles,
+      ...(principal.mfaEnrollmentRequired ? { mfaEnrollmentRequired: true } : {}),
+    },
   });
 
   if (principal.adminGrants.length > 0) {
@@ -491,6 +546,7 @@ export async function loginUser(
     expiresIn: signed.expiresIn,
     refreshToken: session.refreshToken,
     user: toUserDto(principal),
+    ...(principal.mfaEnrollmentRequired ? { mfaEnrollmentRequired: true } : {}),
   };
 }
 
@@ -499,6 +555,7 @@ export async function refreshUserSession(
   keyProvider: KeyProvider,
   refreshToken: string,
   meta: RequestMeta,
+  mfaKeyProvider: MfaKeyProvider = defaultMfaKeyProvider,
 ): Promise<AuthTokenResult> {
   const keyMaterial = await keyProvider.getKeyMaterial();
 
@@ -506,6 +563,7 @@ export async function refreshUserSession(
     refreshToken,
     ip: meta.ip,
     userAgent: meta.userAgent,
+    correlationId: meta.correlationId,
   });
 
   if (rotated.status === 'reuse_detected') {
@@ -532,7 +590,11 @@ export async function refreshUserSession(
   }
 
   const sessionId = rotated.sessionId!;
-  const principal = await loadPrincipal(pool, rotated.userId, sessionId);
+  const mfaConfigured = await mfaKeyProvider.isConfigured();
+  const principal = await loadPrincipal(pool, rotated.userId, {
+    sessionId,
+    mfaConfigured,
+  });
   if (!principal || principal.status !== 'active') {
     throw new IamError(401, 'session_revoked', 'Tài khoản không còn hoạt động.');
   }
@@ -549,6 +611,7 @@ export async function refreshUserSession(
     expiresIn: signed.expiresIn,
     refreshToken: rotated.refreshToken!,
     user: toUserDto(principal),
+    ...(principal.mfaEnrollmentRequired ? { mfaEnrollmentRequired: true } : {}),
   };
 }
 

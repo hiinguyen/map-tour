@@ -6,6 +6,7 @@ import { requirePermission } from '../authorize.js';
 import { IamError, iamErrorHandler, iamNotFoundHandler } from '../errors.js';
 import type { RequestMeta } from '../identityService.js';
 import { defaultKeyProvider, type KeyProvider } from '../keys.js';
+import { defaultMfaKeyProvider, type MfaKeyProvider } from '../mfaCrypto.js';
 import type { Principal } from '../principal.js';
 import {
   createAdminProfile,
@@ -17,6 +18,7 @@ import { getAllowedOrigins } from './cookies.js';
 
 export interface AdminProfilesRouterOptions {
   keyProvider?: KeyProvider;
+  mfaKeyProvider?: MfaKeyProvider;
   corsOrigin?: string;
 }
 
@@ -40,6 +42,7 @@ function buildRequestMeta(req: Request, route: string): RequestMeta {
 export function createAdminProfilesRouter(options?: AdminProfilesRouterOptions): Router {
   const router = Router();
   const keyProvider = options?.keyProvider ?? defaultKeyProvider;
+  const mfaKeyProvider = options?.mfaKeyProvider ?? defaultMfaKeyProvider;
   const allowedOrigins = getAllowedOrigins(options?.corsOrigin);
 
   router.use(
@@ -49,7 +52,7 @@ export function createAdminProfilesRouter(options?: AdminProfilesRouterOptions):
     }),
   );
   router.use(express.json({ limit: '32kb' }));
-  router.use(authenticateBearer({ required: true, keyProvider }));
+  router.use(authenticateBearer({ required: true, keyProvider, mfaKeyProvider }));
 
   // GET /api/v1/admin-profiles
   router.get('/', requirePermission('iam_profile.V'), async (_req, res, next) => {

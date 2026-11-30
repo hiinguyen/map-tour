@@ -4,11 +4,16 @@ import type http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import * as OTPAuth from 'otpauth';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import { pool } from '../db.js';
 import { env } from '../env.js';
 import { createFileKeyProvider, generateEd25519PrivateKeyPem } from './keys.js';
+import {
+  createFileMfaKeyProvider,
+  generateMfaEncryptionKeyBase64,
+} from './mfaCrypto.js';
 
 interface CookieJar {
   refresh?: string;
@@ -77,12 +82,16 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mt-iam-test-'));
     keyFilePath = path.join(tmpDir, 'ed25519-test.pem');
     await fs.writeFile(keyFilePath, generateEd25519PrivateKeyPem(), { mode: 0o600 });
+    const mfaKeyFilePath = path.join(tmpDir, 'mfa-key.b64');
+    await fs.writeFile(mfaKeyFilePath, generateMfaEncryptionKeyBase64(), { mode: 0o600 });
 
     const configuredApp = createApp({
       authKeyProvider: createFileKeyProvider(() => keyFilePath),
+      authMfaKeyProvider: createFileMfaKeyProvider(() => mfaKeyFilePath),
       authCorsOrigin: allowedOrigin,
       authLoginRateLimitMax: 200,
       authRegisterRateLimitMax: 200,
+      authMfaVerifyRateLimitMax: 200,
     });
     const started = await startServer(configuredApp);
     server = started.server;
@@ -1052,10 +1061,72 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
     );
 
     try {
-      const loginPending = await fetch(`${baseUrl}/api/v1/auth/login`, {
+      // Initial login before MFA enrolment returns mfaEnrollmentRequired and withholds ROLE_ADMIN
+      const loginNoMfa = await fetch(`${baseUrl}/api/v1/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password: pw }),
+      });
+      expect(loginNoMfa.status).toBe(200);
+      const noMfaBody = (await loginNoMfa.json()) as {
+        accessToken: string;
+        mfaEnrollmentRequired?: boolean;
+        user: { roles: string[]; adminProfiles: unknown[] };
+      };
+      expect(noMfaBody.mfaEnrollmentRequired).toBe(true);
+      expect(noMfaBody.user.roles).not.toContain('ROLE_ADMIN');
+      expect(noMfaBody.user.adminProfiles).toEqual([]);
+
+      // Enrol TOTP + confirm, then log in via MFA challenge
+      const setupRes = await fetch(`${baseUrl}/api/v1/users/me/mfa/totp/setup`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${noMfaBody.accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ currentPassword: pw }),
+      });
+      expect(setupRes.status).toBe(200);
+      const { secretBase32 } = (await setupRes.json()) as { secretBase32: string };
+      const totp = new OTPAuth.TOTP({
+        issuer: 'Map-Tour',
+        label: email,
+        algorithm: 'SHA1',
+        digits: 6,
+        period: 30,
+        secret: OTPAuth.Secret.fromBase32(secretBase32),
+      });
+
+      const confirmRes = await fetch(`${baseUrl}/api/v1/users/me/mfa/totp/confirm`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${noMfaBody.accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ code: totp.generate() }),
+      });
+      expect(confirmRes.status).toBe(200);
+      const confirmBody = (await confirmRes.json()) as { recoveryCodes: string[] };
+
+      const loginChallengeRes = await fetch(`${baseUrl}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: pw }),
+      });
+      expect(loginChallengeRes.status).toBe(200);
+      const challengeBody = (await loginChallengeRes.json()) as {
+        mfaRequired: boolean;
+        challengeToken: string;
+      };
+      expect(challengeBody.mfaRequired).toBe(true);
+
+      const loginPending = await fetch(`${baseUrl}/api/v1/auth/mfa/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeToken: challengeBody.challengeToken,
+          recoveryCode: confirmBody.recoveryCodes[0],
+        }),
       });
       expect(loginPending.status).toBe(200);
       const pendingBody = (await loginPending.json()) as {

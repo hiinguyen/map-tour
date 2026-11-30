@@ -5,11 +5,13 @@ import { authenticateBearer } from '../../middleware/authenticate.js';
 import { IamError, iamErrorHandler, iamNotFoundHandler, sendIamError } from '../errors.js';
 import { getGovTenantById, listGovTenants } from '../govService.js';
 import { defaultKeyProvider, type KeyProvider } from '../keys.js';
+import { defaultMfaKeyProvider, type MfaKeyProvider } from '../mfaCrypto.js';
 import type { Principal } from '../principal.js';
 import { getAllowedOrigins } from './cookies.js';
 
 export interface GovRouterOptions {
   keyProvider?: KeyProvider;
+  mfaKeyProvider?: MfaKeyProvider;
   corsOrigin?: string;
 }
 
@@ -58,6 +60,7 @@ function queryString(value: unknown): string | undefined {
 export function createGovRouter(options?: GovRouterOptions): Router {
   const router = Router();
   const keyProvider = options?.keyProvider ?? defaultKeyProvider;
+  const mfaKeyProvider = options?.mfaKeyProvider ?? defaultMfaKeyProvider;
   const allowedOrigins = getAllowedOrigins(options?.corsOrigin);
 
   router.use(
@@ -67,7 +70,7 @@ export function createGovRouter(options?: GovRouterOptions): Router {
     }),
   );
   router.use(express.json({ limit: '32kb' }));
-  router.use(authenticateBearer({ required: true, keyProvider }));
+  router.use(authenticateBearer({ required: true, keyProvider, mfaKeyProvider }));
   router.use(requireGovOfficerWithJurisdiction);
 
   // GET /api/v1/gov/jurisdiction

@@ -18,6 +18,8 @@ import {
   type RequestMeta,
 } from '../identityService.js';
 import { defaultKeyProvider, type KeyProvider } from '../keys.js';
+import { defaultMfaKeyProvider, type MfaKeyProvider } from '../mfaCrypto.js';
+import { verifyMfaChallenge } from '../mfaService.js';
 import { toUserDto } from '../principal.js';
 import {
   REFRESH_COOKIE_NAME,
@@ -30,11 +32,15 @@ import {
 
 export interface AuthRouterOptions {
   keyProvider?: KeyProvider;
+  mfaKeyProvider?: MfaKeyProvider;
+  mfaNow?: () => number;
   corsOrigin?: string;
   loginRateLimitMax?: number;
   loginRateLimitWindowMs?: number;
   registerRateLimitMax?: number;
   registerRateLimitWindowMs?: number;
+  mfaVerifyRateLimitMax?: number;
+  mfaVerifyRateLimitWindowMs?: number;
 }
 
 function buildRequestMeta(req: Request, route: string): RequestMeta {
@@ -50,6 +56,8 @@ function buildRequestMeta(req: Request, route: string): RequestMeta {
 export function createAuthRouter(options?: AuthRouterOptions): Router {
   const router = Router();
   const keyProvider = options?.keyProvider ?? defaultKeyProvider;
+  const mfaKeyProvider = options?.mfaKeyProvider ?? defaultMfaKeyProvider;
+  const mfaNow = options?.mfaNow;
   const allowedOrigins = getAllowedOrigins(options?.corsOrigin);
 
   router.use(
@@ -92,6 +100,22 @@ export function createAuthRouter(options?: AuthRouterOptions): Router {
     },
   });
 
+  const mfaVerifyRateLimiter = createFixedWindowRateLimiter({
+    bucket: 'iam-auth-mfa-verify',
+    defaultMax: options?.mfaVerifyRateLimitMax ?? 10,
+    defaultWindowMs: options?.mfaVerifyRateLimitWindowMs ?? 5 * 60_000,
+    maxEnvVar: 'AUTH_MFA_VERIFY_RATE_LIMIT_MAX',
+    windowMsEnvVar: 'AUTH_MFA_VERIFY_RATE_LIMIT_WINDOW_MS',
+    onRateLimited: (_req, res) => {
+      sendIamError(
+        res,
+        429,
+        'rate_limited',
+        'Bạn đã thử xác thực hai lớp quá nhiều lần. Vui lòng thử lại sau.',
+      );
+    },
+  });
+
   // GET /api/v1/auth/config
   router.get('/config', (_req, res) => {
     const registrationOpen = resolveRegistrationOpen(
@@ -111,12 +135,19 @@ export function createAuthRouter(options?: AuthRouterOptions): Router {
   });
 
   // GET /api/v1/auth/me
-  router.get('/me', authenticateBearer({ required: true, keyProvider }), (req, res) => {
-    if (!req.principal || req.principal.kind !== 'user') {
-      throw new IamError(401, 'invalid_token', 'Yêu cầu xác thực người dùng.');
-    }
-    res.json({ user: toUserDto(req.principal) });
-  });
+  router.get(
+    '/me',
+    authenticateBearer({ required: true, keyProvider, mfaKeyProvider }),
+    (req, res) => {
+      if (!req.principal || req.principal.kind !== 'user') {
+        throw new IamError(401, 'invalid_token', 'Yêu cầu xác thực người dùng.');
+      }
+      res.json({
+        user: toUserDto(req.principal),
+        ...(req.principal.mfaEnrollmentRequired ? { mfaEnrollmentRequired: true } : {}),
+      });
+    },
+  );
 
   // GET /api/v1/auth/jwks.json
   router.get('/jwks.json', async (_req, res, next) => {
@@ -171,6 +202,45 @@ export function createAuthRouter(options?: AuthRouterOptions): Router {
           password: body.password,
         },
         buildRequestMeta(req, '/api/v1/auth/login'),
+        mfaKeyProvider,
+        mfaNow,
+      );
+
+      if ('mfaRequired' in result) {
+        res.json(result);
+        return;
+      }
+
+      setAuthCookies(res, result.refreshToken);
+      res.json({
+        accessToken: result.accessToken,
+        expiresIn: result.expiresIn,
+        user: result.user,
+        ...(result.mfaEnrollmentRequired ? { mfaEnrollmentRequired: true } : {}),
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/auth/mfa/verify
+  router.post('/mfa/verify', mfaVerifyRateLimiter, async (req, res, next) => {
+    try {
+      const body =
+        typeof req.body === 'object' && req.body !== null
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const result = await verifyMfaChallenge(
+        pool,
+        keyProvider,
+        mfaKeyProvider,
+        {
+          challengeToken: body.challengeToken,
+          code: body.code,
+          recoveryCode: body.recoveryCode,
+        },
+        buildRequestMeta(req, '/api/v1/auth/mfa/verify'),
+        mfaNow,
       );
 
       setAuthCookies(res, result.refreshToken);
@@ -205,12 +275,14 @@ export function createAuthRouter(options?: AuthRouterOptions): Router {
           keyProvider,
           refreshToken,
           buildRequestMeta(req, '/api/v1/auth/refresh'),
+          mfaKeyProvider,
         );
         setAuthCookies(res, result.refreshToken);
         res.json({
           accessToken: result.accessToken,
           expiresIn: result.expiresIn,
           user: result.user,
+          ...(result.mfaEnrollmentRequired ? { mfaEnrollmentRequired: true } : {}),
         });
       } catch (err) {
         if (err instanceof IamError && err.status === 401) {
@@ -226,7 +298,7 @@ export function createAuthRouter(options?: AuthRouterOptions): Router {
   // POST /api/v1/auth/logout
   router.post(
     '/logout',
-    authenticateBearer({ required: false, keyProvider }),
+    authenticateBearer({ required: false, keyProvider, mfaKeyProvider }),
     async (req, res, next) => {
       try {
         assertCsrfAndOrigin(req, options?.corsOrigin);

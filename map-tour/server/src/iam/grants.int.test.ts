@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pool } from '../db.js';
 import { startIamTestServer, type IamTestContext } from '../test/iamTestHelper.js';
+import { enrollActiveTotpDirect } from './mfaService.js';
+import { loadPrincipal } from './principal.js';
+import { createSession } from './sessions.js';
+import { signAccessToken } from './tokens.js';
 
 describe('AT-IAM-03: Admin Profiles, Admin Grants, Owner Protection & Escalation Prevention', () => {
   let ctx: IamTestContext;
@@ -361,7 +365,7 @@ describe('AT-IAM-03: Admin Profiles, Admin Grants, Owner Protection & Escalation
       error: { code: 'last_owner' },
     });
 
-    // 6. Immediate effect on existing access token (NO re-login needed!)
+    // 6. Mid-session grant requires a fresh MFA-verified login; grant revocation stays immediate!
     const beforeGrant = await fetch(`${ctx.baseUrl}/api/admin/surveys/forms`, {
       headers: { Authorization: `Bearer ${tourist.token}` },
     });
@@ -383,13 +387,40 @@ describe('AT-IAM-03: Admin Profiles, Admin Grants, Owner Protection & Escalation
     expect(grantEditor.status).toBe(201);
     const editorGrantId = ((await grantEditor.json()) as { grant: { id: string } }).grant.id;
 
-    // Immediately allowed with SAME token!
-    const afterGrant = await fetch(`${ctx.baseUrl}/api/admin/surveys/forms`, {
+    // Existing non-MFA session MUST NOT gain admin access mid-session
+    const afterGrantSameSession = await fetch(`${ctx.baseUrl}/api/admin/surveys/forms`, {
       headers: { Authorization: `Bearer ${tourist.token}` },
     });
-    expect(afterGrant.status).toBe(200);
+    expect(afterGrantSameSession.status).toBe(403);
+    expect((await afterGrantSameSession.json()) as Record<string, unknown>).toMatchObject({
+      error: { code: 'mfa_enrollment_required' },
+    });
 
-    // Revoke grant -> immediately 403 again with SAME token!
+    // After enrolling MFA and creating a fresh MFA-verified privileged session -> 200
+    await enrollActiveTotpDirect(pool, ctx.mfaKeyProvider, tourist.userId);
+    const freshSession = await createSession(pool, {
+      userId: tourist.userId,
+      privileged: true,
+      mfaVerifiedAt: 'now',
+    });
+    const freshPrincipal = await loadPrincipal(pool, tourist.userId, {
+      sessionId: freshSession.sessionId,
+      mfaConfigured: true,
+    });
+    const keyMaterial = await ctx.keyProvider.getKeyMaterial();
+    const freshSigned = await signAccessToken({
+      userId: tourist.userId,
+      sessionId: freshSession.sessionId,
+      roles: freshPrincipal!.roles,
+      keyMaterial,
+    });
+
+    const afterMfaRelogin = await fetch(`${ctx.baseUrl}/api/admin/surveys/forms`, {
+      headers: { Authorization: `Bearer ${freshSigned.token}` },
+    });
+    expect(afterMfaRelogin.status).toBe(200);
+
+    // Revoke grant -> immediately 403 again with the SAME MFA-verified token!
     const revokeEditor = await fetch(
       `${ctx.baseUrl}/api/v1/users/${tourist.userId}/admin-grants/${editorGrantId}/revoke`,
       {
@@ -404,7 +435,7 @@ describe('AT-IAM-03: Admin Profiles, Admin Grants, Owner Protection & Escalation
     expect(revokeEditor.status).toBe(200);
 
     const afterRevoke = await fetch(`${ctx.baseUrl}/api/admin/surveys/forms`, {
-      headers: { Authorization: `Bearer ${tourist.token}` },
+      headers: { Authorization: `Bearer ${freshSigned.token}` },
     });
     expect(afterRevoke.status).toBe(403);
   });

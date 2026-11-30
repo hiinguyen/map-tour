@@ -6,6 +6,7 @@ import { requirePermission } from '../authorize.js';
 import { IamError, iamErrorHandler, iamNotFoundHandler } from '../errors.js';
 import type { RequestMeta } from '../identityService.js';
 import { defaultKeyProvider, type KeyProvider } from '../keys.js';
+import { defaultMfaKeyProvider, type MfaKeyProvider } from '../mfaCrypto.js';
 import type { Principal } from '../principal.js';
 import {
   addTenantMember,
@@ -22,6 +23,7 @@ import { getAllowedOrigins } from './cookies.js';
 
 export interface TenantsRouterOptions {
   keyProvider?: KeyProvider;
+  mfaKeyProvider?: MfaKeyProvider;
   corsOrigin?: string;
 }
 
@@ -49,6 +51,7 @@ function queryString(value: unknown): string | undefined {
 export function createTenantsRouter(options?: TenantsRouterOptions): Router {
   const router = Router();
   const keyProvider = options?.keyProvider ?? defaultKeyProvider;
+  const mfaKeyProvider = options?.mfaKeyProvider ?? defaultMfaKeyProvider;
   const allowedOrigins = getAllowedOrigins(options?.corsOrigin);
 
   router.use(
@@ -58,7 +61,7 @@ export function createTenantsRouter(options?: TenantsRouterOptions): Router {
     }),
   );
   router.use(express.json({ limit: '32kb' }));
-  router.use(authenticateBearer({ required: true, keyProvider }));
+  router.use(authenticateBearer({ required: true, keyProvider, mfaKeyProvider }));
 
   // POST /api/v1/tenants (any active authenticated user applies for a pending tenant)
   router.post('/', async (req, res, next) => {

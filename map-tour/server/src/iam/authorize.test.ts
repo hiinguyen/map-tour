@@ -29,6 +29,10 @@ function makeUserPrincipal(overrides?: Partial<Principal>): Principal {
     tenants: [],
     govJurisdiction: [],
     permissions: [],
+    mfaEnabled: false,
+    mfaEnrollmentRequired: false,
+    mfaReauthRequired: false,
+    mfaConfigMissingForAdmin: false,
     ...overrides,
   };
 }
@@ -324,6 +328,28 @@ describe('IAM authorize (effectivePermissions, union/intersection rules, PEP mid
       await mw(req, res, next);
       expect(next).toHaveBeenCalledTimes(1);
       expect(req.scope).toEqual({ global: false, villageIds: [v1] });
+    }
+  });
+
+  it('fails closed on MFA gating flags in requirePermission (503 mfa_not_configured, 403 mfa_enrollment_required, 403 mfa_reauth_required)', async () => {
+    const cases: Array<{
+      flag: Partial<Principal>;
+      expectedStatus: number;
+      expectedCode: string;
+    }> = [
+      { flag: { mfaConfigMissingForAdmin: true }, expectedStatus: 503, expectedCode: 'mfa_not_configured' },
+      { flag: { mfaEnrollmentRequired: true }, expectedStatus: 403, expectedCode: 'mfa_enrollment_required' },
+      { flag: { mfaReauthRequired: true }, expectedStatus: 403, expectedCode: 'mfa_reauth_required' },
+    ];
+    for (const c of cases) {
+      const mw = requirePermission('resource.V', () => ({ kind: 'any' }));
+      const req = { principal: makeUserPrincipal(c.flag) } as Request;
+      const { res, getStatus, getBody } = makeMockRes();
+      const next = vi.fn() as unknown as NextFunction;
+      await mw(req, res, next);
+      expect(getStatus()).toBe(c.expectedStatus);
+      expect(getBody()).toMatchObject({ error: { code: c.expectedCode } });
+      expect(next).not.toHaveBeenCalled();
     }
   });
 });

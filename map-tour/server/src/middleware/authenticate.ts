@@ -5,18 +5,21 @@ import { env } from '../env.js';
 import type { Queryable } from '../iam/audit.js';
 import { IamError, sendIamError } from '../iam/errors.js';
 import { defaultKeyProvider, type KeyProvider } from '../iam/keys.js';
+import { defaultMfaKeyProvider, type MfaKeyProvider } from '../iam/mfaCrypto.js';
 import { createLegacyKeyPrincipal, loadPrincipal } from '../iam/principal.js';
-import { isSessionActive } from '../iam/sessions.js';
+import { checkSessionActive } from '../iam/sessions.js';
 import { verifyAccessToken } from '../iam/tokens.js';
 
 export interface AuthenticateBearerOptions {
   required: boolean;
   keyProvider?: KeyProvider;
+  mfaKeyProvider?: MfaKeyProvider;
   db?: Queryable;
 }
 
 export interface AuthenticateAdminOptions {
   keyProvider?: KeyProvider;
+  mfaKeyProvider?: MfaKeyProvider;
   db?: Queryable;
 }
 
@@ -64,11 +67,12 @@ function readLegacyAdminKeyConfig(): {
 /**
  * Verifies an Ed25519 JWT Bearer access token (`jose.jwtVerify`, `alg: EdDSA`,
  * `typ: at+jwt`, `iss`, `aud`, `clockTolerance: 30`) and then loads the live principal
- * and session state from PostgreSQL so account locks and session revocations take effect
- * immediately on the very next request.
+ * and session state from PostgreSQL so account locks, session revocations, privileged idle/absolute
+ * timeouts, and MFA enforcement take effect immediately on the very next request.
  */
 export function authenticateBearer(options: AuthenticateBearerOptions): RequestHandler {
   const keyProvider = options.keyProvider ?? defaultKeyProvider;
+  const mfaKeyProvider = options.mfaKeyProvider ?? defaultMfaKeyProvider;
   const db = options.db ?? pool;
 
   return async function authenticateBearerMiddleware(
@@ -120,16 +124,33 @@ export function authenticateBearer(options: AuthenticateBearerOptions): RequestH
         throw err;
       }
 
-      const active = await isSessionActive(db, claims.sid, claims.sub);
-      if (!active) {
+      const sessionCheck = await checkSessionActive(db, claims.sid, claims.sub, {
+        touchActivity: true,
+        ip: req.ip || req.socket?.remoteAddress || null,
+        correlationId: req.correlationId ?? null,
+        httpMethod: req.method,
+        route: (req.originalUrl || req.url || '').split('?')[0],
+      });
+      if (!sessionCheck.ok) {
         if (!options.required) {
           next();
           return;
         }
+        if (sessionCheck.reason === 'expired') {
+          throw new IamError(
+            401,
+            'session_expired',
+            'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+          );
+        }
         throw new IamError(401, 'session_revoked', 'Phiên đăng nhập đã bị thu hồi hoặc hết hạn.');
       }
 
-      const principal = await loadPrincipal(db, claims.sub, claims.sid);
+      const mfaConfigured = await mfaKeyProvider.isConfigured();
+      const principal = await loadPrincipal(db, claims.sub, {
+        sessionId: claims.sid,
+        mfaConfigured,
+      });
       if (!principal || principal.status !== 'active') {
         if (!options.required) {
           next();
@@ -156,6 +177,7 @@ export function authenticateBearer(options: AuthenticateBearerOptions): RequestH
  */
 export function createAuthenticateAdmin(options?: AuthenticateAdminOptions): RequestHandler {
   const keyProvider = options?.keyProvider ?? defaultKeyProvider;
+  const mfaKeyProvider = options?.mfaKeyProvider ?? defaultMfaKeyProvider;
   const db = options?.db ?? pool;
 
   return async function authenticateAdminMiddleware(
@@ -182,13 +204,32 @@ export function createAuthenticateAdmin(options?: AuthenticateAdminOptions): Req
         const keyMaterial = await keyProvider.getKeyMaterial();
         const claims = await verifyAccessToken(token, { keyMaterial });
 
-        const active = await isSessionActive(db, claims.sid, claims.sub);
-        if (!active) {
+        const sessionCheck = await checkSessionActive(db, claims.sid, claims.sub, {
+          touchActivity: true,
+          ip: req.ip || req.socket?.remoteAddress || null,
+          correlationId: req.correlationId ?? null,
+          httpMethod: req.method,
+          route: (req.originalUrl || req.url || '').split('?')[0],
+        });
+        if (!sessionCheck.ok) {
+          if (sessionCheck.reason === 'expired') {
+            sendIamError(
+              res,
+              401,
+              'session_expired',
+              'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+            );
+            return;
+          }
           sendIamError(res, 401, 'session_revoked', 'Phiên đăng nhập đã bị thu hồi hoặc hết hạn.');
           return;
         }
 
-        const principal = await loadPrincipal(db, claims.sub, claims.sid);
+        const mfaConfigured = await mfaKeyProvider.isConfigured();
+        const principal = await loadPrincipal(db, claims.sub, {
+          sessionId: claims.sid,
+          mfaConfigured,
+        });
         if (!principal || principal.status !== 'active') {
           sendIamError(res, 401, 'session_revoked', 'Tài khoản không còn hoạt động.');
           return;

@@ -50,6 +50,8 @@ export interface AuthUser {
     name: string;
     slug: string;
   }>;
+  mfaEnabled?: boolean;
+  mfaEnrollmentRequired?: boolean;
   permissions: string[];
 }
 
@@ -509,9 +511,19 @@ export async function loginWithPassword(input: {
   if (!response.ok) {
     throw await parseIamApiError(response);
   }
-  const data = (await response.json()) as AuthTokenResponse;
-  setSessionState(data.accessToken, data.expiresIn, data.user, 'login');
-  return data.user;
+  const data = (await response.json()) as Partial<AuthTokenResponse> & {
+    mfaRequired?: boolean;
+    challengeToken?: string;
+  };
+  if (data.mfaRequired) {
+    throw new IamApiError(
+      200,
+      'mfa_required',
+      'MFA required — tài khoản này yêu cầu xác thực hai lớp (TOTP) để hoàn tất đăng nhập.',
+    );
+  }
+  setSessionState(data.accessToken!, data.expiresIn!, data.user!, 'login');
+  return data.user!;
 }
 
 export async function registerAccount(input: {

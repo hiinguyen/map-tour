@@ -6,11 +6,13 @@ import { isUuid } from '../../survey/surveyStorage.js';
 import { requirePermission } from '../authorize.js';
 import { IamError, iamErrorHandler, iamNotFoundHandler } from '../errors.js';
 import { defaultKeyProvider, type KeyProvider } from '../keys.js';
+import { defaultMfaKeyProvider, type MfaKeyProvider } from '../mfaCrypto.js';
 import type { Principal } from '../principal.js';
 import { getAllowedOrigins } from './cookies.js';
 
 export interface AuditRouterOptions {
   keyProvider?: KeyProvider;
+  mfaKeyProvider?: MfaKeyProvider;
   corsOrigin?: string;
 }
 
@@ -38,6 +40,7 @@ function parseIsoTimestamp(raw: string, name: string): string {
 export function createAuditRouter(options?: AuditRouterOptions): Router {
   const router = Router();
   const keyProvider = options?.keyProvider ?? defaultKeyProvider;
+  const mfaKeyProvider = options?.mfaKeyProvider ?? defaultMfaKeyProvider;
   const allowedOrigins = getAllowedOrigins(options?.corsOrigin);
 
   router.use(
@@ -47,7 +50,7 @@ export function createAuditRouter(options?: AuditRouterOptions): Router {
     }),
   );
   router.use(express.json({ limit: '32kb' }));
-  router.use(authenticateBearer({ required: true, keyProvider }));
+  router.use(authenticateBearer({ required: true, keyProvider, mfaKeyProvider }));
 
   // GET /api/v1/audit-events (read-only; no write endpoints)
   router.get('/', requirePermission('audit.V'), async (req, res, next) => {

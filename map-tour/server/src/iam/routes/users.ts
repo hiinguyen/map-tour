@@ -14,6 +14,15 @@ import {
   type RequestMeta,
 } from '../identityService.js';
 import { defaultKeyProvider, type KeyProvider } from '../keys.js';
+import { defaultMfaKeyProvider, type MfaKeyProvider } from '../mfaCrypto.js';
+import {
+  adminResetUserMfa,
+  confirmMyTotp,
+  disableMyMfa,
+  getMyMfaStatus,
+  regenerateMyRecoveryCodes,
+  setupMyTotp,
+} from '../mfaService.js';
 import { toUserDto, type Principal } from '../principal.js';
 import {
   listUserSessions,
@@ -40,6 +49,8 @@ function getUserPrincipal(req: Request): Principal {
 
 export interface UsersRouterOptions {
   keyProvider?: KeyProvider;
+  mfaKeyProvider?: MfaKeyProvider;
+  mfaNow?: () => number;
   corsOrigin?: string;
 }
 
@@ -56,6 +67,8 @@ function buildRequestMeta(req: Request, route: string): RequestMeta {
 export function createUsersRouter(options?: UsersRouterOptions): Router {
   const router = Router();
   const keyProvider = options?.keyProvider ?? defaultKeyProvider;
+  const mfaKeyProvider = options?.mfaKeyProvider ?? defaultMfaKeyProvider;
+  const mfaNow = options?.mfaNow;
   const allowedOrigins = getAllowedOrigins(options?.corsOrigin);
 
   router.use(
@@ -66,12 +79,16 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
   );
   router.use(express.json({ limit: '32kb' }));
 
-  const requireAuth = authenticateBearer({ required: true, keyProvider });
+  const requireAuth = authenticateBearer({ required: true, keyProvider, mfaKeyProvider });
   router.use(requireAuth);
 
   // GET /api/v1/users/me (MUST precede /:id)
   router.get('/me', (req, res) => {
-    res.json({ user: toUserDto(getUserPrincipal(req)) });
+    const principal = getUserPrincipal(req);
+    res.json({
+      user: toUserDto(principal),
+      ...(principal.mfaEnrollmentRequired ? { mfaEnrollmentRequired: true } : {}),
+    });
   });
 
   // PATCH /api/v1/users/me
@@ -209,6 +226,110 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
     try {
       const items = await getMyContributions(pool, getUserPrincipal(req).userId);
       res.json({ items });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // =========================================================================
+  // Self-Service MFA (TOTP) Management (`/api/v1/users/me/mfa*`)
+  // =========================================================================
+
+  // GET /api/v1/users/me/mfa
+  router.get('/me/mfa', async (req, res, next) => {
+    try {
+      const status = await getMyMfaStatus(pool, getUserPrincipal(req).userId);
+      res.json(status);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/users/me/mfa/totp/setup
+  router.post('/me/mfa/totp/setup', async (req, res, next) => {
+    try {
+      const body =
+        typeof req.body === 'object' && req.body !== null
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const result = await setupMyTotp(
+        pool,
+        mfaKeyProvider,
+        getUserPrincipal(req),
+        { currentPassword: body.currentPassword },
+        buildRequestMeta(req, '/api/v1/users/me/mfa/totp/setup'),
+      );
+      res.locals.iamAuditRecorded = true;
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/users/me/mfa/totp/confirm
+  router.post('/me/mfa/totp/confirm', async (req, res, next) => {
+    try {
+      const body =
+        typeof req.body === 'object' && req.body !== null
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const result = await confirmMyTotp(
+        pool,
+        mfaKeyProvider,
+        getUserPrincipal(req),
+        { code: body.code },
+        buildRequestMeta(req, '/api/v1/users/me/mfa/totp/confirm'),
+        mfaNow,
+      );
+      res.locals.iamAuditRecorded = true;
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/users/me/mfa/recovery-codes
+  router.post('/me/mfa/recovery-codes', async (req, res, next) => {
+    try {
+      const body =
+        typeof req.body === 'object' && req.body !== null
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const result = await regenerateMyRecoveryCodes(
+        pool,
+        mfaKeyProvider,
+        getUserPrincipal(req),
+        { code: body.code },
+        buildRequestMeta(req, '/api/v1/users/me/mfa/recovery-codes'),
+        mfaNow,
+      );
+      res.locals.iamAuditRecorded = true;
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/v1/users/me/mfa/disable
+  router.post('/me/mfa/disable', async (req, res, next) => {
+    try {
+      const body =
+        typeof req.body === 'object' && req.body !== null
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const result = await disableMyMfa(
+        pool,
+        mfaKeyProvider,
+        getUserPrincipal(req),
+        {
+          currentPassword: body.currentPassword,
+          code: body.code,
+        },
+        buildRequestMeta(req, '/api/v1/users/me/mfa/disable'),
+        mfaNow,
+      );
+      res.locals.iamAuditRecorded = true;
+      res.json(result);
     } catch (error) {
       next(error);
     }
@@ -411,6 +532,27 @@ export function createUsersRouter(options?: UsersRouterOptions): Router {
       }
     },
   );
+
+  // POST /api/v1/users/:id/mfa/reset (OWNER only — iam_user.U_admin, cannot target self)
+  router.post('/:id/mfa/reset', requirePermission('iam_user.U_admin'), async (req, res, next) => {
+    try {
+      const body =
+        typeof req.body === 'object' && req.body !== null
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const result = await adminResetUserMfa(
+        pool,
+        getUserPrincipal(req),
+        req.params.id,
+        { reason: body.reason },
+        buildRequestMeta(req, '/api/v1/users/:id/mfa/reset'),
+      );
+      res.locals.iamAuditRecorded = true;
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
 
   router.use(iamNotFoundHandler);
   router.use(iamErrorHandler);

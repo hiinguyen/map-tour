@@ -1,8 +1,9 @@
-import fs from 'node:fs'; import crypto from 'node:crypto';
-const B=process.env.BASE??'http://127.0.0.1:8797'; const [email,pw]=fs.readFileSync(process.env.OWNER_FILE,'utf8').trim().split('\n');
+import fs from 'node:fs'; import crypto from 'node:crypto'; import { readOwner, loginFull, client } from './lib.mjs';
+const B=process.env.BASE??'http://127.0.0.1:8797'; const OW=readOwner(process.env.OWNER_FILE); const email=OW.email, pw=OW.password;
 let pass=0,fail=0; const ok=(n,c,x)=>{c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n+(c?'':' '+JSON.stringify(x).slice(0,300)));};
 const j=async(m,p,b,h={})=>{const r=await fetch(B+p,{method:m,headers:{'content-type':'application/json',...h},body:b?JSON.stringify(b):undefined});let t=await r.text();let d;try{d=JSON.parse(t)}catch{d=t}return{s:r.status,d,h:r.headers};};
-const l=await j('POST','/api/v1/auth/login',{email,password:pw}); ok('owner login',l.s===200&&l.d.accessToken,l);
+const lf=await loginFull(client(B),email,pw,OW.totpSecret); ok('owner password step ⇒ mfaRequired, no token, no cookie',lf.login.d.mfaRequired===true&&!lf.login.d.accessToken&&!lf.login.h['set-cookie'],lf.login.d);
+const l={s:lf.verify?.s,d:lf.verify?.d??{}}; ok('owner login (TOTP verified)',l.s===200&&l.d.accessToken,l);
 const T=l.d.accessToken; const me=await j('GET','/api/v1/users/me',null,{authorization:'Bearer '+T});
 ok('owner me has ROLE_ADMIN + OWNER',me.s===200&&me.d.user?.roles?.includes('ROLE_ADMIN')&&JSON.stringify(me.d).includes('OWNER'),me.d);
 ok('no password hash in me',!JSON.stringify(me.d).includes('argon2'),'');

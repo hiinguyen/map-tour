@@ -1,17 +1,19 @@
-import fs from 'node:fs';
+import fs from 'node:fs'; import { readOwner, loginFull, enrolMfa, client } from './lib.mjs';
 const B=process.env.BASE??'http://127.0.0.1:8797';
-const [oe,op]=fs.readFileSync(process.env.OWNER_FILE,'utf8').trim().split('\n'); const key=fs.readFileSync(process.env.KEY_FILE,'utf8').trim();
+const OW=readOwner(process.env.OWNER_FILE); const oe=OW.email, op=OW.password; const key=fs.readFileSync(process.env.KEY_FILE,'utf8').trim();
 let pass=0,fail=0; const ok=(n,c,x)=>{c?pass++:fail++; if(!c) console.log('FAIL '+n+' '+JSON.stringify(x).slice(0,260));};
 const j=async(m,p,b,t,h={})=>{const r=await fetch(B+p,{method:m,headers:{'content-type':'application/json',...(t?{authorization:'Bearer '+t}:{}),...h},body:b?JSON.stringify(b):undefined});const tx=await r.text();let d;try{d=JSON.parse(tx)}catch{d=tx}return{s:r.status,d};};
 const PW='Kh0ng-De-Doan!2026';
 const login=async(e,p=PW)=>(await j('POST','/api/v1/auth/login',{email:e,password:p})).d.accessToken;
 const reg=async(n)=>{const e=`${n}.${Date.now()}@example.test`;await j('POST','/api/v1/auth/register',{accountType:'tourist',email:e,password:PW,fullName:'Người '+n});const t=await login(e);const me=await j('GET','/api/v1/users/me',null,t);return {e,t,id:me.d.user.id};};
-const O=await login(oe,op); const oMe=(await j('GET','/api/v1/users/me',null,O)).d.user;
+const O=(await loginFull(client(B),oe,op,OW.totpSecret)).token; const oMe=(await j('GET','/api/v1/users/me',null,O)).d.user;
 const sa=await reg('sysadmin'), mod=await reg('mod'), m1=await reg('merchant1'), m2=await reg('outsider'), c1=await reg('collab');
 // grants
 let g=await j('POST',`/api/v1/users/${sa.id}/admin-grants`,{profileCode:'SYSTEM_ADMIN',scopeType:'global',reason:'thử'},O); ok('owner grants SYSTEM_ADMIN',g.s<300,g);
 g=await j('POST',`/api/v1/users/${mod.id}/admin-grants`,{profileCode:'CONTENT_MODERATOR',scopeType:'global',reason:'thử'},O); ok('owner grants MODERATOR',g.s<300,g);
-ok('sysadmin effective immediately (list users)',(await j('GET','/api/v1/users',null,sa.t)).s===200);
+let nm=await j('GET','/api/v1/users',null,sa.t); ok('new admin without MFA ⇒ 403 mfa_enrollment_required',nm.s===403&&(nm.d.error?.code??nm.d.code)==='mfa_enrollment_required',nm);
+for (const a of [sa,mod]) { const en=await enrolMfa(client(B),a.t,PW); ok('enrol TOTP '+a.e.split('.')[0],en.confirm.s===200&&en.recoveryCodes?.length===10,en.confirm); a.secret=en.secret; }
+ok('sysadmin effective right after MFA enrolment (list users)',(await j('GET','/api/v1/users',null,sa.t)).s===200);
 ok('sysadmin cannot grant',(await j('POST',`/api/v1/users/${m2.id}/admin-grants`,{profileCode:'DATA_EDITOR',scopeType:'global',reason:'x'},sa.t)).s===403);
 ok('sysadmin cannot grant self OWNER',(await j('POST',`/api/v1/users/${sa.id}/admin-grants`,{profileCode:'OWNER',scopeType:'global',reason:'x'},sa.t)).s===403);
 let r=await j('POST',`/api/v1/users/${oMe.id}/status`,{action:'lock',reason:'x'},sa.t); ok('sysadmin cannot lock owner',r.s===403,r);

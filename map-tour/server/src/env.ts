@@ -109,6 +109,18 @@ export function parseTrustProxy(raw: string | undefined): TrustProxySetting {
   );
 }
 
+export function readDynamicPositiveInt(name: string, fallback: number): number {
+  return readPositiveInt(name, fallback);
+}
+
+export function getAuthAdminIdleSeconds(): number {
+  return readPositiveInt('AUTH_ADMIN_IDLE_SECONDS', 1800);
+}
+
+export function getAuthAdminAbsoluteSeconds(): number {
+  return readPositiveInt('AUTH_ADMIN_ABSOLUTE_SECONDS', 28800);
+}
+
 export const env = {
   postgresHost: process.env.POSTGRES_HOST ?? '127.0.0.1',
   postgresPort: Number(process.env.POSTGRES_PORT ?? 5432),
@@ -122,13 +134,16 @@ export const env = {
   // Shared-secret gate for /api/admin/* (Excel data import) — unset disables
   // those routes entirely rather than leaving them open by default.
   adminImportKey: process.env.ADMIN_IMPORT_KEY,
-  // IAM / Auth configuration (AT-IAM-01 / AT-IAM-06)
+  // IAM / Auth configuration (AT-IAM-01 / AT-IAM-06 / AT-IAM-07)
   authJwtPrivateKeyFile: process.env.AUTH_JWT_PRIVATE_KEY_FILE?.trim() || undefined,
+  authMfaEncryptionKeyFile: process.env.AUTH_MFA_ENCRYPTION_KEY_FILE?.trim() || undefined,
   authJwtIssuer: process.env.AUTH_JWT_ISSUER?.trim() || 'map-tour-iam',
   authJwtAudience: process.env.AUTH_JWT_AUDIENCE?.trim() || 'map-tour-api',
   authAccessTtlSeconds: readPositiveInt('AUTH_ACCESS_TTL_SECONDS', 600),
   authRefreshIdleSeconds: readPositiveInt('AUTH_REFRESH_IDLE_SECONDS', 7 * 24 * 3600),
   authRefreshAbsoluteSeconds: readPositiveInt('AUTH_REFRESH_ABSOLUTE_SECONDS', 30 * 24 * 3600),
+  authAdminIdleSeconds: readPositiveInt('AUTH_ADMIN_IDLE_SECONDS', 1800),
+  authAdminAbsoluteSeconds: readPositiveInt('AUTH_ADMIN_ABSOLUTE_SECONDS', 28800),
   authCookieSecure: readBoolean('AUTH_COOKIE_SECURE', true),
   authRegistrationOpen: resolveRegistrationOpen(
     process.env.AUTH_REGISTRATION_OPEN,

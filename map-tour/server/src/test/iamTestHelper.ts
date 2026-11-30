@@ -11,6 +11,12 @@ import {
   generateEd25519PrivateKeyPem,
   type KeyProvider,
 } from '../iam/keys.js';
+import {
+  createFileMfaKeyProvider,
+  generateMfaEncryptionKeyBase64,
+  type MfaKeyProvider,
+} from '../iam/mfaCrypto.js';
+import { enrollActiveTotpDirect } from '../iam/mfaService.js';
 import { loadPrincipal } from '../iam/principal.js';
 import { createSession } from '../iam/sessions.js';
 import { signAccessToken } from '../iam/tokens.js';
@@ -20,6 +26,8 @@ export interface IamTestContext {
   server: http.Server;
   keyProvider: KeyProvider;
   keyFilePath: string;
+  mfaKeyProvider: MfaKeyProvider;
+  mfaKeyFilePath: string;
   tmpDir: string;
   createdUserIds: string[];
   createUserWithToken: (opts: {
@@ -32,7 +40,13 @@ export interface IamTestContext {
       scopeType: 'global' | 'village';
       villageIds?: string[];
     };
-  }) => Promise<{ userId: string; email: string; token: string; sessionId: string }>;
+  }) => Promise<{
+    userId: string;
+    email: string;
+    token: string;
+    sessionId: string;
+    totpSecret?: string;
+  }>;
   cleanup: () => Promise<void>;
 }
 
@@ -43,13 +57,19 @@ export async function startIamTestServer(
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mt-iam-at02-'));
   const keyFilePath = path.join(tmpDir, 'ed25519.pem');
   await fs.writeFile(keyFilePath, generateEd25519PrivateKeyPem(), { mode: 0o600 });
+  const mfaKeyFilePath = path.join(tmpDir, 'mfa-key.b64');
+  await fs.writeFile(mfaKeyFilePath, generateMfaEncryptionKeyBase64(), { mode: 0o600 });
 
   const keyProvider = appOptions?.authKeyProvider ?? createFileKeyProvider(() => keyFilePath);
+  const mfaKeyProvider =
+    appOptions?.authMfaKeyProvider ?? createFileMfaKeyProvider(() => mfaKeyFilePath);
   const app = createApp({
     authLoginRateLimitMax: 500,
     authRegisterRateLimitMax: 500,
+    authMfaVerifyRateLimitMax: 500,
     ...appOptions,
     authKeyProvider: keyProvider,
+    authMfaKeyProvider: mfaKeyProvider,
   });
 
   const server = await new Promise<http.Server>((resolve, reject) => {
@@ -103,6 +123,7 @@ export async function startIamTestServer(
       );
     }
 
+    let totpSecret: string | undefined;
     if (opts.adminGrant) {
       await pool.query(
         `INSERT INTO admin_grants (user_id, profile_code, scope_type, scope_village_ids, status)
@@ -114,10 +135,22 @@ export async function startIamTestServer(
           opts.adminGrant.scopeType === 'village' ? opts.adminGrant.villageIds ?? [] : [],
         ],
       );
+      if (await mfaKeyProvider.isConfigured()) {
+        const enrolled = await enrollActiveTotpDirect(pool, mfaKeyProvider, userId);
+        totpSecret = enrolled.secretBase32;
+      }
     }
 
-    const session = await createSession(pool, { userId });
-    const principal = await loadPrincipal(pool, userId, session.sessionId);
+    const isPrivileged = Boolean(opts.adminGrant);
+    const session = await createSession(pool, {
+      userId,
+      privileged: isPrivileged,
+      mfaVerifiedAt: isPrivileged && totpSecret ? 'now' : null,
+    });
+    const principal = await loadPrincipal(pool, userId, {
+      sessionId: session.sessionId,
+      mfaConfigured: await mfaKeyProvider.isConfigured(),
+    });
     const keyMaterial = await keyProvider.getKeyMaterial();
     const signed = await signAccessToken({
       userId,
@@ -126,7 +159,7 @@ export async function startIamTestServer(
       keyMaterial,
     });
 
-    return { userId, email, token: signed.token, sessionId: session.sessionId };
+    return { userId, email, token: signed.token, sessionId: session.sessionId, totpSecret };
   }
 
   async function cleanup() {
@@ -145,6 +178,8 @@ export async function startIamTestServer(
     server,
     keyProvider,
     keyFilePath,
+    mfaKeyProvider,
+    mfaKeyFilePath,
     tmpDir,
     createdUserIds,
     createUserWithToken,

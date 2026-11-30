@@ -9,6 +9,12 @@ import { createApp, type CreateAppOptions } from '../app.js';
 import { pool } from '../db.js';
 import { parseTrustProxy } from '../env.js';
 import { createFileKeyProvider, generateEd25519PrivateKeyPem, type KeyProvider } from './keys.js';
+import {
+  createFileMfaKeyProvider,
+  generateMfaEncryptionKeyBase64,
+  type MfaKeyProvider,
+} from './mfaCrypto.js';
+import { enrollActiveTotpDirect } from './mfaService.js';
 import { hashPassword } from './passwords.js';
 import { loadPrincipal } from './principal.js';
 import { createSession } from './sessions.js';
@@ -43,6 +49,8 @@ describe('AT-IAM-06: Login & registration rate limiting + TRUST_PROXY (SECURITY_
   let tmpDir: string;
   let keyFilePath: string;
   let keyProvider: KeyProvider;
+  let mfaKeyFilePath: string;
+  let mfaKeyProvider: MfaKeyProvider;
   const createdUserIds: string[] = [];
 
   async function seedUser(prefix: string, password: string, adminProfile?: string) {
@@ -68,13 +76,21 @@ describe('AT-IAM-06: Login & registration rate limiting + TRUST_PROXY (SECURITY_
          VALUES ($1, $2, 'global', '{}'::uuid[], 'active')`,
         [userId, adminProfile],
       );
+      await enrollActiveTotpDirect(pool, mfaKeyProvider, userId);
     }
-    return { userId, email };
+    return { userId, email, privileged: Boolean(adminProfile) };
   }
 
-  async function issueAccessToken(userId: string): Promise<string> {
-    const session = await createSession(pool, { userId });
-    const principal = await loadPrincipal(pool, userId, session.sessionId);
+  async function issueAccessToken(userId: string, privileged = false): Promise<string> {
+    const session = await createSession(pool, {
+      userId,
+      privileged,
+      mfaVerifiedAt: privileged ? 'now' : null,
+    });
+    const principal = await loadPrincipal(pool, userId, {
+      sessionId: session.sessionId,
+      mfaConfigured: true,
+    });
     const keyMaterial = await keyProvider.getKeyMaterial();
     const signed = await signAccessToken({
       userId,
@@ -90,6 +106,9 @@ describe('AT-IAM-06: Login & registration rate limiting + TRUST_PROXY (SECURITY_
     keyFilePath = path.join(tmpDir, 'ed25519.pem');
     await fs.writeFile(keyFilePath, generateEd25519PrivateKeyPem(), { mode: 0o600 });
     keyProvider = createFileKeyProvider(() => keyFilePath);
+    mfaKeyFilePath = path.join(tmpDir, 'mfa-key.b64');
+    await fs.writeFile(mfaKeyFilePath, generateMfaEncryptionKeyBase64(), { mode: 0o600 });
+    mfaKeyProvider = createFileMfaKeyProvider(() => mfaKeyFilePath);
   });
 
   afterAll(async () => {
@@ -246,10 +265,11 @@ describe('AT-IAM-06: Login & registration rate limiting + TRUST_PROXY (SECURITY_
     const victimPw = 'Victim-Correct-Pass#2026';
     const victim = await seedUser('victim', victimPw);
     const sysAdmin = await seedUser('rl-sysadmin', 'Admin-Correct-Pass#2026', 'SYSTEM_ADMIN');
-    const sysAdminToken = await issueAccessToken(sysAdmin.userId);
+    const sysAdminToken = await issueAccessToken(sysAdmin.userId, true);
 
     const srv = await startTestApp({
       authKeyProvider: keyProvider,
+      authMfaKeyProvider: mfaKeyProvider,
       authLoginRateLimitMax: 7,
       trustProxy: 1,
     });

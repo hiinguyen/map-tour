@@ -1,8 +1,8 @@
 # Hướng dẫn tích hợp API — Nền tảng Tài nguyên Du lịch Map Tour
 
 - **Phiên bản danh mục:** `1.0.0`
-- **Thời điểm sinh tài liệu:** `2026-11-30T05:24:22.715Z`
-- **Thống kê sẵn sàng:** 109 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 117 mục)
+- **Thời điểm sinh tài liệu:** `2026-11-30T06:18:29.074Z`
+- **Thống kê sẵn sàng:** 116 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 124 mục)
 - **Phạm vi:** Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.
 
 Tài liệu liên quan cùng thư mục:
@@ -157,7 +157,8 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `IAM-AUTH-07` | `GET` | `/api/v1/auth/me` | Trả về hồ sơ, vai trò, địa bàn cơ quan quản lý (nếu có) và tập quyền hiệu lực của phiên đăng nhập hiện tại. |
 | `IAM-AUTH-02` | `GET` | `/api/v1/auth/jwks.json` | Công bố khoá công khai Ed25519 (EdDSA) để xác minh chữ ký JWT. |
 | `IAM-AUTH-03` | `POST` | `/api/v1/auth/register` | Tiếp nhận yêu cầu tạo tài khoản với vai trò ROLE_TOURIST hoặc ROLE_RESIDENT (gắn làng nghề), chống dò email tồn tại. |
-| `IAM-AUTH-04` | `POST` | `/api/v1/auth/login` | Xác thực thông tin đăng nhập, kiểm tra khoá chống brute-force và cấp access token + refresh cookie. |
+| `IAM-AUTH-04` | `POST` | `/api/v1/auth/login` | Xác thực thông tin đăng nhập, kiểm tra khoá chống brute-force; trả thử thách MFA nếu đã bật TOTP hoặc cấp phiên đăng nhập. |
+| `IAM-AUTH-08` | `POST` | `/api/v1/auth/mfa/verify` | Hoàn tất đăng nhập bước 2 bằng mã TOTP 6 chữ số hoặc mã khôi phục dùng một lần, chống phát lại bước TOTP và cấp phiên đặc quyền. |
 | `IAM-AUTH-05` | `POST` | `/api/v1/auth/refresh` | Cấp access token mới và xoay vòng refresh token; phát hiện dùng lại token cũ để thu hồi cả họ phiên. |
 | `IAM-AUTH-06` | `POST` | `/api/v1/auth/logout` | Thu hồi phiên hiện tại trong CSDL và xoá cookie xác thực. |
 | `IAM-ME-01` | `GET` | `/api/v1/users/me` | Trả về thông tin tài khoản, vai trò, hồ sơ quản trị, tenant và danh sách quyền có phạm vi của người đang đăng nhập. |
@@ -167,6 +168,11 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `IAM-ME-05` | `POST` | `/api/v1/users/me/sessions/revoke-all` | Thu hồi ngay lập tức toàn bộ phiên đăng nhập của chính người dùng. |
 | `IAM-ME-06` | `POST` | `/api/v1/users/me/sessions/:id/revoke` | Thu hồi phiên theo mã phiên thuộc sở hữu của người đang đăng nhập. |
 | `IAM-ME-07` | `GET` | `/api/v1/users/me/contributions` | Xem tóm tắt trạng thái các phiếu khảo sát do chính tài khoản đang đăng nhập đóng góp. |
+| `IAM-ME-08` | `GET` | `/api/v1/users/me/mfa` | Trả về trạng thái bật/chờ kích hoạt TOTP, thời điểm tạo và số mã khôi phục còn lại. |
+| `IAM-ME-09` | `POST` | `/api/v1/users/me/mfa/totp/setup` | Xác minh mật khẩu hiện tại, tạo yếu tố TOTP ở trạng thái pending và trả otpauthUri + secretBase32 duy nhất một lần. |
+| `IAM-ME-10` | `POST` | `/api/v1/users/me/mfa/totp/confirm` | Xác minh mã TOTP 6 chữ số để kích hoạt MFA, nâng cấp phiên hiện tại, thu hồi mọi phiên khác và trả 10 mã khôi phục một lần duy nhất. |
+| `IAM-ME-11` | `POST` | `/api/v1/users/me/mfa/recovery-codes` | Xác minh mã TOTP hiện tại, vô hiệu hoá toàn bộ mã khôi phục cũ và cấp 10 mã khôi phục mới. |
+| `IAM-ME-12` | `POST` | `/api/v1/users/me/mfa/disable` | Thu hồi TOTP và xoá mã khôi phục của tài khoản không có quyền quản trị sau khi xác nhận mật khẩu và mã TOTP. |
 | `IAM-USR-01` | `GET` | `/api/v1/users` | Tra cứu tài khoản người dùng theo từ khoá không dấu, trạng thái, vai trò, hồ sơ quản trị hoặc tenant. |
 | `IAM-USR-02` | `GET` | `/api/v1/users/:id` | Xem hồ sơ, vai trò nghiệp vụ, admin grant, thành viên tenant, tóm tắt phiên và 20 sự kiện audit gần nhất. |
 | `IAM-USR-03` | `POST` | `/api/v1/users/:id/status` | Thay đổi trạng thái tài khoản có ghi lý do, khoá lạc quan revision và thu hồi phiên ngay khi khoá/vô hiệu hoá. |
@@ -176,6 +182,7 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `IAM-USR-06` | `POST` | `/api/v1/users/:id/roles/:role/revoke` | Thu hồi vai trò nghiệp vụ trực tiếp đang hoạt động của tài khoản. |
 | `IAM-USR-07` | `POST` | `/api/v1/users/:id/admin-grants` | Cấp hồ sơ quyền quản trị kèm phạm vi toàn hệ thống hoặc theo danh sách làng cho người dùng đang hoạt động. |
 | `IAM-USR-08` | `POST` | `/api/v1/users/:id/admin-grants/:grantId/revoke` | Thu hồi ngay lập tức một bản ghi admin grant của người dùng. |
+| `IAM-USR-10` | `POST` | `/api/v1/users/:id/mfa/reset` | Thu hồi yếu tố TOTP, xoá mã khôi phục và thu hồi toàn bộ phiên đăng nhập của tài khoản đích kèm lý do kiểm toán. |
 | `IAM-ROL-01` | `GET` | `/api/v1/roles` | Trả về danh sách chỉ đọc 5 vai trò nghiệp vụ và ROLE_ADMIN kèm mô tả và tập quyền. |
 | `IAM-PRF-01` | `GET` | `/api/v1/admin-profiles` | Liệt kê các hồ sơ quyền quản trị hệ thống và tuỳ biến kèm tập quyền và số lượng grant đang dùng. |
 | `IAM-PRF-02` | `POST` | `/api/v1/admin-profiles` | Tạo hồ sơ quyền tuỳ biến trong giới hạn trần phân quyền Admin và không chứa quyền cấu hình đặc quyền. |

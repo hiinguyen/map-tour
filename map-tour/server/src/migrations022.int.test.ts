@@ -8,6 +8,21 @@ import { MIGRATIONS_DIR } from './test/pgHarness.js';
 
 const MIGRATION_022_PATH = path.join(MIGRATIONS_DIR, '022_identity_access.sql');
 const MIGRATION_023_PATH = path.join(MIGRATIONS_DIR, '023_iam_policy_closure.sql');
+const MIGRATION_024_PATH = path.join(MIGRATIONS_DIR, '024_iam_mfa_sessions.sql');
+
+const ROLLBACK_024_SQL = `
+BEGIN;
+DROP INDEX IF EXISTS idx_auth_sessions_privileged_activity;
+ALTER TABLE auth_sessions
+  DROP COLUMN IF EXISTS last_activity_at,
+  DROP COLUMN IF EXISTS privileged,
+  DROP COLUMN IF EXISTS mfa_verified_at;
+DROP TABLE IF EXISTS auth_mfa_challenges;
+DROP TABLE IF EXISTS user_mfa_recovery_codes;
+DROP TABLE IF EXISTS user_mfa_factors;
+DELETE FROM schema_migrations WHERE filename = '024_iam_mfa_sessions.sql';
+COMMIT;
+`;
 
 // Exact rollback SQL documented in docs/iam/IAM_HANDOVER.md §Rollback 022
 const ROLLBACK_022_SQL = `
@@ -312,6 +327,7 @@ describe('Migration 022: identity & access management (AT-IAM-01, expand-only)',
     const batchId = batchRes.rows[0].id;
 
     try {
+      await pool.query(ROLLBACK_024_SQL);
       await pool.query(ROLLBACK_022_SQL);
 
       const remaining = await pool.query<{ tablename: string }>(
@@ -342,12 +358,14 @@ describe('Migration 022: identity & access management (AT-IAM-01, expand-only)',
       expect(batchAfter.rowCount).toBe(1);
     } finally {
       const sql023 = await fs.readFile(MIGRATION_023_PATH, 'utf-8');
+      const sql024 = await fs.readFile(MIGRATION_024_PATH, 'utf-8');
       await pool.query(`DELETE FROM resource_import_batches WHERE id = $1`, [batchId]);
       await pool.query(sql);
       await pool.query(sql023);
+      await pool.query(sql024);
       await pool.query(
         `INSERT INTO schema_migrations (filename)
-         VALUES ('022_identity_access.sql'), ('023_iam_policy_closure.sql')
+         VALUES ('022_identity_access.sql'), ('023_iam_policy_closure.sql'), ('024_iam_mfa_sessions.sql')
          ON CONFLICT (filename) DO NOTHING`,
       );
     }

@@ -12,6 +12,7 @@ import {
   getFreePort,
 } from '../src/test/pgHarness.js';
 import { generateEd25519PrivateKeyPem } from '../src/iam/keys.js';
+import { generateMfaEncryptionKeyBase64 } from '../src/iam/mfaCrypto.js';
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SERVER_ROOT = path.resolve(THIS_DIR, '..');
@@ -97,6 +98,16 @@ async function ensureLocalJwtKeyFile(jwtKeyPath: string, ephemeral: boolean): Pr
   return jwtKeyPath;
 }
 
+async function ensureLocalMfaKeyFile(mfaKeyPath: string, ephemeral: boolean): Promise<string> {
+  await fs.mkdir(path.dirname(mfaKeyPath), { recursive: true });
+  if (!ephemeral && (await pathExists(mfaKeyPath))) {
+    return mfaKeyPath;
+  }
+  const keyBase64 = generateMfaEncryptionKeyBase64();
+  await fs.writeFile(mfaKeyPath, `${keyBase64}\n`, { encoding: 'utf-8', mode: 0o600 });
+  return mfaKeyPath;
+}
+
 async function loadOrCreateDbCredentials(
   credsPath: string,
   hasExistingCluster: boolean,
@@ -142,6 +153,7 @@ async function main() {
   const resourceUploadsDir = path.join(baseDir, 'resource-uploads');
   const keyFilePath = options.keyFile ?? path.join(baseDir, 'admin-key.txt');
   const defaultJwtKeyPath = path.join(baseDir, 'jwt-ed25519.pem');
+  const defaultMfaKeyPath = path.join(baseDir, 'mfa-aes256.key');
   const credsPath = path.join(baseDir, 'db-credentials.json');
 
   await fs.mkdir(baseDir, { recursive: true });
@@ -163,6 +175,9 @@ async function main() {
   const jwtKeyFilePath = process.env.AUTH_JWT_PRIVATE_KEY_FILE?.trim()
     ? path.resolve(process.env.AUTH_JWT_PRIVATE_KEY_FILE.trim())
     : await ensureLocalJwtKeyFile(defaultJwtKeyPath, options.ephemeral);
+  const mfaKeyFilePath = process.env.AUTH_MFA_ENCRYPTION_KEY_FILE?.trim()
+    ? path.resolve(process.env.AUTH_MFA_ENCRYPTION_KEY_FILE.trim())
+    : await ensureLocalMfaKeyFile(defaultMfaKeyPath, options.ephemeral);
 
   const pgLogs: string[] = [];
   const pg = new EmbeddedPostgres({
@@ -272,32 +287,41 @@ async function main() {
     process.env.OSRM_URL = process.env.OSRM_URL ?? 'http://127.0.0.1:5000';
     process.env.ADMIN_IMPORT_KEY = adminKey;
     process.env.AUTH_JWT_PRIVATE_KEY_FILE = jwtKeyFilePath;
+    process.env.AUTH_MFA_ENCRYPTION_KEY_FILE = mfaKeyFilePath;
     process.env.AUTH_COOKIE_SECURE = process.env.AUTH_COOKIE_SECURE ?? 'false';
     process.env.UPLOADS_DIR = uploadsDir;
     process.env.SURVEY_UPLOADS_DIR = surveyUploadsDir;
     process.env.RESOURCE_UPLOADS_DIR = resourceUploadsDir;
     process.env.LOCAL_DATASET = options.ephemeral ? 'ephemeral' : 'persistent';
 
-    const [{ createApp }, { pool }, { bootstrapOwner }] = await Promise.all([
-      import('../src/app.js'),
-      import('../src/db.js'),
-      import('../src/iam/bootstrapOwner.js'),
-    ]);
+    const [{ createApp }, { pool }, { bootstrapOwner }, { defaultMfaKeyProvider }, { enrollActiveTotpDirect }] =
+      await Promise.all([
+        import('../src/app.js'),
+        import('../src/db.js'),
+        import('../src/iam/bootstrapOwner.js'),
+        import('../src/iam/mfaCrypto.js'),
+        import('../src/iam/mfaService.js'),
+      ]);
     dbPoolEnd = () => pool.end();
 
     if (options.ephemeral && options.ownerFile) {
       const ownerEmail = 'owner@map-tour.local';
       const ownerPassword = crypto.randomBytes(18).toString('base64url');
-      await bootstrapOwner(pool, {
+      const bootstrapped = await bootstrapOwner(pool, {
         email: ownerEmail,
         fullName: 'Local Owner',
         password: ownerPassword,
       });
+      const enrolled = await enrollActiveTotpDirect(pool, defaultMfaKeyProvider, bootstrapped.userId);
       await fs.mkdir(path.dirname(options.ownerFile), { recursive: true });
-      await fs.writeFile(options.ownerFile, `${ownerEmail}\n${ownerPassword}\n`, {
-        encoding: 'utf-8',
-        mode: 0o600,
-      });
+      await fs.writeFile(
+        options.ownerFile,
+        `${JSON.stringify({ email: ownerEmail, password: ownerPassword, totpSecret: enrolled.secretBase32 }, null, 2)}\n`,
+        {
+          encoding: 'utf-8',
+          mode: 0o600,
+        },
+      );
     }
 
     const app = createApp();

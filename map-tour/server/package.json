@@ -14,7 +14,9 @@
     "test:watch": "vitest",
     "survey:mapping": "tsx scripts/generate-survey-mapping.ts",
     "api:catalog": "tsx scripts/generate-api-catalog.ts",
-    "iam:bootstrap-owner": "tsx scripts/bootstrap-owner.ts"
+    "iam:bootstrap-owner": "tsx scripts/bootstrap-owner.ts",
+    "iam:reset-mfa": "tsx scripts/reset-mfa.ts",
+    "iam:reset-password": "tsx scripts/reset-password.ts"
   },
   "dependencies": {
     "argon2": "^0.45.2",
@@ -26,6 +28,7 @@
     "jose": "^6.2.18",
     "jszip": "^3.10.2",
     "multer": "^2.2.0",
+    "otpauth": "9.5.2",
     "pg": "^8.13.1"
   },
   "devDependencies": {

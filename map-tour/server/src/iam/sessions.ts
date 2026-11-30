@@ -1,7 +1,11 @@
 import crypto from 'node:crypto';
 import type { Pool } from 'pg';
-import { env } from '../env.js';
-import type { Queryable } from './audit.js';
+import {
+  env,
+  getAuthAdminAbsoluteSeconds,
+  getAuthAdminIdleSeconds,
+} from '../env.js';
+import { recordAuditEvent, type Queryable } from './audit.js';
 import { IamError } from './errors.js';
 import { generateOpaqueToken, hashOpaqueToken } from './tokens.js';
 
@@ -12,7 +16,11 @@ export interface CreateSessionInput {
   familyId?: string;
   idleSeconds?: number;
   absoluteSeconds?: number;
+  idleExpiresAt?: Date;
   absoluteExpiresAt?: Date;
+  privileged?: boolean;
+  mfaVerifiedAt?: Date | 'now' | null;
+  lastActivityAt?: Date;
 }
 
 export interface CreatedSession {
@@ -21,6 +29,7 @@ export interface CreatedSession {
   refreshToken: string;
   idleExpiresAt: Date;
   absoluteExpiresAt: Date;
+  privileged: boolean;
 }
 
 export interface RotateSessionResult {
@@ -31,29 +40,53 @@ export interface RotateSessionResult {
   refreshToken?: string;
   idleExpiresAt?: Date;
   absoluteExpiresAt?: Date;
+  privileged?: boolean;
 }
 
 export interface UserSessionDto {
   id: string;
   createdAt: string;
   lastUsedAt: string;
+  lastActivityAt: string;
   idleExpiresAt: string;
   absoluteExpiresAt: string;
+  privileged: boolean;
+  mfaVerifiedAt: string | null;
   ip: string | null;
   userAgent: string | null;
   current: boolean;
 }
+
+export type SessionCheckResult =
+  | {
+      ok: true;
+      session: {
+        id: string;
+        privileged: boolean;
+        mfaVerifiedAt: Date | null;
+      };
+    }
+  | {
+      ok: false;
+      reason: 'revoked' | 'expired';
+      timeoutReason?: 'idle_timeout' | 'absolute_timeout';
+    };
 
 export async function createSession(
   db: Queryable,
   input: CreateSessionInput,
 ): Promise<CreatedSession> {
   const now = Date.now();
-  const idleSeconds = input.idleSeconds ?? env.authRefreshIdleSeconds;
-  const absoluteSeconds = input.absoluteSeconds ?? env.authRefreshAbsoluteSeconds;
+  const privileged = input.privileged === true;
+  const idleSeconds =
+    input.idleSeconds ?? (privileged ? getAuthAdminIdleSeconds() : env.authRefreshIdleSeconds);
+  const absoluteSeconds =
+    input.absoluteSeconds ??
+    (privileged ? getAuthAdminAbsoluteSeconds() : env.authRefreshAbsoluteSeconds);
+
   const absoluteExpiresAt =
     input.absoluteExpiresAt ?? new Date(now + absoluteSeconds * 1000);
-  const candidateIdle = new Date(now + idleSeconds * 1000);
+  const candidateIdle = input.idleExpiresAt ?? new Date(now + idleSeconds * 1000);
   const idleExpiresAt =
     candidateIdle.getTime() < absoluteExpiresAt.getTime()
       ? candidateIdle
@@ -62,6 +95,11 @@ export async function createSession(
   const familyId = input.familyId ?? crypto.randomUUID();
   const refreshToken = generateOpaqueToken();
   const refreshTokenHash = hashOpaqueToken(refreshToken);
+
+  const useDbNowForMfa = input.mfaVerifiedAt === 'now';
+  const explicitMfaVerifiedAt =
+    input.mfaVerifiedAt instanceof Date ? input.mfaVerifiedAt.toISOString() : null;
+  const explicitLastActivityAt = input.lastActivityAt ? input.lastActivityAt.toISOString() : null;
 
   const res = await db.query<{ id: string }>(
     `INSERT INTO auth_sessions (
@@ -72,9 +110,16 @@ export async function createSession(
        idle_expires_at,
        absolute_expires_at,
        ip,
-       user_agent
+       user_agent,
+       privileged,
+       mfa_verified_at,
+       last_activity_at
      )
-     VALUES ($1, $2, $3, 'active', $4, $5, $6, $7)
+     VALUES (
+       $1, $2, $3, 'active', $4, $5, $6, $7, $8,
+       CASE WHEN $9::boolean THEN now() ELSE $10::timestamptz END,
+       COALESCE($11::timestamptz, now())
+     )
      RETURNING id`,
     [
       input.userId,
@@ -84,6 +129,10 @@ export async function createSession(
       absoluteExpiresAt.toISOString(),
       input.ip ? input.ip.slice(0, 128) : null,
       input.userAgent ? input.userAgent.slice(0, 512) : null,
+      privileged,
+      useDbNowForMfa,
+      explicitMfaVerifiedAt,
+      explicitLastActivityAt,
     ],
   );
 
@@ -93,6 +142,7 @@ export async function createSession(
     refreshToken,
     idleExpiresAt,
     absoluteExpiresAt,
+    privileged,
   };
 }
 
@@ -101,15 +151,60 @@ interface SessionLockRow {
   user_id: string;
   family_id: string;
   status: 'active' | 'revoked' | 'rotated';
+  privileged: boolean;
+  mfa_verified_at: Date | null;
+  created_at: Date;
+  last_activity_at: Date;
   idle_expires_at: Date;
   absolute_expires_at: Date;
   user_status: 'active' | 'locked' | 'deactivated';
+  db_now: Date;
+}
+
+function evaluateTimeout(
+  row: {
+    privileged: boolean;
+    created_at: Date;
+    last_activity_at: Date;
+    idle_expires_at: Date;
+    absolute_expires_at: Date;
+    db_now: Date;
+  },
+  adminIdleSec: number,
+  adminAbsSec: number,
+): 'absolute_timeout' | 'idle_timeout' | null {
+  const nowMs = new Date(row.db_now).getTime();
+  const absMs = new Date(row.absolute_expires_at).getTime();
+  const idleMs = new Date(row.idle_expires_at).getTime();
+
+  if (absMs <= nowMs) {
+    return 'absolute_timeout';
+  }
+  if (row.privileged) {
+    const createdMs = new Date(row.created_at).getTime();
+    if (createdMs + adminAbsSec * 1000 <= nowMs) {
+      return 'absolute_timeout';
+    }
+    const lastActMs = new Date(row.last_activity_at).getTime();
+    if (lastActMs + adminIdleSec * 1000 <= nowMs || idleMs <= nowMs) {
+      return 'idle_timeout';
+    }
+    return null;
+  }
+
+  if (idleMs <= nowMs) {
+    return 'idle_timeout';
+  }
+  return null;
 }
 
 /**
  * Atomically validates and rotates a refresh token.
- * If an already-rotated token is presented again, revokes the ENTIRE token family and returns
- * `{ status: 'reuse_detected', userId, familyId }` so the caller can record `auth.refresh_reuse`.
+ * - For privileged sessions, enforces server-side idle (1800s from `last_activity_at`) and
+ *   absolute (28800s from creation) timeouts and NEVER extends `last_activity_at` or `idle_expires_at`
+ *   on refresh (background refresh timers cannot keep an idle admin alive).
+ * - If an already-rotated token is presented again, revokes the ENTIRE token family and returns
+ *   `{ status: 'reuse_detected', userId, familyId }` so the caller can record `auth.refresh_reuse`.
  */
 export async function rotateSession(
   pool: Pool,
@@ -118,6 +213,7 @@ export async function rotateSession(
     ip?: string | null;
     userAgent?: string | null;
     idleSeconds?: number;
+    correlationId?: string | null;
   },
 ): Promise<RotateSessionResult> {
   if (typeof input.refreshToken !== 'string' || input.refreshToken.trim().length === 0) {
@@ -125,7 +221,16 @@ export async function rotateSession(
   }
 
   const tokenHash = hashOpaqueToken(input.refreshToken);
+  const adminIdleSec = getAuthAdminIdleSeconds();
+  const adminAbsSec = getAuthAdminAbsoluteSeconds();
   const client = await pool.connect();
+
+  let expiredAudit: {
+    userId: string;
+    sessionId: string;
+    timeoutReason: 'idle_timeout' | 'absolute_timeout';
+    privileged: boolean;
+  } | null = null;
 
   try {
     await client.query('BEGIN');
@@ -135,9 +240,14 @@ export async function rotateSession(
               s.user_id,
               s.family_id,
               s.status,
+              s.privileged,
+              s.mfa_verified_at,
+              s.created_at,
+              s.last_activity_at,
               s.idle_expires_at,
               s.absolute_expires_at,
-              u.status AS user_status
+              u.status AS user_status,
+              now() AS db_now
          FROM auth_sessions s
          JOIN users u ON u.id = s.user_id
         WHERE s.refresh_token_hash = $1
@@ -176,24 +286,24 @@ export async function rotateSession(
       throw new IamError(401, 'session_revoked', 'Phiên đăng nhập đã bị thu hồi.');
     }
 
-    const nowMs = Date.now();
-    if (
-      new Date(row.idle_expires_at).getTime() <= nowMs ||
-      new Date(row.absolute_expires_at).getTime() <= nowMs
-    ) {
+    const timeoutReason = evaluateTimeout(row, adminIdleSec, adminAbsSec);
+    if (timeoutReason) {
       await client.query(
         `UPDATE auth_sessions
             SET status = 'revoked',
                 revoked_at = now(),
-                revoked_reason = 'expired'
+                revoked_reason = $2
           WHERE id = $1`,
-        [row.id],
+        [row.id, timeoutReason],
       );
       await client.query('COMMIT');
-      throw new IamError(401, 'session_expired', 'Phiên đăng nhập đã hết hạn.');
-    }
-
-    if (row.user_status !== 'active') {
+      expiredAudit = {
+        userId: row.user_id,
+        sessionId: row.id,
+        timeoutReason,
+        privileged: row.privileged,
+      };
+    } else if (row.user_status !== 'active') {
       await client.query(
         `UPDATE auth_sessions
             SET status = 'revoked',
@@ -204,42 +314,210 @@ export async function rotateSession(
       );
       await client.query('COMMIT');
       throw new IamError(401, 'session_revoked', 'Tài khoản không còn hoạt động.');
+    } else {
+      // Mark current session as rotated and create replacement in the same family
+      await client.query(
+        `UPDATE auth_sessions
+            SET status = 'rotated',
+                last_used_at = now()
+          WHERE id = $1`,
+        [row.id],
+      );
+
+      // For privileged sessions: DO NOT extend last_activity_at or idle_expires_at on /auth/refresh!
+      const next = await createSession(client, {
+        userId: row.user_id,
+        familyId: row.family_id,
+        ip: input.ip,
+        userAgent: input.userAgent,
+        privileged: row.privileged,
+        mfaVerifiedAt: row.mfa_verified_at ? new Date(row.mfa_verified_at) : null,
+        absoluteExpiresAt: new Date(row.absolute_expires_at),
+        ...(row.privileged
+          ? {
+              lastActivityAt: new Date(row.last_activity_at),
+              idleExpiresAt: new Date(row.idle_expires_at),
+            }
+          : {
+              idleSeconds: input.idleSeconds ?? env.authRefreshIdleSeconds,
+            }),
+      });
+
+      await client.query('COMMIT');
+      return {
+        status: 'rotated',
+        userId: row.user_id,
+        familyId: row.family_id,
+        sessionId: next.sessionId,
+        refreshToken: next.refreshToken,
+        idleExpiresAt: next.idleExpiresAt,
+        absoluteExpiresAt: next.absoluteExpiresAt,
+        privileged: next.privileged,
+      };
     }
-
-    // Mark current session as rotated and create replacement in the same family
-    await client.query(
-      `UPDATE auth_sessions
-          SET status = 'rotated',
-              last_used_at = now()
-        WHERE id = $1`,
-      [row.id],
-    );
-
-    const next = await createSession(client, {
-      userId: row.user_id,
-      familyId: row.family_id,
-      ip: input.ip,
-      userAgent: input.userAgent,
-      idleSeconds: input.idleSeconds ?? env.authRefreshIdleSeconds,
-      absoluteExpiresAt: new Date(row.absolute_expires_at),
-    });
-
-    await client.query('COMMIT');
-    return {
-      status: 'rotated',
-      userId: row.user_id,
-      familyId: row.family_id,
-      sessionId: next.sessionId,
-      refreshToken: next.refreshToken,
-      idleExpiresAt: next.idleExpiresAt,
-      absoluteExpiresAt: next.absoluteExpiresAt,
-    };
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw error;
   } finally {
     client.release();
   }
+
+  if (expiredAudit) {
+    await recordAuditEvent(pool, {
+      actorUserId: expiredAudit.userId,
+      actorKind: 'user',
+      actorLabel: expiredAudit.userId,
+      action: 'auth.session_expired',
+      targetType: 'session',
+      targetId: expiredAudit.sessionId,
+      outcome: 'denied',
+      httpMethod: 'POST',
+      route: '/api/v1/auth/refresh',
+      statusCode: 401,
+      correlationId: input.correlationId ?? null,
+      ip: input.ip ?? null,
+      detail: {
+        reason: expiredAudit.timeoutReason,
+        privileged: expiredAudit.privileged,
+      },
+    });
+    throw new IamError(
+      401,
+      'session_expired',
+      'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+    );
+  }
+
+  throw new IamError(401, 'session_expired', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+}
+
+/**
+ * Checks whether a session is active, enforces privileged idle/absolute timeouts on EVERY
+ * authenticated request, marks expired sessions revoked + records an audit event, and updates
+ * `last_activity_at` (throttled to <= 1 write/minute).
+ */
+export async function checkSessionActive(
+  db: Queryable,
+  sessionId: string,
+  userId: string,
+  options?: {
+    touchActivity?: boolean;
+    ip?: string | null;
+    correlationId?: string | null;
+    httpMethod?: string | null;
+    route?: string | null;
+  },
+): Promise<SessionCheckResult> {
+  const res = await db.query<{
+    id: string;
+    status: string;
+    privileged: boolean;
+    mfa_verified_at: Date | null;
+    created_at: Date;
+    last_activity_at: Date;
+    idle_expires_at: Date;
+    absolute_expires_at: Date;
+    db_now: Date;
+  }>(
+    `SELECT id,
+            status,
+            privileged,
+            mfa_verified_at,
+            created_at,
+            last_activity_at,
+            idle_expires_at,
+            absolute_expires_at,
+            now() AS db_now
+       FROM auth_sessions
+      WHERE id = $1
+        AND user_id = $2`,
+    [sessionId, userId],
+  );
+
+  if (res.rowCount === 0) {
+    return { ok: false, reason: 'revoked' };
+  }
+
+  const row = res.rows[0];
+  if (row.status !== 'active') {
+    return { ok: false, reason: 'revoked' };
+  }
+
+  const adminIdleSec = getAuthAdminIdleSeconds();
+  const adminAbsSec = getAuthAdminAbsoluteSeconds();
+  const timeoutReason = evaluateTimeout(row, adminIdleSec, adminAbsSec);
+
+  if (timeoutReason) {
+    const revRes = await db.query(
+      `UPDATE auth_sessions
+          SET status = 'revoked',
+              revoked_at = now(),
+              revoked_reason = $2
+        WHERE id = $1
+          AND status = 'active'`,
+      [row.id, timeoutReason],
+    );
+    if ((revRes.rowCount ?? 0) > 0) {
+      await recordAuditEvent(db, {
+        actorUserId: userId,
+        actorKind: 'user',
+        actorLabel: userId,
+        action: 'auth.session_expired',
+        targetType: 'session',
+        targetId: row.id,
+        outcome: 'denied',
+        httpMethod: options?.httpMethod ?? null,
+        route: options?.route ?? null,
+        statusCode: 401,
+        correlationId: options?.correlationId ?? null,
+        ip: options?.ip ?? null,
+        detail: {
+          reason: timeoutReason,
+          privileged: row.privileged,
+        },
+      });
+    }
+    return { ok: false, reason: 'expired', timeoutReason };
+  }
+
+  // Throttle last_activity_at DB writes to <= 1/minute
+  if (options?.touchActivity !== false) {
+    const nowMs = new Date(row.db_now).getTime();
+    const lastActMs = new Date(row.last_activity_at).getTime();
+    if (nowMs - lastActMs >= 60_000) {
+      if (row.privileged) {
+        await db.query(
+          `UPDATE auth_sessions
+              SET last_activity_at = now(),
+                  last_used_at = now(),
+                  idle_expires_at = LEAST(absolute_expires_at, now() + make_interval(secs => $2))
+            WHERE id = $1
+              AND status = 'active'
+              AND last_activity_at <= now() - interval '60 seconds'`,
+          [row.id, adminIdleSec],
+        );
+      } else {
+        await db.query(
+          `UPDATE auth_sessions
+              SET last_activity_at = now(),
+                  last_used_at = now()
+            WHERE id = $1
+              AND status = 'active'
+              AND last_activity_at <= now() - interval '60 seconds'`,
+          [row.id],
+        );
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    session: {
+      id: row.id,
+      privileged: row.privileged,
+      mfaVerifiedAt: row.mfa_verified_at ? new Date(row.mfa_verified_at) : null,
+    },
+  };
 }
 
 export async function isSessionActive(
@@ -247,17 +525,8 @@ export async function isSessionActive(
   sessionId: string,
   userId: string,
 ): Promise<boolean> {
-  const res = await db.query<{ active: number }>(
-    `SELECT 1 AS active
-       FROM auth_sessions
-      WHERE id = $1
-        AND user_id = $2
-        AND status = 'active'
-        AND idle_expires_at > now()
-        AND absolute_expires_at > now()`,
-    [sessionId, userId],
-  );
-  return (res.rowCount ?? 0) > 0;
+  const result = await checkSessionActive(db, sessionId, userId, { touchActivity: false });
+  return result.ok;
 }
 
 export async function listUserSessions(
@@ -269,16 +538,22 @@ export async function listUserSessions(
     id: string;
     created_at: Date;
     last_used_at: Date;
+    last_activity_at: Date;
     idle_expires_at: Date;
     absolute_expires_at: Date;
+    privileged: boolean;
+    mfa_verified_at: Date | null;
     ip: string | null;
     user_agent: string | null;
   }>(
     `SELECT id,
             created_at,
             last_used_at,
+            last_activity_at,
             idle_expires_at,
             absolute_expires_at,
+            privileged,
+            mfa_verified_at,
             ip,
             user_agent
        FROM auth_sessions
@@ -294,8 +569,11 @@ export async function listUserSessions(
     id: row.id,
     createdAt: new Date(row.created_at).toISOString(),
     lastUsedAt: new Date(row.last_used_at).toISOString(),
+    lastActivityAt: new Date(row.last_activity_at).toISOString(),
     idleExpiresAt: new Date(row.idle_expires_at).toISOString(),
     absoluteExpiresAt: new Date(row.absolute_expires_at).toISOString(),
+    privileged: row.privileged,
+    mfaVerifiedAt: row.mfa_verified_at ? new Date(row.mfa_verified_at).toISOString() : null,
     ip: row.ip,
     userAgent: row.user_agent,
     current: Boolean(currentSessionId && row.id === currentSessionId),

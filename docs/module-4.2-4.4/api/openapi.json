@@ -4,7 +4,7 @@
     "title": "Map Tour — Danh mục API Tài nguyên Du lịch & Dữ liệu Làng",
     "version": "1.0.0",
     "description": "Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.\n\nTài liệu sinh tự động từ sổ đăng ký API nguồn sự thật duy nhất. Các API đang tạm chặn hoặc dự kiến được liệt kê ở mục x-planned.",
-    "x-generated-at": "2026-11-30T05:24:22.715Z"
+    "x-generated-at": "2026-11-30T06:18:29.074Z"
   },
   "servers": [
     {
@@ -6040,13 +6040,13 @@
           "Xác thực & Phiên (IAM)"
         ],
         "summary": "Đăng nhập bằng email và mật khẩu",
-        "description": "Xác thực thông tin đăng nhập, kiểm tra khoá chống brute-force và cấp access token + refresh cookie.\n\nGhi chú: Trả 401 chung cho sai mật khẩu/email không tồn tại/khoá tạm; chỉ trả 403 account_locked sau khi mật khẩu đúng.",
+        "description": "Xác thực thông tin đăng nhập, kiểm tra khoá chống brute-force; trả thử thách MFA nếu đã bật TOTP hoặc cấp phiên đăng nhập.\n\nGhi chú: Tài khoản đã bật TOTP nhận challengeToken và không cấp cookie/token cho tới khi hoàn tất POST /api/v1/auth/mfa/verify.",
         "x-api-id": "IAM-AUTH-04",
         "x-readiness": "LIVE",
         "security": [],
         "responses": {
           "200": {
-            "description": "JSON { accessToken, expiresIn, user } + cookie HttpOnly mt_refresh & cookie mt_csrf",
+            "description": "JSON { accessToken, expiresIn, user, mfaEnrollmentRequired? } hoặc { mfaRequired: true, challengeToken, expiresIn: 300 }",
             "content": {
               "application/json": {
                 "schema": {
@@ -6077,6 +6077,81 @@
           },
           "403": {
             "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/verify": {
+      "post": {
+        "operationId": "post_IAM_AUTH_08",
+        "tags": [
+          "Xác thực & Phiên (IAM)"
+        ],
+        "summary": "Xác minh thử thách MFA (TOTP hoặc mã khôi phục)",
+        "description": "Hoàn tất đăng nhập bước 2 bằng mã TOTP 6 chữ số hoặc mã khôi phục dùng một lần, chống phát lại bước TOTP và cấp phiên đặc quyền.\n\nGhi chú: Thất bại cộng dồn vào giới hạn khoá tài khoản; mã khôi phục chỉ dùng một lần; bước TOTP đã dùng bị từ chối phát lại.",
+        "x-api-id": "IAM-AUTH-08",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON { accessToken, expiresIn, user } + cookie HttpOnly mt_refresh & cookie mt_csrf",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
             "content": {
               "application/json": {
                 "schema": {
@@ -6654,6 +6729,351 @@
                 "schema": {
                   "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/mfa": {
+      "get": {
+        "operationId": "get_IAM_ME_08",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Xem trạng thái xác thực hai lớp (MFA) của tôi",
+        "description": "Trả về trạng thái bật/chờ kích hoạt TOTP, thời điểm tạo và số mã khôi phục còn lại.\n\nGhi chú: Không bao giờ trả khoá bí mật hay mã khôi phục.",
+        "x-api-id": "IAM-ME-08",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { enabled, status, required, createdAt, activatedAt, remainingRecoveryCodes }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/mfa/totp/setup": {
+      "post": {
+        "operationId": "post_IAM_ME_09",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Khởi tạo thiết lập TOTP (MFA)",
+        "description": "Xác minh mật khẩu hiện tại, tạo yếu tố TOTP ở trạng thái pending và trả otpauthUri + secretBase32 duy nhất một lần.\n\nGhi chú: Bí mật được mã hoá AES-256-GCM trong CSDL; từ chối 503 mfa_not_configured nếu thiếu khoá mã hoá.",
+        "x-api-id": "IAM-ME-09",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { otpauthUri, secretBase32 }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/mfa/totp/confirm": {
+      "post": {
+        "operationId": "post_IAM_ME_10",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Xác nhận kích hoạt TOTP và nhận mã khôi phục",
+        "description": "Xác minh mã TOTP 6 chữ số để kích hoạt MFA, nâng cấp phiên hiện tại, thu hồi mọi phiên khác và trả 10 mã khôi phục một lần duy nhất.\n\nGhi chú: 10 mã khôi phục chỉ hiển thị một lần duy nhất; mọi phiên đăng nhập khác bị thu hồi ngay.",
+        "x-api-id": "IAM-ME-10",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { recoveryCodes: string[], user }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/mfa/recovery-codes": {
+      "post": {
+        "operationId": "post_IAM_ME_11",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Tạo lại bộ mã khôi phục MFA",
+        "description": "Xác minh mã TOTP hiện tại, vô hiệu hoá toàn bộ mã khôi phục cũ và cấp 10 mã khôi phục mới.\n\nGhi chú: Bộ mã khôi phục cũ hết hiệu lực ngay lập tức.",
+        "x-api-id": "IAM-ME-11",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { recoveryCodes: string[] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/mfa/disable": {
+      "post": {
+        "operationId": "post_IAM_ME_12",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Tự tắt MFA cho tài khoản thường",
+        "description": "Thu hồi TOTP và xoá mã khôi phục của tài khoản không có quyền quản trị sau khi xác nhận mật khẩu và mã TOTP.\n\nGhi chú: Tài khoản có quyền quản trị bị từ chối 409 mfa_required_for_admin.",
+        "x-api-id": "IAM-ME-12",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { ok: true }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
               }
             }
           }
@@ -7537,6 +7957,106 @@
           },
           "409": {
             "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/mfa/reset": {
+      "post": {
+        "operationId": "post_IAM_USR_10",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Đặt lại MFA của người dùng khác (chỉ OWNER)",
+        "description": "Thu hồi yếu tố TOTP, xoá mã khôi phục và thu hồi toàn bộ phiên đăng nhập của tài khoản đích kèm lý do kiểm toán.\n\nGhi chú: Không cho phép tự đặt lại MFA của chính mình; ghi nhật ký iam.mfa.reset.",
+        "x-api-id": "IAM-USR-10",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { ok: true, revokedFactors, revokedSessions }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
             "content": {
               "application/json": {
                 "schema": {
