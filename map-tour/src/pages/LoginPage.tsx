@@ -6,7 +6,7 @@ import { MfaVerifyStep } from '../components/MfaVerifyStep';
 import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { formatIamErrorMessage } from '../lib/iamLabels';
-import { postLoginTarget, STAFF_LOGIN_PATH } from '../lib/portalAccess';
+import { postLoginTarget } from '../lib/portalAccess';
 
 export function LoginPage() {
   const {
@@ -173,9 +173,6 @@ export function LoginPage() {
                 </Link>
               </span>
             )}
-            <Link to={STAFF_LOGIN_PATH} className="iam-auth-card__staff-link">
-              Cán bộ / quản trị: đăng nhập khu vực quản lý
-            </Link>
           </div>
         </section>
       </main>

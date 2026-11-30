@@ -1182,22 +1182,6 @@
   gap: 0.65rem;
 }
 
-.iam-auth-card__staff-link {
-  font-size: 0.84rem;
-  color: var(--color-on-surface-variant);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.iam-auth-card__staff-link:hover {
-  color: var(--color-primary);
-}
-
-.iam-auth-card__staff-link:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
 /* Staff Portal Header (/admin/login) */
 
 .iam-staff-header {

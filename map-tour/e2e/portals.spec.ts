@@ -323,9 +323,8 @@ test.describe('AT-PORTAL-02 — Dual Login Portals, Role Dashboards, Guards & Se
     const touristPage = await touristCtx.newPage();
     await touristPage.goto('/dang-nhap');
     await expect(touristPage.getByRole('heading', { level: 1, name: 'Đăng nhập' })).toBeVisible();
-    await expect(
-      touristPage.getByRole('link', { name: 'Cán bộ / quản trị: đăng nhập khu vực quản lý' }),
-    ).toHaveAttribute('href', '/admin/login');
+    // Human 2026-12-01: the public login page must not advertise the staff portal.
+    await expect(touristPage.locator('a[href="/admin/login"]')).toHaveCount(0);
     await expect(touristPage.getByText(/Quên mật khẩu/i)).toHaveCount(0);
 
     await capturePortalEvidence(touristPage, 'public-login');
