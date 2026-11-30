@@ -12,10 +12,10 @@ import {
   type MfaStatusDto,
 } from '../lib/iamApi';
 import { formatIamErrorMessage, formatVnDateTime } from '../lib/iamLabels';
-import { resolveFirstAdminRoute } from './AccountMenu';
+import { STAFF_DASHBOARD_PATH } from '../lib/portalAccess';
 
 export function MfaSecurityPanel() {
-  const { user, hasPermission, hasAnyAdminPermission, refreshUser } = useAuth();
+  const { user, isStaff, refreshUser } = useAuth();
 
   const [mfaStatus, setMfaStatus] = useState<MfaStatusDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,10 +57,17 @@ export function MfaSecurityPanel() {
   }, []);
 
   useEffect(() => {
+    setMfaStatus(null);
+    setBanner(null);
+    setPendingSecret(null);
+    setPendingQrDataUrl(null);
+    setOnceRecoveryCodes(null);
+    setShowRegenForm(false);
+    setShowDisableForm(false);
     if (user) {
       void loadStatus();
     }
-  }, [user, loadStatus]);
+  }, [user?.id, loadStatus]);
 
   async function handleStartSetup(event: FormEvent) {
     event.preventDefault();
@@ -167,7 +174,6 @@ export function MfaSecurityPanel() {
   const isPrivileged = Boolean(
     mfaStatus?.required || user.mfaEnrollmentRequired || user.adminProfiles.length > 0,
   );
-  const adminHome = resolveFirstAdminRoute(hasPermission);
 
   return (
     <section className="iam-card" aria-labelledby="tab-security-heading">
@@ -264,10 +270,10 @@ export function MfaSecurityPanel() {
             </div>
           </dl>
 
-          {hasAnyAdminPermission && (
+          {isStaff && (
             <div className="iam-actions" style={{ marginBottom: '1rem' }}>
-              <Link to={adminHome} className="iam-btn iam-btn--primary">
-                Vào trang quản trị
+              <Link to={STAFF_DASHBOARD_PATH} className="iam-btn iam-btn--primary">
+                Vào khu vực quản lý
               </Link>
             </div>
           )}

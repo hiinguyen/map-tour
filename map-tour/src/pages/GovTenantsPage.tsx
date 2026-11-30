@@ -10,6 +10,7 @@ import {
   TENANT_KIND_LABELS,
   TENANT_STATUS_LABELS,
 } from '../lib/iamLabels';
+import { STAFF_DASHBOARD_PATH, STAFF_LOGIN_PATH } from '../lib/portalAccess';
 
 const NO_JURISDICTION_MESSAGE =
   'Bạn chưa được phân công phạm vi quản lý. Bạn chỉ xem được dữ liệu công khai.';
@@ -51,6 +52,15 @@ export function GovTenantsPage() {
   }, [hasJurisdiction, villageId, kind, q]);
 
   useEffect(() => {
+    setItems([]);
+    setTotal(0);
+    setListError(null);
+    setVillageId('');
+    setKind('');
+    setQ('');
+  }, [user?.id]);
+
+  useEffect(() => {
     if (hasJurisdiction) {
       void loadTenants();
     }
@@ -80,7 +90,10 @@ export function GovTenantsPage() {
               Vui lòng đăng nhập bằng tài khoản Cơ quan quản lý để xem danh sách tổ chức trong địa bàn.
             </p>
             <div className="iam-actions">
-              <Link to="/dang-nhap?next=%2Fquan-ly%2Fto-chuc" className="iam-btn iam-btn--primary">
+              <Link
+                to={`${STAFF_LOGIN_PATH}?next=${encodeURIComponent('/quan-ly/to-chuc')}`}
+                className="iam-btn iam-btn--primary"
+              >
                 Đăng nhập
               </Link>
               <Link to="/" className="iam-btn">
@@ -136,6 +149,9 @@ export function GovTenantsPage() {
                 </div>
               </div>
               <div className="iam-actions">
+                <Link to={STAFF_DASHBOARD_PATH} className="iam-btn iam-btn--primary">
+                  Bảng điều khiển
+                </Link>
                 <Link to="/tai-khoan" className="iam-btn">
                   Quay lại tài khoản
                 </Link>

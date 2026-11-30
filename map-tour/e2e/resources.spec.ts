@@ -76,26 +76,31 @@ test.describe('Module 4.4 — Admin Tourism Resources Management (AT-44-02)', ()
     await page.setViewportSize({ width: 1440, height: 900 });
 
     // =========================================================================
-    // 1. 401 -> Key gate enforcement (missing key -> invalid key -> valid key)
+    // 1. 401 -> Key gate enforcement (missing key -> /admin/login -> invalid key -> valid key)
     // =========================================================================
     await page.goto('/admin/resources');
-    await expect(page.getByRole('heading', { level: 1, name: 'Quản lý tài nguyên du lịch' })).toBeVisible({
-      timeout: 25_000,
-    });
+    await expect(page).toHaveURL(/\/admin\/login\?next=%2Fadmin%2Fresources/, { timeout: 25_000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Đăng nhập hệ thống quản lý' })).toBeVisible();
+    await page.getByText('Dùng khoá quản trị (chế độ chuyển tiếp)').click();
     const keyInput = page.locator('#admin-key');
     await expect(keyInput).toBeVisible();
     await expect(page.getByTestId('resources-table')).toHaveCount(0);
 
-    // Submit an invalid key -> backend returns 401 -> gate returns with Vietnamese error alert
+    // Submit an invalid key -> backend returns 401 -> gate redirects back to /admin/login with Vietnamese error alert
     await keyInput.fill('invalid-admin-key-e2e-401');
     await page.getByRole('button', { name: 'Tiếp tục' }).click();
+    await expect(page).toHaveURL(/\/admin\/login\?next=%2Fadmin%2Fresources/, { timeout: 15_000 });
     await expect(page.getByRole('alert')).toContainText(/Khóa quản trị không đúng|hết hiệu lực/);
-    await expect(page.locator('#admin-key')).toBeVisible();
     await expect(page.getByTestId('resources-table')).toHaveCount(0);
 
     // Submit the valid admin key -> unlocks the management UI
+    const legacyDetails = page.getByTestId('staff-legacy-key-disclosure');
+    if (!(await page.locator('#admin-key').isVisible())) {
+      await legacyDetails.locator('summary').click();
+    }
     await page.locator('#admin-key').fill(adminKey);
     await page.getByRole('button', { name: 'Tiếp tục' }).click();
+    await expect(page).toHaveURL(/\/admin\/resources/, { timeout: 25_000 });
     await expect(page.getByRole('tab', { name: 'Danh sách tài nguyên' })).toBeVisible({ timeout: 25_000 });
     await expect(page.locator('.admin-nav [aria-current="page"]')).toHaveText('Quản lý tài nguyên');
 

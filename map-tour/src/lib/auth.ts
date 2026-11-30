@@ -10,6 +10,10 @@
  *   is enabled and a key was entered — NEVER both headers at once.
  */
 
+import { hasEffectiveAdminPermission, hasScopedPermission } from './portalAccess';
+
+export { hasScopedPermission };
+
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
 const ADMIN_KEY_STORAGE_KEY = 'map-tour-admin-key';
 
@@ -149,6 +153,7 @@ type AuthStateReason =
   | 'logout'
   | 'expired'
   | 'session_expired'
+  | 'session_revoked'
   | 'profile_update';
 
 type AuthStateListener = (state: {
@@ -249,7 +254,9 @@ function setSessionState(
   notifyListeners(reason);
 }
 
-export function clearInMemoryAuth(reason: 'logout' | 'expired' | 'session_expired' = 'logout'): void {
+export function clearInMemoryAuth(
+  reason: 'logout' | 'expired' | 'session_expired' | 'session_revoked' = 'logout',
+): void {
   clearRefreshTimer();
   const hadSession = accessToken !== null || currentUser !== null;
   accessToken = null;
@@ -417,8 +424,8 @@ export async function adminFetch(input: string, init?: RequestInit): Promise<Res
 
   if (response.status === 401 && usedBearer) {
     const errCode = await peekErrorCode(response);
-    if (errCode === 'session_expired') {
-      clearInMemoryAuth('session_expired');
+    if (errCode === 'session_expired' || errCode === 'session_revoked') {
+      clearInMemoryAuth(errCode);
       return response;
     }
     const refreshedUser = await refreshAccessToken();
@@ -429,7 +436,11 @@ export async function adminFetch(input: string, init?: RequestInit): Promise<Res
       });
       if (retried.status === 401) {
         const retryCode = await peekErrorCode(retried);
-        clearInMemoryAuth(retryCode === 'session_expired' ? 'session_expired' : 'expired');
+        clearInMemoryAuth(
+          retryCode === 'session_expired' || retryCode === 'session_revoked'
+            ? retryCode
+            : 'expired',
+        );
       }
       return retried;
     }
@@ -457,8 +468,8 @@ export async function iamFetch(input: string, init?: RequestInit): Promise<Respo
 
   if (response.status === 401 && usedBearer) {
     const errCode = await peekErrorCode(response);
-    if (errCode === 'session_expired') {
-      clearInMemoryAuth('session_expired');
+    if (errCode === 'session_expired' || errCode === 'session_revoked') {
+      clearInMemoryAuth(errCode);
       return response;
     }
     const refreshedUser = await refreshAccessToken();
@@ -469,7 +480,11 @@ export async function iamFetch(input: string, init?: RequestInit): Promise<Respo
       });
       if (retried.status === 401) {
         const retryCode = await peekErrorCode(retried);
-        clearInMemoryAuth(retryCode === 'session_expired' ? 'session_expired' : 'expired');
+        clearInMemoryAuth(
+          retryCode === 'session_expired' || retryCode === 'session_revoked'
+            ? retryCode
+            : 'expired',
+        );
       }
       return retried;
     }
@@ -555,7 +570,9 @@ export async function refreshAccessToken(): Promise<AuthUser | null> {
       });
       if (!response.ok) {
         const errCode = await peekErrorCode(response);
-        clearInMemoryAuth(errCode === 'session_expired' ? 'session_expired' : 'expired');
+        clearInMemoryAuth(
+          errCode === 'session_expired' || errCode === 'session_revoked' ? errCode : 'expired',
+        );
         return null;
       }
       const data = (await response.json()) as AuthTokenResponse;
@@ -682,37 +699,12 @@ export async function fetchCurrentUserProfile(): Promise<AuthUser> {
 }
 
 // =========================================================================
-// Permission Helpers
+// Permission Helpers (delegated to portalAccess.ts single source of truth)
 // =========================================================================
-
-/**
- * Checks whether a permission list satisfies `code`.
- * - If `code` includes `@` (e.g. `profile.V@own`, `resource.V@global`), checks exact membership.
- * - Otherwise (e.g. `resource.V`), matches `${code}@global` (or `${code}@village` unless
- *   `requireGlobal` is true) so business-role `@own`/`@tenant` permissions never masquerade
- *   as admin permissions.
- */
-export function hasScopedPermission(
-  permissions: readonly string[],
-  code: string,
-  options?: { requireGlobal?: boolean },
-): boolean {
-  if (code.includes('@')) {
-    return permissions.includes(code);
-  }
-  if (permissions.includes(`${code}@global`)) {
-    return true;
-  }
-  if (!options?.requireGlobal && permissions.includes(`${code}@village`)) {
-    return true;
-  }
-  return permissions.includes(code);
-}
 
 export function hasAnyAdminAccess(
   user: AuthUser | null,
   _permissions: readonly string[],
 ): boolean {
-  if (!user) return false;
-  return user.adminProfiles.length > 0 || user.roles.includes('ROLE_ADMIN');
+  return hasEffectiveAdminPermission(user);
 }

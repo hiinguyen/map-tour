@@ -1,80 +1,53 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { formatAdminProfileLabel } from '../lib/iamLabels';
+import { formatAdminProfileLabel, formatRoleLabel } from '../lib/iamLabels';
+import {
+  legacyStaffSections,
+  STAFF_DASHBOARD_PATH,
+  STAFF_LOGIN_PATH,
+  staffSections,
+} from '../lib/portalAccess';
 
-interface AdminNavLinkDef {
+interface NavLinkItem {
   to: string;
   label: string;
-  permissions: readonly string[];
-  requireGlobal?: boolean;
-  /** True for legacy transitional shared-key users (keeps existing 13-link strip unchanged). */
-  legacyVisible: boolean;
 }
-
-const ADMIN_LINKS: readonly AdminNavLinkDef[] = [
-  { to: '/admin/import', label: 'Nhập dữ liệu Excel', permissions: ['village.C'], requireGlobal: true, legacyVisible: true },
-  { to: '/admin/kml', label: 'Nhập KML/KMZ', permissions: ['village.U'], requireGlobal: true, legacyVisible: true },
-  { to: '/admin/villages', label: 'Làng', permissions: ['village.U'], legacyVisible: true },
-  { to: '/admin/sites', label: 'Điểm tham quan', permissions: ['village.V'], legacyVisible: true },
-  { to: '/admin/heritage-buildings', label: 'Công trình di sản', permissions: ['village.V'], legacyVisible: true },
-  { to: '/admin/data', label: 'Dữ liệu khác', permissions: ['resource.V'], requireGlobal: true, legacyVisible: true },
-  { to: '/admin/surveys', label: 'Hồ sơ người dân gửi', permissions: ['contribution.V'], legacyVisible: true },
-  { to: '/admin/resource-categories', label: 'Danh mục tài nguyên', permissions: ['category.V'], requireGlobal: true, legacyVisible: true },
-  { to: '/admin/resources', label: 'Quản lý tài nguyên', permissions: ['resource.V'], legacyVisible: true },
-  { to: '/admin/resource-import', label: 'Nhập tài nguyên', permissions: ['resource.C'], requireGlobal: true, legacyVisible: true },
-  { to: '/admin/resource-export', label: 'Xuất tài nguyên', permissions: ['resource.E'], legacyVisible: true },
-  { to: '/admin/resource-templates', label: 'Mẫu Excel', permissions: ['resource.V'], legacyVisible: true },
-  { to: '/admin/api-catalog', label: 'Danh mục API', permissions: ['api_catalog.V'], legacyVisible: true },
-  { to: '/admin/users', label: 'Người dùng và phân quyền', permissions: ['iam_user.V'], requireGlobal: true, legacyVisible: false },
-  { to: '/admin/tenants', label: 'Tổ chức & đối tác', permissions: ['tenant.V'], requireGlobal: true, legacyVisible: false },
-  { to: '/admin/roles', label: 'Vai trò & hồ sơ quyền', permissions: ['iam_role.V', 'iam_profile.V'], requireGlobal: true, legacyVisible: false },
-  { to: '/admin/audit', label: 'Nhật ký quản trị', permissions: ['audit.V'], requireGlobal: true, legacyVisible: false },
-];
 
 type Props = {
   current: string;
 };
 
 export function AdminNav({ current }: Props) {
-  const { user, isLegacyKeyActive, hasPermission, logout } = useAuth();
+  const { user, isLegacyKeyActive, logout } = useAuth();
   const navigate = useNavigate();
-  const navRef = useRef<HTMLElement>(null);
-  const activeRef = useRef<HTMLSpanElement>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  const visibleLinks = useMemo(() => {
-    if (user) {
-      return ADMIN_LINKS.filter((link) =>
-        link.permissions.some((perm) =>
-          hasPermission(perm, { requireGlobal: link.requireGlobal }),
-        ),
-      );
-    }
-    if (isLegacyKeyActive) {
-      return ADMIN_LINKS.filter((link) => link.legacyVisible);
-    }
-    return ADMIN_LINKS.filter((link) => link.legacyVisible);
-  }, [user, isLegacyKeyActive, hasPermission]);
+  const visibleLinks = useMemo<NavLinkItem[]>(() => {
+    const sections = user
+      ? staffSections(user)
+      : isLegacyKeyActive
+        ? legacyStaffSections()
+        : legacyStaffSections();
 
-  // On compact viewports (<= 768px), scroll the active item horizontally into view inside the strip
+    return [
+      { to: STAFF_DASHBOARD_PATH, label: 'Bảng điều khiển' },
+      ...sections.map((section) => ({ to: section.path, label: section.label })),
+      { to: '/', label: 'Về website' },
+    ];
+  }, [user, isLegacyKeyActive]);
+
   useEffect(() => {
-    function centerActive() {
-      const navEl = navRef.current;
-      const activeEl = activeRef.current;
-      if (!navEl || !activeEl) return;
-      if (navEl.scrollWidth <= navEl.clientWidth + 1) return;
-      const targetLeft =
-        activeEl.offsetLeft - Math.max(0, (navEl.clientWidth - activeEl.offsetWidth) / 2);
-      navEl.scrollLeft = Math.max(0, targetLeft);
-    }
-    centerActive();
-    window.addEventListener('resize', centerActive);
-    return () => window.removeEventListener('resize', centerActive);
-  }, [current, visibleLinks]);
+    setMobileOpen(false);
+  }, [current]);
+
+  const activeLabel =
+    visibleLinks.find((link) => link.to === current)?.label ?? 'Bảng điều khiển';
 
   async function handleLogout() {
+    setMobileOpen(false);
     await logout();
-    navigate('/dang-nhap');
+    navigate(STAFF_LOGIN_PATH, { replace: true });
   }
 
   return (
@@ -90,6 +63,12 @@ export function AdminNav({ current }: Props) {
                 {p.scopeType === 'village' ? ' · Theo làng' : ''}
               </span>
             ))}
+            {user.adminProfiles.length === 0 &&
+              user.roles.includes('ROLE_GOV_OFFICER') && (
+                <span className="iam-badge iam-badge--system">
+                  {formatRoleLabel('ROLE_GOV_OFFICER')}
+                </span>
+              )}
           </div>
           <div className="admin-nav-session__actions">
             <Link to="/tai-khoan" className="admin-nav-session__link">
@@ -105,24 +84,50 @@ export function AdminNav({ current }: Props) {
           </div>
         </div>
       )}
+
       <div className="admin-nav-wrap">
-        <nav ref={navRef} className="admin-nav" aria-label="Điều hướng quản trị">
-          {visibleLinks.map((link) =>
-            link.to === current ? (
-              <span
-                key={link.to}
-                ref={activeRef}
-                className="admin-nav__item admin-nav__item--active"
-                aria-current="page"
-              >
-                {link.label}
+        <nav
+          className={`admin-nav${mobileOpen ? ' admin-nav--open' : ''}`}
+          aria-label="Điều hướng quản trị"
+        >
+          <div className="admin-nav__mobile-bar">
+            <button
+              type="button"
+              className="admin-nav__toggle"
+              aria-expanded={mobileOpen}
+              aria-controls="admin-nav-list"
+              onClick={() => setMobileOpen((prev) => !prev)}
+            >
+              <span className="admin-nav__toggle-label">Menu quản trị</span>
+              <span className="admin-nav__toggle-current">{activeLabel}</span>
+              <span className="admin-nav__toggle-caret" aria-hidden="true">
+                {mobileOpen ? '▴' : '▾'}
               </span>
-            ) : (
-              <Link key={link.to} to={link.to} className="admin-nav__item">
-                {link.label}
-              </Link>
-            ),
-          )}
+            </button>
+          </div>
+
+          <div id="admin-nav-list" className="admin-nav__list">
+            {visibleLinks.map((link) =>
+              link.to === current ? (
+                <span
+                  key={link.to}
+                  className="admin-nav__item admin-nav__item--active"
+                  aria-current="page"
+                >
+                  {link.label}
+                </span>
+              ) : (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className="admin-nav__item"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {link.label}
+                </Link>
+              ),
+            )}
+          </div>
         </nav>
       </div>
     </div>

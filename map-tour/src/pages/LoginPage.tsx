@@ -3,9 +3,10 @@ import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AccountMenu } from '../components/AccountMenu';
 import { MfaVerifyStep } from '../components/MfaVerifyStep';
+import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { formatIamErrorMessage } from '../lib/iamLabels';
-import { sanitizeNextPath } from '../lib/safeRedirect';
+import { postLoginTarget, STAFF_LOGIN_PATH } from '../lib/portalAccess';
 
 export function LoginPage() {
   const {
@@ -21,7 +22,7 @@ export function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const nextPath = sanitizeNextPath(searchParams.get('next'));
+  const rawNext = searchParams.get('next');
   const registrationMessage =
     typeof (location.state as { registrationMessage?: unknown } | null)?.registrationMessage ===
     'string'
@@ -36,9 +37,12 @@ export function LoginPage() {
 
   useEffect(() => {
     if (!isLoading && user) {
-      navigate(user.mfaEnrollmentRequired ? '/tai-khoan/bao-mat' : nextPath, { replace: true });
+      const target = postLoginTarget('public', user, rawNext);
+      if (target) {
+        navigate(target, { replace: true });
+      }
     }
-  }, [isLoading, user, navigate, nextPath]);
+  }, [isLoading, user, navigate, rawNext]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -52,7 +56,10 @@ export function LoginPage() {
         setMfaChallengeToken(result.challengeToken);
         return;
       }
-      navigate(result.mfaEnrollmentRequired ? '/tai-khoan/bao-mat' : nextPath, { replace: true });
+      const target = postLoginTarget('public', result.user, rawNext);
+      if (target) {
+        navigate(target, { replace: true });
+      }
     } catch (err) {
       setError(formatIamErrorMessage(err));
     } finally {
@@ -78,7 +85,7 @@ export function LoginPage() {
         <section className="iam-auth-card" aria-labelledby="login-heading">
           <h1 id="login-heading">Đăng nhập</h1>
           <p className="iam-auth-card__lead">
-            Đăng nhập để quản lý hồ sơ cá nhân, theo dõi các đóng góp hoặc truy cập trang quản trị được cấp quyền.
+            Đăng nhập để quản lý hồ sơ cá nhân và theo dõi các đóng góp của bạn.
           </p>
 
           {registrationMessage && (
@@ -105,9 +112,10 @@ export function LoginPage() {
               idPrefix="login-mfa"
               onSuccess={(loggedInUser) => {
                 setMfaChallengeToken(null);
-                navigate(loggedInUser.mfaEnrollmentRequired ? '/tai-khoan/bao-mat' : nextPath, {
-                  replace: true,
-                });
+                const target = postLoginTarget('public', loggedInUser, rawNext);
+                if (target) {
+                  navigate(target, { replace: true });
+                }
               }}
               onCancel={() => {
                 setMfaChallengeToken(null);
@@ -132,15 +140,12 @@ export function LoginPage() {
 
               <div className="iam-field">
                 <label htmlFor="login-password">Mật khẩu</label>
-                <input
+                <PasswordInput
                   id="login-password"
-                  type="password"
-                  className="iam-input"
-                  autoComplete="current-password"
-                  required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu"
+                  onChange={setPassword}
+                  required
+                  autoComplete="current-password"
                 />
               </div>
 
@@ -159,16 +164,19 @@ export function LoginPage() {
             </form>
           )}
 
-          {(!authConfigLoaded || authConfig.registrationOpen) && (
-            <div className="iam-auth-card__footer">
+          <div className="iam-auth-card__footer iam-auth-card__footer--stacked">
+            {authConfigLoaded && authConfig.registrationOpen && (
               <span>
                 Chưa có tài khoản?{' '}
                 <Link to="/dang-ky" className="admin-inline-link">
                   Đăng ký ngay
                 </Link>
               </span>
-            </div>
-          )}
+            )}
+            <Link to={STAFF_LOGIN_PATH} className="iam-auth-card__staff-link">
+              Cán bộ / quản trị: đăng nhập khu vực quản lý
+            </Link>
+          </div>
         </section>
       </main>
     </div>
