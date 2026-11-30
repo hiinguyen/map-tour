@@ -1,7 +1,7 @@
 # Báo cáo nghiệm thu local — Module 4.2 & 4.4
 
 Ngày: 2026-11-29 · Người nghiệm thu: Claude (ORCA v3.5 Coordinator / Reviewer)
-Nhánh: `feature/module-4.2-4.4-resource-platform` · Worktree: `.orca/worktrees/map-tour/module-4.2-4.4`
+Nhánh: `feature/module-4.2-4.4-resource-platform`
 HEAD khi nghiệm thu: `968f109` (cây làm việc sạch trước khi chạy)
 
 Đây là lần **khôi phục phiên và kiểm thử lại**, không triển khai mới. Toàn bộ Atomic Task đã PASS và commit từ trước;
@@ -18,7 +18,7 @@ lần này chạy lại độc lập mọi bộ kiểm thử trên DB tạm/ephe
 | AT-42-03 | Giao diện nhập/xuất/mẫu/danh mục API | PASS (lần đầu) | `9705766` |
 | AT-42-04 | Màu liên kết nội dòng, nhãn cột lỗi nhập | PASS (lần đầu) | `1220f08` |
 
-Không có AT nào đang dở hoặc chưa review. Hợp đồng và review: `docs/orca_runtime/tasks/AT-4{2,4}-*`.
+Không có AT nào đang dở hoặc chưa review. Hợp đồng và review từng AT được lưu trong hồ sơ điều phối nội bộ (không đưa lên kho công khai).
 
 ## 2. Kết quả kiểm thử lại (2026-11-29)
 
