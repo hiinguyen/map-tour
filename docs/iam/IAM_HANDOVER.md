@@ -14,7 +14,7 @@ chưa chạy migration production, chưa tạo Owner production.** Cập nhật 
 | PR READY | **CÓ ĐIỀU KIỆN** — nhánh IAM sẵn sàng tách PR sạch theo §7, nhưng chỉ mở sau khi 4.1 → 4.3 → 4.4 → 4.2 đã merge |
 | PRODUCTION READY | **KHÔNG** — BLOCKER/HIGH ở `SECURITY_TEST_REPORT.md` §6 và điều kiện §6 dưới đây |
 | Quyết định đã đóng | IAM-OI-02 (CR-IAM-01), IAM-OI-04 (AD-IAM-05), IAM-OI-05 (AD-IAM-06), AD-02 (CR-IAM-02), AD-03 (CR-IAM-03), OI-11 (AD-IAM-04) — `CHANGE_REQUESTS_AND_DECISIONS.md` |
-| Bằng chứng | `SECURITY_TEST_REPORT.md`; `docs/ui/evidence/AT-IAM-04/`, `docs/ui/evidence/AT-IAM-08/`; review: `docs/orca_runtime/tasks/AT-IAM-0*/review.md` |
+| Bằng chứng | `SECURITY_TEST_REPORT.md`; `docs/ui/evidence/AT-IAM-04/`, `docs/ui/evidence/AT-IAM-08/`; review từng AT lưu trong hồ sơ điều phối nội bộ (không đưa lên kho công khai) |
 
 ## 2. Tài liệu (`docs/iam/`)
 
@@ -36,6 +36,9 @@ chưa chạy migration production, chưa tạo Owner production.** Cập nhật 
 | — | Probe độc lập | `docs/iam/acceptance/run_security_probes.sh` (p1–p4) và `acceptance/regression/probe43_catalog.mjs` |
 
 ## 3. Commit (local, theo thứ tự)
+
+Mã commit dưới đây là của nhánh phát triển nội bộ `feature/iam-user-management`. Trên nhánh PR `pr/iam` các commit được
+chép lại (cùng tác giả, cùng tiêu đề, bỏ `docs/orca_runtime/**`) nên có mã khác.
 
 | Commit | Nội dung |
 |---|---|
