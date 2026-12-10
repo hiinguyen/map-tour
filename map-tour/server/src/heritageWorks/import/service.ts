@@ -32,6 +32,7 @@ import {
 import { parseProfileA } from './parseProfileA.js';
 import { parseProfileB } from './parseProfileB.js';
 import type { ImportQualityReport } from './shared.js';
+import { ensureInitialDraftRevision } from '../workflow/service.js';
 
 const SECTION_CODE_REGEX = /^[A-Z0-9_-]{1,40}$/;
 
@@ -1205,6 +1206,9 @@ export async function commitImport(
         }
       }
     }
+
+    // Ensure the committed work has an open draft revision (no-op if one already exists)
+    await ensureInitialDraftRevision(client, work.id, actor.userId);
 
     const updatedBatchRes = await client.query<WorkImportBatchRow>(
       `UPDATE work_import_batches

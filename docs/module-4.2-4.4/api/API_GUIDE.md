@@ -1,8 +1,8 @@
 # Hướng dẫn tích hợp API — Nền tảng Tài nguyên Du lịch Map Tour
 
 - **Phiên bản danh mục:** `1.0.0`
-- **Thời điểm sinh tài liệu:** `2026-12-10T08:43:48.784Z`
-- **Thống kê sẵn sàng:** 126 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 134 mục)
+- **Thời điểm sinh tài liệu:** `2026-12-10T09:02:46.872Z`
+- **Thống kê sẵn sàng:** 139 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 147 mục)
 - **Phạm vi:** Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.
 
 Tài liệu liên quan cùng thư mục:
@@ -212,6 +212,19 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `HW-MED-03` | `GET` | `/api/v1/media-assets/:id/signed-url` | Sinh URL ký HMAC-SHA256 thời hạn tối đa 300 giây cho phiên bản hiện tại của tệp master hoặc bản dẫn xuất (large, web, thumb). |
 | `HW-MED-04` | `GET` | `/api/v1/media-assets/:id/fixity` | Tính lại SHA-256 trực tiếp từ tệp gốc master trong kho riêng tư và đối chiếu với bản ghi CSDL; nếu sai lệch hoặc mất tệp sẽ chuyển availability sang broken và ghi kiểm toán. |
 | `HW-MED-05` | `GET` | `/api/v1/media-files/:token` | Xác thực chữ ký HMAC-SHA256 thời gian hằng số và hạn sử dụng, sau đó truyền trực tiếp luồng tệp với Content-Type từ CSDL, X-Content-Type-Options: nosniff, Cache-Control riêng tư và ETag SHA-256. |
+| `HW-WRK-01` | `GET` | `/api/v1/works` | Liệt kê các hồ sơ công trình kiến trúc trong phạm vi làng được cấp quyền, hỗ trợ lọc theo làng và trạng thái phiên bản. |
+| `HW-WRK-02` | `GET` | `/api/v1/works/:id/admin` | Trả về toàn bộ cấu trúc làm việc của hồ sơ công trình gồm cây mục, thuyết minh gốc và đã xác minh, liên kết media, nguồn trích dẫn, dữ liệu không gian, danh sách phiên bản và lịch sử chuyển trạng thái. |
+| `HW-WRK-03` | `PATCH` | `/api/v1/works/:id/draft` | Cập nhật mục nội dung, văn bản thuyết minh đã xác minh, trích dẫn, liên kết media và dữ liệu không gian trên các bảng làm việc khi phiên bản đang mở ở trạng thái draft. |
+| `HW-WRK-04` | `POST` | `/api/v1/works/:id/revisions` | Tạo phiên bản bản nháp mới (tăng số phiên bản) từ trạng thái đã công bố hoặc bị trả lại khi chưa có phiên bản đang mở. |
+| `HW-WRK-05` | `POST` | `/api/v1/works/:id/unpublish` | Chuyển phiên bản đang công bố sang superseded, xóa con trỏ công bố trên hồ sơ công trình và xóa chỉ mục tìm kiếm công khai trong cùng một giao dịch. |
+| `HW-WRK-06` | `GET` | `/api/v1/works/:id/quality` | Tính các chỉ số sẵn sàng công bố với tử số và mẫu số rõ ràng: tỉ lệ mục có văn bản xác minh, tỉ lệ liên kết media đủ điều kiện công bố, tỉ lệ tài sản có ghi công/giấy phép, số lỗi thiếu media đang mở và danh sách điều kiện chưa đạt. |
+| `HW-REV-01` | `POST` | `/api/v1/revisions/:id/submit` | Đóng băng bản chụp nội dung chuẩn (canonical JSON + SHA-256, đã loại bỏ thông tin nội bộ và ghi chú khảo sát) và chuyển phiên bản từ draft sang submitted. |
+| `HW-REV-02` | `POST` | `/api/v1/revisions/:id/withdraw` | Cho phép chính người đã gửi duyệt rút lại phiên bản từ trạng thái submitted về draft để tiếp tục chỉnh sửa trước khi có người nhận duyệt. |
+| `HW-REV-03` | `POST` | `/api/v1/revisions/:id/start-review` | Chuyển phiên bản từ submitted sang in_review với khóa hàng giao dịch và thực thi quy tắc chặn tự duyệt (người duyệt phải khác người gửi duyệt và mọi người đã chỉnh sửa phiên bản). |
+| `HW-REV-04` | `POST` | `/api/v1/revisions/:id/approve` | Chuyển phiên bản từ in_review sang approved (chỉ người đã nhận duyệt); chạy bộ kiểm tra điều kiện công bố ở chế độ cảnh báo để trả về danh sách cảnh báo nếu còn tồn đọng. |
+| `HW-REV-05` | `POST` | `/api/v1/revisions/:id/return` | Chuyển phiên bản từ in_review sang returned kèm lý do bắt buộc để biên tập viên mở bản nháp mới chỉnh sửa. |
+| `HW-REV-06` | `POST` | `/api/v1/revisions/:id/reject` | Chuyển phiên bản từ in_review sang rejected kèm lý do bắt buộc khi hồ sơ không đủ điều kiện tiếp nhận. |
+| `HW-REV-07` | `POST` | `/api/v1/revisions/:id/publish` | Kiểm tra nghiêm ngặt toàn bộ điều kiện công bố (quyền khai thác media, tính sẵn có, ghi công/giấy phép, văn bản xác minh và trích dẫn niên đại/xếp hạng); trong một giao dịch chuyển bản công bố cũ sang superseded, đánh dấu bản mới published, cập nhật con trỏ công bố và đồng bộ chỉ mục tìm kiếm công khai. |
 
 ### 6.2 API đang tạm chặn (`BLOCKED` — chưa mở route)
 

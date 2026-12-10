@@ -20,6 +20,10 @@ import {
   createHeritageMediaAssetsRouter,
   createHeritageMediaFilesRouter,
 } from './routes/heritageMedia.js';
+import {
+  createHeritageRevisionsRouter,
+  createHeritageWorksRouter,
+} from './routes/heritageWorks.js';
 import { createPublicSurveysRouter } from './routes/publicSurveys.js';
 import { gatewayContext } from './middleware/gatewayContext.js';
 import { privilegedActionAudit } from './middleware/adminAudit.js';
@@ -171,6 +175,24 @@ export function createApp(options?: CreateAppOptions): express.Express {
   app.use(
     '/api/v1/media-files',
     createHeritageMediaFilesRouter({
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/works',
+    privilegedActionAudit,
+    createHeritageWorksRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/revisions',
+    privilegedActionAudit,
+    createHeritageRevisionsRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
       corsOrigin: options?.authCorsOrigin,
     }),
   );
