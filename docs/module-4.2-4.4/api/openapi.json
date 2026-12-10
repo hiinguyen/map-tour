@@ -4,7 +4,7 @@
     "title": "Map Tour — Danh mục API Tài nguyên Du lịch & Dữ liệu Làng",
     "version": "1.0.0",
     "description": "Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.\n\nTài liệu sinh tự động từ sổ đăng ký API nguồn sự thật duy nhất. Các API đang tạm chặn hoặc dự kiến được liệt kê ở mục x-planned.",
-    "x-generated-at": "2026-12-10T09:02:46.872Z"
+    "x-generated-at": "2026-12-10T11:29:28.583Z"
   },
   "servers": [
     {
@@ -12040,6 +12040,722 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/works/{id}/provenance-export": {
+      "get": {
+        "operationId": "get_HW_WRK_07",
+        "tags": [
+          "Quản trị hồ sơ công trình & duyệt công bố"
+        ],
+        "summary": "Xuất bảng truy nguyên nguồn dữ liệu hồ sơ công trình (CSV / JSON)",
+        "description": "Xuất danh sách truy nguyên nguồn theo từng hạng mục, thuyết minh, liên kết và tài sản media gồm tên tệp, sheet, ô nguồn, chỉ số URL, nguồn liên kết, mã lô nhập, mã tư liệu, khả dụng và trạng thái quyền.\n\nGhi chú: Tệp CSV có BOM UTF-8 và tự động thêm dấu nháy đơn trước ô bắt đầu bằng =, +, -, @ để chống chèn công thức.",
+        "x-api-id": "HW-WRK-07",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { workId, workCode, exportedAt, rows[] } hoặc tệp CSV UTF-8 BOM chống chèn công thức",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{villageIdOrSlug}/heritage-works": {
+      "get": {
+        "operationId": "get_HW_PUB_01",
+        "tags": [
+          "API công khai hồ sơ công trình di sản"
+        ],
+        "summary": "Danh sách thẻ tài nguyên công trình đã công bố theo làng",
+        "description": "Trả về danh sách rút gọn các hồ sơ công trình đã công bố của một làng (theo UUID hoặc slug), kèm ảnh bìa đủ điều kiện quyền và hỗ trợ phân trang con trỏ.\n\nGhi chú: Chỉ đọc từ bản chụp đã công bố; hỗ trợ ETag, Cache-Control công khai 60 giây và If-None-Match 304.",
+        "x-api-id": "HW-PUB-01",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "villageIdOrSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn villageIdOrSlug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [{ resourceId, workId, workCode, title, shortDescription, workType, cover, villageSlug }], nextCursor }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/heritage-resources/{resourceId}": {
+      "get": {
+        "operationId": "get_HW_PUB_02",
+        "tags": [
+          "API công khai hồ sơ công trình di sản"
+        ],
+        "summary": "Chi tiết công khai hồ sơ tài nguyên di sản đã công bố",
+        "description": "Trả về thông tin tổng quan, thông số cơ bản, tóm tắt ghi công nguồn công khai, thông tin phiên bản đã công bố và đường dẫn tới các phần mục, tư liệu và bản đồ của công trình.\n\nGhi chú: Hồ sơ nháp, chưa công bố, không tồn tại hoặc mã sai định dạng đều trả cùng một phản hồi 404 not_found.",
+        "x-api-id": "HW-PUB-02",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn resourceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { resourceId, workId, workCode, title, village, summary, facts[], provenanceSummary[], sourceLabel, revision, links }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/works/{workId}/sections": {
+      "get": {
+        "operationId": "get_HW_PUB_03",
+        "tags": [
+          "API công khai hồ sơ công trình di sản"
+        ],
+        "summary": "Cây hạng mục kiến trúc và thuyết minh đã công bố của công trình",
+        "description": "Trả về cấu trúc cây hạng mục kiến trúc kèm văn bản thuyết minh đã kiểm chứng, nguồn trích dẫn và liên kết media thuyết minh đủ điều kiện công khai.\n\nGhi chú: Không bao giờ trả câu hỏi khảo sát, văn bản gốc chưa biên tập hay siêu dữ liệu nội bộ.",
+        "x-api-id": "HW-PUB-03",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn workId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { workId, items: [{ id, code, type, title, order, partType?, narrative?, children[] }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/works/{workId}/media": {
+      "get": {
+        "operationId": "get_HW_PUB_04",
+        "tags": [
+          "API công khai hồ sơ công trình di sản"
+        ],
+        "summary": "Danh sách tư liệu đa phương tiện công khai của công trình",
+        "description": "Trả về các liên kết ảnh, bản vẽ, toàn cảnh 360 và media của công trình đã công bố, hỗ trợ lọc theo hạng mục hoặc vai trò; tự động loại bỏ tài sản bị thu hồi quyền ngay lập tức.\n\nGhi chú: Mỗi tài sản hiển thị kèm thông tin ghi công và đường dẫn ảnh dẫn xuất; tài sản chưa được cấp quyền bị loại bỏ mà không làm lỗi trang.",
+        "x-api-id": "HW-PUB-04",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn workId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [{ linkId, sectionId, role, caption, order, media: MediaView }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/works/{workId}/map": {
+      "get": {
+        "operationId": "get_HW_PUB_05",
+        "tags": [
+          "API công khai hồ sơ công trình di sản"
+        ],
+        "summary": "Dữ liệu bản đồ GeoJSON đã xác minh của công trình",
+        "description": "Trả về GeoJSON FeatureCollection chỉ gồm các đối tượng không gian đã xác minh và cho phép hiển thị công khai từ bản chụp đã công bố.\n\nGhi chú: Trả danh sách features rỗng khi công trình chưa có tọa độ xác minh, không bao giờ tự tạo điểm đánh dấu giả.",
+        "x-api-id": "HW-PUB-05",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn workId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "GeoJSON FeatureCollection { type: \"FeatureCollection\", features: [...] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/heritage-search": {
+      "get": {
+        "operationId": "get_HW_PUB_06",
+        "tags": [
+          "API công khai hồ sơ công trình di sản"
+        ],
+        "summary": "Tìm kiếm công khai các hồ sơ công trình di sản đã công bố",
+        "description": "Tìm kiếm toàn văn tiếng Việt không dấu (chuẩn hoá NFD, chuyển đ thành d) trên chỉ mục chỉ chứa các hồ sơ đã công bố, hỗ trợ lọc theo làng, loại công trình và trả về thống kê facet.\n\nGhi chú: Hồ sơ bản nháp hoặc đã gỡ công bố không bao giờ xuất hiện trong kết quả tìm kiếm.",
+        "x-api-id": "HW-PUB-06",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [...], nextCursor, facets: { villages: [...], types: [...] } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{assetId}/{variant}": {
+      "get": {
+        "operationId": "get_HW_PUB_07",
+        "tags": [
+          "API công khai hồ sơ công trình di sản"
+        ],
+        "summary": "Truyền tải ảnh dẫn xuất công khai (thumb, web, large)",
+        "description": "Phục vụ tệp dẫn xuất kích thước web của phiên bản tài sản nằm trong bản chụp đang công bố khi tài sản hiện tại có quyền khai thác granted và khả dụng available.\n\nGhi chú: Không bao giờ phục vụ bản gốc master; thu hồi quyền khai thác khiến endpoint trả 404 ngay lập tức.",
+        "x-api-id": "HW-PUB-07",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn assetId"
+          },
+          {
+            "name": "variant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn variant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Luồng nhị phân ảnh dẫn xuất kèm Content-Type, X-Content-Type-Options: nosniff, Cache-Control: public, max-age=300 và ETag SHA-256 dẫn xuất",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
               }
             }
           }

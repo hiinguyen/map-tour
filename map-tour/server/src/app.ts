@@ -24,6 +24,7 @@ import {
   createHeritageRevisionsRouter,
   createHeritageWorksRouter,
 } from './routes/heritageWorks.js';
+import { createHeritageProvenanceExportRouter } from './routes/heritageProvenanceExport.js';
 import { createPublicSurveysRouter } from './routes/publicSurveys.js';
 import { gatewayContext } from './middleware/gatewayContext.js';
 import { privilegedActionAudit } from './middleware/adminAudit.js';
@@ -182,6 +183,15 @@ export function createApp(options?: CreateAppOptions): express.Express {
     '/api/v1/works',
     privilegedActionAudit,
     createHeritageWorksRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/works',
+    privilegedActionAudit,
+    createHeritageProvenanceExportRouter({
       keyProvider: options?.authKeyProvider,
       mfaKeyProvider: options?.authMfaKeyProvider,
       corsOrigin: options?.authCorsOrigin,

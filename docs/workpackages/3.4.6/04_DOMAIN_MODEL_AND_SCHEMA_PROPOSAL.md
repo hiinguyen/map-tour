@@ -128,3 +128,4 @@ tin asset tối thiểu, geo đã verified + public), tính `content_sha256` tr�
 | DR-06 | `heritage_buildings` "đình làng chuông" có mô tả "Chùa được xây dựng theo hình Đinh…" — mâu thuẫn | Báo nhóm dữ liệu; 3.4.6 không sửa dữ liệu 003 |
 | DR-07 | Người công bố có được trùng người duyệt? | Mặc định: được, nhưng người duyệt ≠ người gửi/người sửa cuối (T12) |
 | DR-08 | Trang hồ sơ 3.4.6 thay thế hay bổ sung trang chi tiết địa danh hiện có? | Mặc định: bổ sung trang mới + liên kết từ trang hiện có khi có bản công bố |
+| DR-09 | Phụ lục C đặt API danh sách tại `/api/v1/villages/{id}/resources`, nhưng route này đang BLOCKED (catalog 4.2) chờ phê duyệt quy tắc công bố tài nguyên. Có mở nó cho hồ sơ 3.4.6 đã công bố không? | **Chờ Human** — mặc định giữ BLOCKED, 3.4.6 dùng `/api/v1/villages/{id}/heritage-works` |

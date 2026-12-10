@@ -1,8 +1,8 @@
 # Hướng dẫn tích hợp API — Nền tảng Tài nguyên Du lịch Map Tour
 
 - **Phiên bản danh mục:** `1.0.0`
-- **Thời điểm sinh tài liệu:** `2026-12-10T09:02:46.872Z`
-- **Thống kê sẵn sàng:** 139 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 147 mục)
+- **Thời điểm sinh tài liệu:** `2026-12-10T11:29:28.583Z`
+- **Thống kê sẵn sàng:** 147 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 155 mục)
 - **Phạm vi:** Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.
 
 Tài liệu liên quan cùng thư mục:
@@ -225,6 +225,14 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `HW-REV-05` | `POST` | `/api/v1/revisions/:id/return` | Chuyển phiên bản từ in_review sang returned kèm lý do bắt buộc để biên tập viên mở bản nháp mới chỉnh sửa. |
 | `HW-REV-06` | `POST` | `/api/v1/revisions/:id/reject` | Chuyển phiên bản từ in_review sang rejected kèm lý do bắt buộc khi hồ sơ không đủ điều kiện tiếp nhận. |
 | `HW-REV-07` | `POST` | `/api/v1/revisions/:id/publish` | Kiểm tra nghiêm ngặt toàn bộ điều kiện công bố (quyền khai thác media, tính sẵn có, ghi công/giấy phép, văn bản xác minh và trích dẫn niên đại/xếp hạng); trong một giao dịch chuyển bản công bố cũ sang superseded, đánh dấu bản mới published, cập nhật con trỏ công bố và đồng bộ chỉ mục tìm kiếm công khai. |
+| `HW-WRK-07` | `GET` | `/api/v1/works/:id/provenance-export` | Xuất danh sách truy nguyên nguồn theo từng hạng mục, thuyết minh, liên kết và tài sản media gồm tên tệp, sheet, ô nguồn, chỉ số URL, nguồn liên kết, mã lô nhập, mã tư liệu, khả dụng và trạng thái quyền. |
+| `HW-PUB-01` | `GET` | `/api/v1/villages/:villageIdOrSlug/heritage-works` | Trả về danh sách rút gọn các hồ sơ công trình đã công bố của một làng (theo UUID hoặc slug), kèm ảnh bìa đủ điều kiện quyền và hỗ trợ phân trang con trỏ. |
+| `HW-PUB-02` | `GET` | `/api/v1/heritage-resources/:resourceId` | Trả về thông tin tổng quan, thông số cơ bản, tóm tắt ghi công nguồn công khai, thông tin phiên bản đã công bố và đường dẫn tới các phần mục, tư liệu và bản đồ của công trình. |
+| `HW-PUB-03` | `GET` | `/api/v1/works/:workId/sections` | Trả về cấu trúc cây hạng mục kiến trúc kèm văn bản thuyết minh đã kiểm chứng, nguồn trích dẫn và liên kết media thuyết minh đủ điều kiện công khai. |
+| `HW-PUB-04` | `GET` | `/api/v1/works/:workId/media` | Trả về các liên kết ảnh, bản vẽ, toàn cảnh 360 và media của công trình đã công bố, hỗ trợ lọc theo hạng mục hoặc vai trò; tự động loại bỏ tài sản bị thu hồi quyền ngay lập tức. |
+| `HW-PUB-05` | `GET` | `/api/v1/works/:workId/map` | Trả về GeoJSON FeatureCollection chỉ gồm các đối tượng không gian đã xác minh và cho phép hiển thị công khai từ bản chụp đã công bố. |
+| `HW-PUB-06` | `GET` | `/api/v1/heritage-search` | Tìm kiếm toàn văn tiếng Việt không dấu (chuẩn hoá NFD, chuyển đ thành d) trên chỉ mục chỉ chứa các hồ sơ đã công bố, hỗ trợ lọc theo làng, loại công trình và trả về thống kê facet. |
+| `HW-PUB-07` | `GET` | `/api/v1/media/:assetId/:variant` | Phục vụ tệp dẫn xuất kích thước web của phiên bản tài sản nằm trong bản chụp đang công bố khi tài sản hiện tại có quyền khai thác granted và khả dụng available. |
 
 ### 6.2 API đang tạm chặn (`BLOCKED` — chưa mở route)
 

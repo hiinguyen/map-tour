@@ -6,6 +6,10 @@ import { normalizeNameKey } from '../lib/slugify.js';
 import { createFixedWindowRateLimiter } from '../middleware/rateLimit.js';
 import { escapeLikePrefix, isValidCategoryCodeFormat } from '../survey/resourceCategories.js';
 import { isUuid } from '../survey/surveyStorage.js';
+import {
+  HERITAGE_PUBLIC_V1_PATH_PATTERNS,
+  registerHeritagePublicRoutes,
+} from './heritagePublic.js';
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -400,6 +404,7 @@ const KNOWN_V1_PATH_PATTERNS: readonly RegExp[] = [
   /^\/sites\/[^/]+\/?$/,
   /^\/resource-categories\/?$/,
   /^\/resource-categories\/tree\/?$/,
+  ...HERITAGE_PUBLIC_V1_PATH_PATTERNS,
 ];
 
 function isKnownV1Path(pathname: string): boolean {
@@ -905,6 +910,11 @@ export function createApiV1Router(options?: ApiV1RouterOptions): Router {
       next(error);
     }
   });
+
+  // =========================================================================
+  // WP 3.4.6 public read-only heritage works, search & media derivative routes
+  // =========================================================================
+  registerHeritagePublicRoutes(router);
 
   // =========================================================================
   // 405 Method Not Allowed for non-GET on known paths; 404 Not Found otherwise

@@ -8,7 +8,7 @@ nguyên tên; tất cả là **thêm mới**, không đổi route cũ.
 
 | Method | Path | Trả về |
 |---|---|---|
-| GET | `/api/v1/villages/{villageIdOrSlug}/resources?type=&limit=&cursor=` | Thẻ tài nguyên đã công bố: `{ resourceId, workId, workCode, title, shortDescription, workType, cover: MediaView?, villageSlug }` |
+| GET | `/api/v1/villages/{villageIdOrSlug}/heritage-works?type=&limit=&cursor=` (Phụ lục C dùng `…/resources`, nhưng đường dẫn đó đang **BLOCKED** trong danh mục 4.2 chờ quyết định công bố tài nguyên — xem DR-09) | Thẻ tài nguyên đã công bố: `{ resourceId, workId, workCode, title, shortDescription, workType, cover: MediaView?, villageSlug }` |
 | GET | `/api/v1/heritage-resources/{resourceId}` | `{ resourceId, workId, title, village{ id, slug, name }, summary, facts[], provenanceSummary[], revision{ no, publishedAt }, links }` |
 | GET | `/api/v1/works/{workId}/sections` | Cây `{ id, code, type, title, order, partType?, narrative{ text, language, citation?, audio?: MediaView, video?: MediaView, transcript? }?, children[] }` |
 | GET | `/api/v1/works/{workId}/media?section=&role=` | `{ items: [{ linkId, sectionId, role, caption, order, media: MediaView }] }` |
