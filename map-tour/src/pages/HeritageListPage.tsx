@@ -1,11 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Reveal } from '../components/Reveal';
 import { useSites } from '../context/SitesContext';
 import { usePanorama } from '../context/PanoramaContext';
 import { useVillage } from '../context/VillageContext';
-import { villageLandmarkPath } from '../routes';
+import {
+  fetchVillagePublishedWorks,
+  resolvePublicAltText,
+  type PublicVillageWorkCard,
+} from '../lib/heritageWorksApi';
+import { villageLandmarkPath, villageWorkPath } from '../routes';
 import type { TourSite } from '../types';
+import '../styles/work-profile.css';
 
 function sealCharacter(name: string): string {
   return name.trim().charAt(0).toUpperCase();
@@ -23,6 +29,20 @@ export function HeritageListPage() {
   const { openPanorama } = usePanorama();
   const { sites, isLoading, error } = useSites();
   const { village } = useVillage();
+  const [publishedWorks, setPublishedWorks] = useState<PublicVillageWorkCard[]>([]);
+
+  useEffect(() => {
+    const slug = village?.slug;
+    if (!slug) {
+      setPublishedWorks([]);
+      return;
+    }
+    const controller = new AbortController();
+    fetchVillagePublishedWorks(slug, { limit: 20, signal: controller.signal })
+      .then((res) => setPublishedWorks(res.items))
+      .catch(() => setPublishedWorks([]));
+    return () => controller.abort();
+  }, [village?.slug]);
 
   const filteredSites = useMemo(
     () => sites.filter((site) => kindFilter === 'all' || site.kind === kindFilter),
@@ -116,6 +136,44 @@ export function HeritageListPage() {
           </Reveal>
         ))}
       </div>
+      {publishedWorks.length > 0 && village?.slug && (
+        <section
+          className="work-published-strip"
+          aria-labelledby="heritage-published-works-heading"
+          data-testid="heritage-published-works"
+        >
+          <h2 id="heritage-published-works-heading" className="work-published-strip__title">
+            Hồ sơ công trình kiến trúc đã công bố
+          </h2>
+          <div className="work-related__grid">
+            {publishedWorks.map((work) => (
+              <article key={work.workId} className="work-related__card">
+                {work.cover && (
+                  <img
+                    src={work.cover.variants.thumb}
+                    alt={resolvePublicAltText(work.cover, work.title)}
+                    className="work-related__thumb"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+                <div className="work-related__body">
+                  <h3 className="work-related__title">{work.title}</h3>
+                  {work.shortDescription && (
+                    <p className="work-related__desc">{work.shortDescription}</p>
+                  )}
+                  <Link
+                    to={villageWorkPath(village.slug, work.workId)}
+                    className="work-btn work-btn--primary"
+                  >
+                    Xem hồ sơ công trình
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

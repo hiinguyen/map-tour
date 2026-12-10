@@ -6,6 +6,7 @@ export const APP_ROUTES = {
   map: 'map',
   heritage: 'di-san',
   architecture: 'kien-truc',
+  work: 'cong-trinh',
   panorama: '360',
   contribute: 'dong-gop',
 } as const;
@@ -23,6 +24,8 @@ export const villageHeritagePath = (villageSlug: string) => villagePath(villageS
 export const villageLandmarkPath = (villageSlug: string, landmarkId: string) =>
   villagePath(villageSlug, `${APP_ROUTES.heritage}/${encodeURIComponent(landmarkId)}`);
 export const villageArchitecturePath = (villageSlug: string) => villagePath(villageSlug, APP_ROUTES.architecture);
+export const villageWorkPath = (villageSlug: string, workId: string) =>
+  villagePath(villageSlug, `${APP_ROUTES.work}/${encodeURIComponent(workId)}`);
 export const villagePanoramaPath = (villageSlug: string) => villagePath(villageSlug, APP_ROUTES.panorama);
 export const villageContributePath = (villageSlug: string) => villagePath(villageSlug, APP_ROUTES.contribute);
 export const villageContributeNewPath = (villageSlug: string, formKey: string) =>

@@ -67,6 +67,9 @@ const LandmarkDetailPage = lazy(() =>
 const ArchitectureHighlightsPage = lazy(() =>
   import('./pages/ArchitectureHighlightsPage').then((m) => ({ default: m.ArchitectureHighlightsPage })),
 );
+const WorkProfilePage = lazy(() =>
+  import('./pages/WorkProfilePage').then((m) => ({ default: m.WorkProfilePage })),
+);
 const ContributeLandingPage = lazy(() =>
   import('./pages/ContributeLandingPage').then((m) => ({ default: m.ContributeLandingPage })),
 );
@@ -141,6 +144,7 @@ export function App() {
             <Route path="di-san" element={<HeritageListPage />} />
             <Route path="di-san/:landmarkId" element={<LandmarkDetailPage />} />
             <Route path={APP_ROUTES.architecture} element={<ArchitectureHighlightsPage />} />
+            <Route path={`${APP_ROUTES.work}/:workId`} element={<WorkProfilePage />} />
             <Route path="360" element={<Experience3DPage />} />
             <Route path={APP_ROUTES.contribute} element={<ContributeLandingPage />} />
             <Route path={`${APP_ROUTES.contribute}/moi/:formKey`} element={<ContributeStartPage />} />
