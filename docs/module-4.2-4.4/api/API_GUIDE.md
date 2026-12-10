@@ -1,8 +1,8 @@
 # Hướng dẫn tích hợp API — Nền tảng Tài nguyên Du lịch Map Tour
 
 - **Phiên bản danh mục:** `1.0.0`
-- **Thời điểm sinh tài liệu:** `2026-11-30T07:38:11.282Z`
-- **Thống kê sẵn sàng:** 116 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 124 mục)
+- **Thời điểm sinh tài liệu:** `2026-12-10T08:36:07.809Z`
+- **Thống kê sẵn sàng:** 121 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 129 mục)
 - **Phạm vi:** Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.
 
 Tài liệu liên quan cùng thư mục:
@@ -202,6 +202,11 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `IAM-GOV-01` | `GET` | `/api/v1/gov/jurisdiction` | Trả về danh sách làng nghề thuộc phạm vi quản lý của cán bộ cơ quan quản lý đang đăng nhập. |
 | `IAM-GOV-02` | `GET` | `/api/v1/gov/tenants` | Cơ quan quản lý tra cứu chỉ đọc các đơn vị đã được duyệt (active) thuộc các làng nghề trong địa bàn quản lý. |
 | `IAM-GOV-03` | `GET` | `/api/v1/gov/tenants/:id` | Xem thông tin tóm tắt chỉ đọc của một đơn vị đã duyệt thuộc địa bàn quản lý. |
+| `HW-IMP-01` | `POST` | `/api/v1/imports` | Phân tích tệp .xlsx theo cấu trúc profile A hoặc B, kiểm tra an toàn tệp nén, lưu tệp gốc trong kho riêng tư và tạo lô vùng đệm kèm báo cáo chất lượng. |
+| `HW-IMP-02` | `GET` | `/api/v1/imports/:id` | Tra cứu thông tin lô nhập, danh sách mục staging (section, narrative, media_ref, survey_prompt, issue) và báo cáo chất lượng. |
+| `HW-IMP-03` | `PATCH` | `/api/v1/imports/:id/items/:itemId` | Cập nhật mapping (section_code, role hoặc skip) của một mục khi lô đang ở trạng thái staged trước khi xác nhận ghi. |
+| `HW-IMP-04` | `POST` | `/api/v1/imports/:id/commit` | Ghi các mục hợp lệ từ vùng đệm vào hồ sơ công trình, cây hạng mục, thuyết minh gốc, tham chiếu nguồn gốc bất biến và tài sản media trong một giao dịch nguyên tử. |
+| `HW-IMP-05` | `POST` | `/api/v1/imports/:id/discard` | Chuyển lô nhập đang ở trạng thái staged sang discarded mà không ghi dữ liệu vào hồ sơ công trình. |
 
 ### 6.2 API đang tạm chặn (`BLOCKED` — chưa mở route)
 

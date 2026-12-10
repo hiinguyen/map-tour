@@ -2551,6 +2551,127 @@ export const API_CATALOG_ENTRIES: readonly ApiCatalogEntry[] = [
     readiness: 'LIVE',
     notes: 'Đơn vị ngoài địa bàn hoặc chưa duyệt/đình chỉ/từ chối trả 404; không trả thông tin liên hệ hay danh tính thành viên.',
   },
+
+  // =========================================================================
+  // 12. Nhập hồ sơ công trình kiến trúc & đa phương tiện (quản trị)
+  // =========================================================================
+  {
+    id: 'HW-IMP-01',
+    group: 'Nhập hồ sơ công trình kiến trúc',
+    name: 'Tải tệp Excel và tạo lô vùng đệm nhập công trình kiến trúc',
+    purpose:
+      'Phân tích tệp .xlsx theo cấu trúc profile A hoặc B, kiểm tra an toàn tệp nén, lưu tệp gốc trong kho riêng tư và tạo lô vùng đệm kèm báo cáo chất lượng.',
+    method: 'POST',
+    path: '/api/v1/imports',
+    audience: 'Biên tập viên dữ liệu, chủ sở hữu hệ thống (phiên IAM)',
+    auth: 'Phiên người dùng IAM — Bearer JWT (quyền resource.C kèm phạm vi làng; không chấp nhận khoá quản trị dùng chung)',
+    authKind: 'bearer',
+    params:
+      'Multipart: file (.xlsx, tối đa 10 MB), profile (A|B), sheet (tên trang tính), villageId (UUID hoặc slug làng), resourceId? (UUID tài nguyên nhóm kien_truc)',
+    returns: 'JSON { batch, items[], qualityReport, reused }',
+    statusCodes: '200, 201, 400, 401, 403, 404, 413, 415, 422, 500',
+    paging: 'Trả toàn bộ mục đã phân tích của lô theo thứ tự sort_order tăng dần',
+    exampleRequest:
+      'POST /api/v1/imports -H "Authorization: Bearer <JWT>" -F "file=@cong-trinh.xlsx" -F "profile=A" -F "sheet=Kiến trúc công trình" -F "villageId=09ee09b0-41f2-429c-a515-0cd2592edc44"',
+    exampleResponse:
+      '{"batch":{"id":"...","profile":"A","status":"staged"},"items":[...],"qualityReport":{"rows":20,"sections":10,"narratives":5,"mediaRefs":18,"distinctAssets":17},"reused":false}',
+    readiness: 'LIVE',
+    notes:
+      'Tải lại cùng tệp (sha256), sheet, profile và làng trả 200 với reused=true. Không tự động tải URL bên ngoài; kiểm tra zip bomb và chặn macro.',
+    requestContentType: 'multipart/form-data',
+    responseSchemaRef: 'GenericObject',
+  },
+  {
+    id: 'HW-IMP-02',
+    group: 'Nhập hồ sơ công trình kiến trúc',
+    name: 'Xem chi tiết lô vùng đệm nhập công trình kiến trúc',
+    purpose:
+      'Tra cứu thông tin lô nhập, danh sách mục staging (section, narrative, media_ref, survey_prompt, issue) và báo cáo chất lượng.',
+    method: 'GET',
+    path: '/api/v1/imports/:id',
+    audience: 'Quản trị viên nội dung, biên tập viên, kiểm duyệt viên (phiên IAM)',
+    auth: 'Phiên người dùng IAM — Bearer JWT (quyền resource.V kèm phạm vi làng; không chấp nhận khoá quản trị dùng chung)',
+    authKind: 'bearer',
+    params: 'Path: id (UUID lô nhập)',
+    returns: 'JSON { batch, items[], qualityReport }',
+    statusCodes: '200, 401, 403, 404, 500',
+    paging: 'Trả toàn bộ mục của lô theo sort_order tăng dần',
+    exampleRequest:
+      'GET /api/v1/imports/00000000-0000-4000-8000-000000000001 -H "Authorization: Bearer <JWT>"',
+    exampleResponse:
+      '{"batch":{"id":"...","status":"staged"},"items":[{"id":"...","item_kind":"section"}],"qualityReport":{"rows":20}}',
+    readiness: 'LIVE',
+    notes: 'Lô không tồn tại hoặc thuộc làng ngoài phạm vi được cấp quyền đều trả 404.',
+    responseSchemaRef: 'GenericObject',
+  },
+  {
+    id: 'HW-IMP-03',
+    group: 'Nhập hồ sơ công trình kiến trúc',
+    name: 'Chỉnh sửa ánh xạ một mục trong lô vùng đệm',
+    purpose:
+      'Cập nhật mapping (section_code, role hoặc skip) của một mục khi lô đang ở trạng thái staged trước khi xác nhận ghi.',
+    method: 'PATCH',
+    path: '/api/v1/imports/:id/items/:itemId',
+    audience: 'Biên tập viên dữ liệu, chủ sở hữu hệ thống (phiên IAM)',
+    auth: 'Phiên người dùng IAM — Bearer JWT (quyền resource.U kèm phạm vi làng; không chấp nhận khoá quản trị dùng chung)',
+    authKind: 'bearer',
+    params: 'Path: id (UUID lô), itemId (UUID mục); Body JSON: { section_code?, role?, skip? }',
+    returns: 'JSON { item } với mapping đã cập nhật',
+    statusCodes: '200, 400, 401, 403, 404, 409, 422, 500',
+    paging: 'Không áp dụng',
+    exampleRequest:
+      'PATCH /api/v1/imports/00000000-0000-4000-8000-000000000001/items/00000000-0000-4000-8000-000000000002 -H "Authorization: Bearer <JWT>" -d \'{"role":"plan","skip":false}\'',
+    exampleResponse:
+      '{"item":{"id":"...","mapping":{"section_code":"KV","role":"plan","skip":false}}}',
+    readiness: 'LIVE',
+    notes: 'Chỉ cho phép sửa khi lô ở trạng thái staged; mọi thay đổi được ghi nhật ký kiểm toán.',
+    responseSchemaRef: 'GenericObject',
+  },
+  {
+    id: 'HW-IMP-04',
+    group: 'Nhập hồ sơ công trình kiến trúc',
+    name: 'Xác nhận ghi lô nhập công trình kiến trúc',
+    purpose:
+      'Ghi các mục hợp lệ từ vùng đệm vào hồ sơ công trình, cây hạng mục, thuyết minh gốc, tham chiếu nguồn gốc bất biến và tài sản media trong một giao dịch nguyên tử.',
+    method: 'POST',
+    path: '/api/v1/imports/:id/commit',
+    audience: 'Biên tập viên dữ liệu, chủ sở hữu hệ thống (phiên IAM)',
+    auth: 'Phiên người dùng IAM — Bearer JWT (quyền resource.C kèm phạm vi làng; không chấp nhận khoá quản trị dùng chung)',
+    authKind: 'bearer',
+    params: 'Path: id (UUID lô nhập)',
+    returns: 'JSON { batch, work, summary, alreadyCommitted }',
+    statusCodes: '200, 401, 403, 404, 409, 422, 500',
+    paging: 'Không áp dụng',
+    exampleRequest:
+      'POST /api/v1/imports/00000000-0000-4000-8000-000000000001/commit -H "Authorization: Bearer <JWT>"',
+    exampleResponse:
+      '{"batch":{"id":"...","status":"committed"},"work":{"id":"...","work_code":"LC-KT-001"},"summary":{"sections":10,"narratives":5,"sourceReferences":41,"assetsCreated":17,"assetsReused":1,"links":18,"skipped":0},"alreadyCommitted":false}',
+    readiness: 'LIVE',
+    notes:
+      'Tính luỹ đẳng: gọi lại trên lô đã commit trả lại kết quả cũ (alreadyCommitted=true) mà không tạo bản ghi mới. Không cấp quyền khai thác media mặc định (rights_status=pending).',
+    responseSchemaRef: 'GenericObject',
+  },
+  {
+    id: 'HW-IMP-05',
+    group: 'Nhập hồ sơ công trình kiến trúc',
+    name: 'Huỷ bỏ lô vùng đệm nhập công trình kiến trúc',
+    purpose: 'Chuyển lô nhập đang ở trạng thái staged sang discarded mà không ghi dữ liệu vào hồ sơ công trình.',
+    method: 'POST',
+    path: '/api/v1/imports/:id/discard',
+    audience: 'Biên tập viên dữ liệu, chủ sở hữu hệ thống (phiên IAM)',
+    auth: 'Phiên người dùng IAM — Bearer JWT (quyền resource.C kèm phạm vi làng; không chấp nhận khoá quản trị dùng chung)',
+    authKind: 'bearer',
+    params: 'Path: id (UUID lô nhập)',
+    returns: 'JSON { batch } ở trạng thái discarded',
+    statusCodes: '200, 401, 403, 404, 409, 500',
+    paging: 'Không áp dụng',
+    exampleRequest:
+      'POST /api/v1/imports/00000000-0000-4000-8000-000000000001/discard -H "Authorization: Bearer <JWT>"',
+    exampleResponse: '{"batch":{"id":"...","status":"discarded"}}',
+    readiness: 'LIVE',
+    notes: 'Chỉ huỷ được lô đang ở trạng thái staged; lô ngoài phạm vi làng trả 404.',
+    responseSchemaRef: 'GenericObject',
+  },
 ];
 
 export function countApiCatalogByReadiness(

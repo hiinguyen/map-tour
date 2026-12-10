@@ -4,7 +4,7 @@
     "title": "Map Tour — Danh mục API Tài nguyên Du lịch & Dữ liệu Làng",
     "version": "1.0.0",
     "description": "Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.\n\nTài liệu sinh tự động từ sổ đăng ký API nguồn sự thật duy nhất. Các API đang tạm chặn hoặc dự kiến được liệt kê ở mục x-planned.",
-    "x-generated-at": "2026-11-30T07:38:11.282Z"
+    "x-generated-at": "2026-12-10T08:36:07.809Z"
   },
   "servers": [
     {
@@ -9684,6 +9684,560 @@
                 "schema": {
                   "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports": {
+      "post": {
+        "operationId": "post_HW_IMP_01",
+        "tags": [
+          "Nhập hồ sơ công trình kiến trúc"
+        ],
+        "summary": "Tải tệp Excel và tạo lô vùng đệm nhập công trình kiến trúc",
+        "description": "Phân tích tệp .xlsx theo cấu trúc profile A hoặc B, kiểm tra an toàn tệp nén, lưu tệp gốc trong kho riêng tư và tạo lô vùng đệm kèm báo cáo chất lượng.\n\nGhi chú: Tải lại cùng tệp (sha256), sheet, profile và làng trả 200 với reused=true. Không tự động tải URL bên ngoài; kiểm tra zip bomb và chặn macro.",
+        "x-api-id": "HW-IMP-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { batch, items[], qualityReport, reused }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "JSON { batch, items[], qualityReport, reused }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp hoặc số lượng dòng vượt quá giới hạn cho phép",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{id}": {
+      "get": {
+        "operationId": "get_HW_IMP_02",
+        "tags": [
+          "Nhập hồ sơ công trình kiến trúc"
+        ],
+        "summary": "Xem chi tiết lô vùng đệm nhập công trình kiến trúc",
+        "description": "Tra cứu thông tin lô nhập, danh sách mục staging (section, narrative, media_ref, survey_prompt, issue) và báo cáo chất lượng.\n\nGhi chú: Lô không tồn tại hoặc thuộc làng ngoài phạm vi được cấp quyền đều trả 404.",
+        "x-api-id": "HW-IMP-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { batch, items[], qualityReport }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{id}/items/{itemId}": {
+      "patch": {
+        "operationId": "patch_HW_IMP_03",
+        "tags": [
+          "Nhập hồ sơ công trình kiến trúc"
+        ],
+        "summary": "Chỉnh sửa ánh xạ một mục trong lô vùng đệm",
+        "description": "Cập nhật mapping (section_code, role hoặc skip) của một mục khi lô đang ở trạng thái staged trước khi xác nhận ghi.\n\nGhi chú: Chỉ cho phép sửa khi lô ở trạng thái staged; mọi thay đổi được ghi nhật ký kiểm toán.",
+        "x-api-id": "HW-IMP-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn itemId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { item } với mapping đã cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{id}/commit": {
+      "post": {
+        "operationId": "post_HW_IMP_04",
+        "tags": [
+          "Nhập hồ sơ công trình kiến trúc"
+        ],
+        "summary": "Xác nhận ghi lô nhập công trình kiến trúc",
+        "description": "Ghi các mục hợp lệ từ vùng đệm vào hồ sơ công trình, cây hạng mục, thuyết minh gốc, tham chiếu nguồn gốc bất biến và tài sản media trong một giao dịch nguyên tử.\n\nGhi chú: Tính luỹ đẳng: gọi lại trên lô đã commit trả lại kết quả cũ (alreadyCommitted=true) mà không tạo bản ghi mới. Không cấp quyền khai thác media mặc định (rights_status=pending).",
+        "x-api-id": "HW-IMP-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { batch, work, summary, alreadyCommitted }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{id}/discard": {
+      "post": {
+        "operationId": "post_HW_IMP_05",
+        "tags": [
+          "Nhập hồ sơ công trình kiến trúc"
+        ],
+        "summary": "Huỷ bỏ lô vùng đệm nhập công trình kiến trúc",
+        "description": "Chuyển lô nhập đang ở trạng thái staged sang discarded mà không ghi dữ liệu vào hồ sơ công trình.\n\nGhi chú: Chỉ huỷ được lô đang ở trạng thái staged; lô ngoài phạm vi làng trả 404.",
+        "x-api-id": "HW-IMP-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { batch } ở trạng thái discarded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
               }
             }
           }
