@@ -465,6 +465,13 @@ describe('Migration 018: tourism resource categories (CR-02, expand-only)', () =
       )
       .then((r) => (r.rowCount ?? 0) > 0);
     const migration021Sql = has021 ? await fs.readFile(migration021Path, 'utf-8') : null;
+    const migration025Path = path.join(MIGRATIONS_DIR, '025_heritage_work_media.sql');
+    const has025 = await pool
+      .query<{ filename: string }>(
+        `SELECT filename FROM schema_migrations WHERE filename = '025_heritage_work_media.sql'`,
+      )
+      .then((r) => (r.rowCount ?? 0) > 0);
+    const migration025Sql = has025 ? await fs.readFile(migration025Path, 'utf-8') : null;
     const villageId = await getSeededVillageId();
 
     // Seed a temporary record + category + categorized event so rollback deletes them cleanly
@@ -487,6 +494,30 @@ describe('Migration 018: tourism resource categories (CR-02, expand-only)', () =
          VALUES ($1, 'categorized', 'admin', 'Chính: 1.1.1.1', '{"primary":"1.1.1.1","secondary":[]}'::jsonb)`,
         [tempRecId],
       );
+
+      // If migration 025 is applied (depends on tourism_resources), drop 025 first
+      if (has025) {
+        await pool.query(`
+          BEGIN;
+          DROP TABLE IF EXISTS work_search_documents;
+          DROP TABLE IF EXISTS work_revision_events;
+          ALTER TABLE IF EXISTS heritage_works DROP CONSTRAINT IF EXISTS fk_heritage_works_published_revision;
+          DROP TABLE IF EXISTS work_revisions;
+          DROP TABLE IF EXISTS work_geo_features;
+          DROP TABLE IF EXISTS work_media_links;
+          DROP TABLE IF EXISTS work_narratives;
+          DROP TABLE IF EXISTS media_derivatives;
+          DROP TABLE IF EXISTS media_asset_versions;
+          DROP TABLE IF EXISTS media_assets;
+          DROP TABLE IF EXISTS work_sections;
+          DROP TABLE IF EXISTS source_references;
+          DROP TABLE IF EXISTS work_import_items;
+          DROP TABLE IF EXISTS work_import_batches;
+          DROP TABLE IF EXISTS heritage_works;
+          DELETE FROM schema_migrations WHERE filename = '025_heritage_work_media.sql';
+          COMMIT;
+        `);
+      }
 
       // If migration 021 is applied (dependent table resource_import_rows), drop 021 first
       if (has021) {
@@ -582,6 +613,14 @@ describe('Migration 018: tourism resource categories (CR-02, expand-only)', () =
         await pool.query(migration021Sql);
         await pool.query(
           `INSERT INTO schema_migrations (filename) VALUES ('021_resource_imports.sql')
+           ON CONFLICT (filename) DO NOTHING`,
+        );
+      }
+
+      if (migration025Sql) {
+        await pool.query(migration025Sql);
+        await pool.query(
+          `INSERT INTO schema_migrations (filename) VALUES ('025_heritage_work_media.sql')
            ON CONFLICT (filename) DO NOTHING`,
         );
       }

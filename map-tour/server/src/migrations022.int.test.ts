@@ -9,6 +9,28 @@ import { MIGRATIONS_DIR } from './test/pgHarness.js';
 const MIGRATION_022_PATH = path.join(MIGRATIONS_DIR, '022_identity_access.sql');
 const MIGRATION_023_PATH = path.join(MIGRATIONS_DIR, '023_iam_policy_closure.sql');
 const MIGRATION_024_PATH = path.join(MIGRATIONS_DIR, '024_iam_mfa_sessions.sql');
+const MIGRATION_025_PATH = path.join(MIGRATIONS_DIR, '025_heritage_work_media.sql');
+
+const ROLLBACK_025_SQL = `
+BEGIN;
+DROP TABLE IF EXISTS work_search_documents;
+DROP TABLE IF EXISTS work_revision_events;
+ALTER TABLE IF EXISTS heritage_works DROP CONSTRAINT IF EXISTS fk_heritage_works_published_revision;
+DROP TABLE IF EXISTS work_revisions;
+DROP TABLE IF EXISTS work_geo_features;
+DROP TABLE IF EXISTS work_media_links;
+DROP TABLE IF EXISTS work_narratives;
+DROP TABLE IF EXISTS media_derivatives;
+DROP TABLE IF EXISTS media_asset_versions;
+DROP TABLE IF EXISTS media_assets;
+DROP TABLE IF EXISTS work_sections;
+DROP TABLE IF EXISTS source_references;
+DROP TABLE IF EXISTS work_import_items;
+DROP TABLE IF EXISTS work_import_batches;
+DROP TABLE IF EXISTS heritage_works;
+DELETE FROM schema_migrations WHERE filename = '025_heritage_work_media.sql';
+COMMIT;
+`;
 
 const ROLLBACK_024_SQL = `
 BEGIN;
@@ -326,7 +348,17 @@ describe('Migration 022: identity & access management (AT-IAM-01, expand-only)',
     );
     const batchId = batchRes.rows[0].id;
 
+    const has025 = await pool
+      .query<{ filename: string }>(
+        `SELECT filename FROM schema_migrations WHERE filename = '025_heritage_work_media.sql'`,
+      )
+      .then((r) => (r.rowCount ?? 0) > 0);
+    const sql025 = has025 ? await fs.readFile(MIGRATION_025_PATH, 'utf-8') : null;
+
     try {
+      if (has025) {
+        await pool.query(ROLLBACK_025_SQL);
+      }
       await pool.query(ROLLBACK_024_SQL);
       await pool.query(ROLLBACK_022_SQL);
 
@@ -363,11 +395,21 @@ describe('Migration 022: identity & access management (AT-IAM-01, expand-only)',
       await pool.query(sql);
       await pool.query(sql023);
       await pool.query(sql024);
+      if (sql025) {
+        await pool.query(sql025);
+      }
       await pool.query(
         `INSERT INTO schema_migrations (filename)
          VALUES ('022_identity_access.sql'), ('023_iam_policy_closure.sql'), ('024_iam_mfa_sessions.sql')
          ON CONFLICT (filename) DO NOTHING`,
       );
+      if (sql025) {
+        await pool.query(
+          `INSERT INTO schema_migrations (filename)
+           VALUES ('025_heritage_work_media.sql')
+           ON CONFLICT (filename) DO NOTHING`,
+        );
+      }
     }
   });
 });

@@ -60,7 +60,7 @@ default `pending`), `rights_holder`, `license`, `creator`, `captured_at_text`, `
 `external_key text null unique` (chuẩn hóa: `gdrive:<fileId>` — một tệp Drive ⇒ một asset), `current_version int not null default 0`,
 `mime`, `byte_size bigint`, `sha256 char(64)` (`^[0-9a-f]{64}$`), `width`, `height`, `duration_ms`, `storage_key text null`
 (đường dẫn tương đối trong kho riêng tư, sinh từ mã — không bao giờ từ tên người dùng), `legacy_media_id null → media`,
-`created_by`, timestamps. CHECK: `availability='available'` ⇔ (`storage_key`,`sha256`,`mime` đều có).
+`created_by`, timestamps. CHECK: `availability='available'` ⇒ (`storage_key`,`sha256`,`mime` đều có); có `storage_key` ⇒ `availability IN ('available','broken')` (master lỗi fixity được đánh dấu `broken` mà không xóa dấu vết tệp).
 
 **media_asset_versions** (bất biến — trigger chặn UPDATE/DELETE): `id`, `asset_id`, `version int` (unique theo asset), `storage_key`,
 `sha256`, `mime`, `byte_size`, `width`, `height`, `duration_ms`, `reason`, `created_by`, `created_at`.
