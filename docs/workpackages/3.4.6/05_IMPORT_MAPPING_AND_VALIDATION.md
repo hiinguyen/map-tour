@@ -34,8 +34,11 @@ unknownGroups[], hyperlinkOnly[] }` — mỗi mục có `source_cell`.
 
 | Sheet | Kỳ vọng tối thiểu kiểm chứng được |
 |---|---|
-| Kiến trúc công trình | 5 nhóm GT/KV/CT/KG/CTI; E19 ⇒ 3 tham chiếu `E19#1..3`; E7 ⇒ tên tệp (missing) + hyperlink; E5 và E14 cùng `gdrive:1Du_J…` ⇒ 1 asset 2 link; F17/F18 ⇒ `media_missing`; C3–C19 là survey prompt |
-| Đình Làng / Đền Thượng / Nhà ông Lê Văn Trường | Nhập được bằng Profile B; số `media_ref` = số URL đếm được (25 / 18 / 23 theo khảo sát chỉ đọc) |
+| Kiến trúc công trình | 5 nhóm GT/KV/CT/KG/CTI; E19 ⇒ 3 tham chiếu `E19#1..3`; E7 ⇒ tên tệp (missing) + hyperlink; E5 và E14 cùng `gdrive:1Du_J…` ⇒ 1 asset 2 link; F17 ⇒ `media_missing` (có cờ D, không tham chiếu); F18 *không* có cờ D nên theo quy tắc được nhập thành narrative gốc của `CT` ("Bản vẽ mặt cắt Đình") — biên tập viên bỏ qua/ánh xạ lại khi duyệt lô (kết quả pilot AT-346-020); C3–C19 là survey prompt |
+| Đình Làng / Đền Thượng / Nhà ông Lê Văn Trường | Nhập được bằng Profile B; số `media_ref` = số URL đếm được (25 / 18 / 23 URL dạng văn bản theo khảo sát chỉ đọc; pilot: Đình Làng có 27 `media_ref` = 25 URL + tên tệp B7 + hyperlink ẩn B7) |
 
 Fixture trong repo (`server/test/fixtures/wp346/`) là **tổng hợp**: tái tạo đúng *cấu trúc* (ô gộp, E19 ba URL, hyperlink ẩn, cờ x, câu
 hỏi C, tiếng Việt nhiều dòng) với nội dung và URL giả `https://drive.google.com/file/d/SYNTHETIC…/view` — có ghi chú "dữ liệu tổng hợp".
+
+### Kết quả pilot local (AT-346-020, 2026-12-10)
+Nhập + commit cả bốn sheet vào DB tạm: khớp số đếm parser, 0 request mạng ra ngoài, mọi asset `external_unverified`/`missing` + quyền `pending`, 0 tệp lưu trữ, 0 toạ độ, 0 bản công bố, `verified_text` rỗng, commit lại idempotent. Phát hiện: F18 như trên; trùng công trình giữa hai sheet (DR-10). Bằng chứng chi tiết giữ nội bộ, ngoài repo.
