@@ -19,7 +19,7 @@ type Props = {
 };
 
 export function AdminNav({ current }: Props) {
-  const { user, isLegacyKeyActive, logout } = useAuth();
+  const { user, isLegacyKeyActive, hasPermission, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -30,12 +30,21 @@ export function AdminNav({ current }: Props) {
         ? legacyStaffSections()
         : legacyStaffSections();
 
+    const mapped: NavLinkItem[] = sections.map((section) => ({
+      to: section.path,
+      label: section.label,
+    }));
+
+    if (user && hasPermission('resource.V')) {
+      mapped.push({ to: '/admin/cong-trinh', label: 'Hồ sơ công trình' });
+    }
+
     return [
       { to: STAFF_DASHBOARD_PATH, label: 'Bảng điều khiển' },
-      ...sections.map((section) => ({ to: section.path, label: section.label })),
+      ...mapped,
       { to: '/', label: 'Về website' },
     ];
-  }, [user, isLegacyKeyActive]);
+  }, [user, isLegacyKeyActive, hasPermission]);
 
   useEffect(() => {
     setMobileOpen(false);
