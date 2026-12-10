@@ -4,7 +4,7 @@
     "title": "Map Tour — Danh mục API Tài nguyên Du lịch & Dữ liệu Làng",
     "version": "1.0.0",
     "description": "Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.\n\nTài liệu sinh tự động từ sổ đăng ký API nguồn sự thật duy nhất. Các API đang tạm chặn hoặc dự kiến được liệt kê ở mục x-planned.",
-    "x-generated-at": "2026-12-10T08:36:07.809Z"
+    "x-generated-at": "2026-12-10T08:43:48.784Z"
   },
   "servers": [
     {
@@ -10238,6 +10238,509 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media-assets/{id}/versions": {
+      "post": {
+        "operationId": "post_HW_MED_01",
+        "tags": [
+          "Quản lý tài nguyên đa phương tiện"
+        ],
+        "summary": "Tải lên hoặc thay thế phiên bản tệp gốc master của tài sản media",
+        "description": "Kiểm tra chữ ký magic bytes, MIME, phần mở rộng và dung lượng; lưu bản master bất biến ở kho riêng tư, tăng số phiên bản giữ nguyên mã tài sản và sinh dẫn xuất WebP (thumb, web, large) đã loại bỏ siêu dữ liệu EXIF/GPS.\n\nGhi chú: Tệp cũ ở các phiên bản trước được giữ nguyên; ảnh panorama 360 bắt buộc tỉ lệ 2:1 (±1 px); audio/video truyền trực tiếp vào tệp tạm kho riêng tư.",
+        "x-api-id": "HW-MED-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON { asset, version, derivatives[] } (không lộ đường dẫn kho riêng tư)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp hoặc số lượng dòng vượt quá giới hạn cho phép",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media-assets/{id}": {
+      "patch": {
+        "operationId": "patch_HW_MED_02",
+        "tags": [
+          "Quản lý tài nguyên đa phương tiện"
+        ],
+        "summary": "Cập nhật siêu dữ liệu và trạng thái quyền khai thác tài sản media",
+        "description": "Chỉnh sửa siêu dữ liệu mô tả/tác giả/giấy phép (quyền media.U) hoặc phê duyệt trạng thái quyền khai thác rights_status (quyền media.A).\n\nGhi chú: Mọi thay đổi siêu dữ liệu và quyền khai thác đều ghi bản ghi trước/sau vào nhật ký kiểm toán.",
+        "x-api-id": "HW-MED-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { asset } đã cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media-assets/{id}/signed-url": {
+      "get": {
+        "operationId": "get_HW_MED_03",
+        "tags": [
+          "Quản lý tài nguyên đa phương tiện"
+        ],
+        "summary": "Cấp URL ký số thời hạn ngắn truy cập tệp media riêng tư",
+        "description": "Sinh URL ký HMAC-SHA256 thời hạn tối đa 300 giây cho phiên bản hiện tại của tệp master hoặc bản dẫn xuất (large, web, thumb).\n\nGhi chú: Môi trường production không cấu hình HERITAGE_MEDIA_SIGNING_KEY (>= 32 bytes) sẽ trả 503.",
+        "x-api-id": "HW-MED-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { url, variant, version, expiresAt, ttlSeconds }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media-assets/{id}/fixity": {
+      "get": {
+        "operationId": "get_HW_MED_04",
+        "tags": [
+          "Quản lý tài nguyên đa phương tiện"
+        ],
+        "summary": "Kiểm tra toàn vẹn SHA-256 (fixity) của tệp gốc master",
+        "description": "Tính lại SHA-256 trực tiếp từ tệp gốc master trong kho riêng tư và đối chiếu với bản ghi CSDL; nếu sai lệch hoặc mất tệp sẽ chuyển availability sang broken và ghi kiểm toán.\n\nGhi chú: Không bao giờ lộ đường dẫn tệp hệ thống trong phản hồi.",
+        "x-api-id": "HW-MED-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { assetId, assetCode, version, ok, expectedSha256, actualSha256, availability, reason? }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media-files/{token}": {
+      "get": {
+        "operationId": "get_HW_MED_05",
+        "tags": [
+          "Quản lý tài nguyên đa phương tiện"
+        ],
+        "summary": "Truyền tải tệp media riêng tư bằng URL ký số hợp lệ",
+        "description": "Xác thực chữ ký HMAC-SHA256 thời gian hằng số và hạn sử dụng, sau đó truyền trực tiếp luồng tệp với Content-Type từ CSDL, X-Content-Type-Options: nosniff, Cache-Control riêng tư và ETag SHA-256.\n\nGhi chú: URL hết hạn trả 403 signed_url_expired; chữ ký bị sửa đổi trả 403 invalid_signature.",
+        "x-api-id": "HW-MED-05",
+        "x-readiness": "LIVE",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Luồng nhị phân tệp media kèm Content-Type, ETag, Cache-Control: private",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
               }
             }
           }

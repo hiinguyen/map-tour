@@ -1,8 +1,8 @@
 # Hướng dẫn tích hợp API — Nền tảng Tài nguyên Du lịch Map Tour
 
 - **Phiên bản danh mục:** `1.0.0`
-- **Thời điểm sinh tài liệu:** `2026-12-10T08:36:07.809Z`
-- **Thống kê sẵn sàng:** 121 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 129 mục)
+- **Thời điểm sinh tài liệu:** `2026-12-10T08:43:48.784Z`
+- **Thống kê sẵn sàng:** 126 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 134 mục)
 - **Phạm vi:** Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.
 
 Tài liệu liên quan cùng thư mục:
@@ -207,6 +207,11 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `HW-IMP-03` | `PATCH` | `/api/v1/imports/:id/items/:itemId` | Cập nhật mapping (section_code, role hoặc skip) của một mục khi lô đang ở trạng thái staged trước khi xác nhận ghi. |
 | `HW-IMP-04` | `POST` | `/api/v1/imports/:id/commit` | Ghi các mục hợp lệ từ vùng đệm vào hồ sơ công trình, cây hạng mục, thuyết minh gốc, tham chiếu nguồn gốc bất biến và tài sản media trong một giao dịch nguyên tử. |
 | `HW-IMP-05` | `POST` | `/api/v1/imports/:id/discard` | Chuyển lô nhập đang ở trạng thái staged sang discarded mà không ghi dữ liệu vào hồ sơ công trình. |
+| `HW-MED-01` | `POST` | `/api/v1/media-assets/:id/versions` | Kiểm tra chữ ký magic bytes, MIME, phần mở rộng và dung lượng; lưu bản master bất biến ở kho riêng tư, tăng số phiên bản giữ nguyên mã tài sản và sinh dẫn xuất WebP (thumb, web, large) đã loại bỏ siêu dữ liệu EXIF/GPS. |
+| `HW-MED-02` | `PATCH` | `/api/v1/media-assets/:id` | Chỉnh sửa siêu dữ liệu mô tả/tác giả/giấy phép (quyền media.U) hoặc phê duyệt trạng thái quyền khai thác rights_status (quyền media.A). |
+| `HW-MED-03` | `GET` | `/api/v1/media-assets/:id/signed-url` | Sinh URL ký HMAC-SHA256 thời hạn tối đa 300 giây cho phiên bản hiện tại của tệp master hoặc bản dẫn xuất (large, web, thumb). |
+| `HW-MED-04` | `GET` | `/api/v1/media-assets/:id/fixity` | Tính lại SHA-256 trực tiếp từ tệp gốc master trong kho riêng tư và đối chiếu với bản ghi CSDL; nếu sai lệch hoặc mất tệp sẽ chuyển availability sang broken và ghi kiểm toán. |
+| `HW-MED-05` | `GET` | `/api/v1/media-files/:token` | Xác thực chữ ký HMAC-SHA256 thời gian hằng số và hạn sử dụng, sau đó truyền trực tiếp luồng tệp với Content-Type từ CSDL, X-Content-Type-Options: nosniff, Cache-Control riêng tư và ETag SHA-256. |
 
 ### 6.2 API đang tạm chặn (`BLOCKED` — chưa mở route)
 

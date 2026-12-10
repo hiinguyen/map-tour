@@ -574,7 +574,7 @@ CREATE TABLE IF NOT EXISTS media_asset_versions (
   height       integer,
   duration_ms  integer,
   reason       text,
-  created_by   uuid REFERENCES users (id) ON DELETE SET NULL,
+  created_by   uuid,
   created_at   timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT uq_media_asset_versions_asset_version UNIQUE (asset_id, version),
   CONSTRAINT chk_media_asset_versions_version CHECK (
@@ -602,6 +602,9 @@ CREATE TABLE IF NOT EXISTS media_asset_versions (
     duration_ms IS NULL OR duration_ms >= 0
   )
 );
+
+ALTER TABLE media_asset_versions
+  DROP CONSTRAINT IF EXISTS media_asset_versions_created_by_fkey;
 
 CREATE INDEX IF NOT EXISTS idx_media_asset_versions_asset_id
   ON media_asset_versions (asset_id, version DESC);
@@ -1010,7 +1013,7 @@ CREATE TABLE IF NOT EXISTS work_revision_events (
   revision_id    uuid NOT NULL REFERENCES work_revisions (id) ON DELETE RESTRICT,
   from_state     text,
   to_state       text NOT NULL,
-  actor_user_id  uuid REFERENCES users (id) ON DELETE SET NULL,
+  actor_user_id  uuid,
   reason         text,
   created_at     timestamptz NOT NULL DEFAULT clock_timestamp(),
   CONSTRAINT chk_work_revision_events_from_state CHECK (
@@ -1038,6 +1041,9 @@ CREATE TABLE IF NOT EXISTS work_revision_events (
     )
   )
 );
+
+ALTER TABLE work_revision_events
+  DROP CONSTRAINT IF EXISTS work_revision_events_actor_user_id_fkey;
 
 CREATE INDEX IF NOT EXISTS idx_work_revision_events_revision_created
   ON work_revision_events (revision_id, created_at ASC, id ASC);

@@ -16,6 +16,10 @@ import { createAdminResourceExportsRouter } from './routes/adminResourceExports.
 import { adminApiCatalogRouter } from './routes/adminApiCatalog.js';
 import { createApiV1Router } from './routes/apiV1.js';
 import { createHeritageImportsRouter } from './routes/heritageImports.js';
+import {
+  createHeritageMediaAssetsRouter,
+  createHeritageMediaFilesRouter,
+} from './routes/heritageMedia.js';
 import { createPublicSurveysRouter } from './routes/publicSurveys.js';
 import { gatewayContext } from './middleware/gatewayContext.js';
 import { privilegedActionAudit } from './middleware/adminAudit.js';
@@ -152,6 +156,21 @@ export function createApp(options?: CreateAppOptions): express.Express {
     createHeritageImportsRouter({
       keyProvider: options?.authKeyProvider,
       mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/media-assets',
+    privilegedActionAudit,
+    createHeritageMediaAssetsRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/media-files',
+    createHeritageMediaFilesRouter({
       corsOrigin: options?.authCorsOrigin,
     }),
   );

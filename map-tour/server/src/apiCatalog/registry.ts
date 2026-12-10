@@ -2672,6 +2672,126 @@ export const API_CATALOG_ENTRIES: readonly ApiCatalogEntry[] = [
     notes: 'Chỉ huỷ được lô đang ở trạng thái staged; lô ngoài phạm vi làng trả 404.',
     responseSchemaRef: 'GenericObject',
   },
+
+  // =========================================================================
+  // 13. Quản lý tài nguyên đa phương tiện, phiên bản, quyền & URL ký
+  // =========================================================================
+  {
+    id: 'HW-MED-01',
+    group: 'Quản lý tài nguyên đa phương tiện',
+    name: 'Tải lên hoặc thay thế phiên bản tệp gốc master của tài sản media',
+    purpose:
+      'Kiểm tra chữ ký magic bytes, MIME, phần mở rộng và dung lượng; lưu bản master bất biến ở kho riêng tư, tăng số phiên bản giữ nguyên mã tài sản và sinh dẫn xuất WebP (thumb, web, large) đã loại bỏ siêu dữ liệu EXIF/GPS.',
+    method: 'POST',
+    path: '/api/v1/media-assets/:id/versions',
+    audience: 'Biên tập viên media, biên tập viên dữ liệu, chủ sở hữu hệ thống (phiên IAM)',
+    auth: 'Phiên người dùng IAM — Bearer JWT (quyền media.U kèm phạm vi làng; không chấp nhận khoá quản trị dùng chung)',
+    authKind: 'bearer',
+    params: 'Path: id (UUID tài sản media); Multipart: file (tệp master), reason? (lý do thay tệp)',
+    returns: 'JSON { asset, version, derivatives[] } (không lộ đường dẫn kho riêng tư)',
+    statusCodes: '201, 400, 401, 403, 404, 413, 415, 422, 500',
+    paging: 'Không áp dụng',
+    exampleRequest:
+      'POST /api/v1/media-assets/00000000-0000-4000-8000-000000000001/versions -H "Authorization: Bearer <JWT>" -F "file=@anh-goc.jpg" -F "reason=Cập nhật ảnh độ phân giải cao"',
+    exampleResponse:
+      '{"asset":{"id":"...","assetCode":"LC-KT-001-GT-IMG-0001","currentVersion":2,"availability":"available"},"version":{"version":2,"mime":"image/jpeg"},"derivatives":[{"variant":"thumb","width":320},{"variant":"web","width":1280},{"variant":"large","width":2560}]}',
+    readiness: 'LIVE',
+    notes:
+      'Tệp cũ ở các phiên bản trước được giữ nguyên; ảnh panorama 360 bắt buộc tỉ lệ 2:1 (±1 px); audio/video truyền trực tiếp vào tệp tạm kho riêng tư.',
+    requestContentType: 'multipart/form-data',
+    responseSchemaRef: 'GenericObject',
+  },
+  {
+    id: 'HW-MED-02',
+    group: 'Quản lý tài nguyên đa phương tiện',
+    name: 'Cập nhật siêu dữ liệu và trạng thái quyền khai thác tài sản media',
+    purpose:
+      'Chỉnh sửa siêu dữ liệu mô tả/tác giả/giấy phép (quyền media.U) hoặc phê duyệt trạng thái quyền khai thác rights_status (quyền media.A).',
+    method: 'PATCH',
+    path: '/api/v1/media-assets/:id',
+    audience: 'Biên tập viên dữ liệu (siêu dữ liệu), kiểm duyệt viên & chủ sở hữu (quyền khai thác)',
+    auth: 'Phiên người dùng IAM — Bearer JWT (media.U cho siêu dữ liệu, media.A cho rights_status, kèm phạm vi làng)',
+    authKind: 'bearer',
+    params:
+      'Path: id (UUID tài sản media); Body JSON: { title?, alt_text?, creator?, rights_holder?, license?, captured_at_text?, rights_status? }',
+    returns: 'JSON { asset } đã cập nhật',
+    statusCodes: '200, 400, 401, 403, 404, 422, 500',
+    paging: 'Không áp dụng',
+    exampleRequest:
+      'PATCH /api/v1/media-assets/00000000-0000-4000-8000-000000000001 -H "Authorization: Bearer <JWT>" -d \'{"rights_status":"granted"}\'',
+    exampleResponse:
+      '{"asset":{"id":"...","assetCode":"LC-KT-001-GT-IMG-0001","rightsStatus":"granted"}}',
+    readiness: 'LIVE',
+    notes: 'Mọi thay đổi siêu dữ liệu và quyền khai thác đều ghi bản ghi trước/sau vào nhật ký kiểm toán.',
+    responseSchemaRef: 'GenericObject',
+  },
+  {
+    id: 'HW-MED-03',
+    group: 'Quản lý tài nguyên đa phương tiện',
+    name: 'Cấp URL ký số thời hạn ngắn truy cập tệp media riêng tư',
+    purpose:
+      'Sinh URL ký HMAC-SHA256 thời hạn tối đa 300 giây cho phiên bản hiện tại của tệp master hoặc bản dẫn xuất (large, web, thumb).',
+    method: 'GET',
+    path: '/api/v1/media-assets/:id/signed-url',
+    audience: 'Quản trị viên, biên tập viên, kiểm duyệt viên có quyền media.V (phiên IAM)',
+    auth: 'Phiên người dùng IAM — Bearer JWT (quyền media.V kèm phạm vi làng; không chấp nhận khoá quản trị dùng chung)',
+    authKind: 'bearer',
+    params: 'Path: id (UUID tài sản media); Query: variant (master|large|web|thumb), ttl? (1..300 giây)',
+    returns: 'JSON { url, variant, version, expiresAt, ttlSeconds }',
+    statusCodes: '200, 400, 401, 403, 404, 409, 503',
+    paging: 'Không áp dụng',
+    exampleRequest:
+      'GET /api/v1/media-assets/00000000-0000-4000-8000-000000000001/signed-url?variant=web -H "Authorization: Bearer <JWT>"',
+    exampleResponse:
+      '{"url":"/api/v1/media-files/<signed-token>","variant":"web","version":1,"expiresAt":"2026-12-10T09:05:00.000Z","ttlSeconds":300}',
+    readiness: 'LIVE',
+    notes: 'Môi trường production không cấu hình HERITAGE_MEDIA_SIGNING_KEY (>= 32 bytes) sẽ trả 503.',
+    responseSchemaRef: 'GenericObject',
+  },
+  {
+    id: 'HW-MED-04',
+    group: 'Quản lý tài nguyên đa phương tiện',
+    name: 'Kiểm tra toàn vẹn SHA-256 (fixity) của tệp gốc master',
+    purpose:
+      'Tính lại SHA-256 trực tiếp từ tệp gốc master trong kho riêng tư và đối chiếu với bản ghi CSDL; nếu sai lệch hoặc mất tệp sẽ chuyển availability sang broken và ghi kiểm toán.',
+    method: 'GET',
+    path: '/api/v1/media-assets/:id/fixity',
+    audience: 'Quản trị viên, biên tập viên, kiểm duyệt viên có quyền media.V (phiên IAM)',
+    auth: 'Phiên người dùng IAM — Bearer JWT (quyền media.V kèm phạm vi làng; không chấp nhận khoá quản trị dùng chung)',
+    authKind: 'bearer',
+    params: 'Path: id (UUID tài sản media)',
+    returns: 'JSON { assetId, assetCode, version, ok, expectedSha256, actualSha256, availability, reason? }',
+    statusCodes: '200, 401, 403, 404, 500',
+    paging: 'Không áp dụng',
+    exampleRequest:
+      'GET /api/v1/media-assets/00000000-0000-4000-8000-000000000001/fixity -H "Authorization: Bearer <JWT>"',
+    exampleResponse:
+      '{"assetId":"...","assetCode":"LC-KT-001-GT-IMG-0001","version":1,"ok":true,"expectedSha256":"...","actualSha256":"...","availability":"available"}',
+    readiness: 'LIVE',
+    notes: 'Không bao giờ lộ đường dẫn tệp hệ thống trong phản hồi.',
+    responseSchemaRef: 'GenericObject',
+  },
+  {
+    id: 'HW-MED-05',
+    group: 'Quản lý tài nguyên đa phương tiện',
+    name: 'Truyền tải tệp media riêng tư bằng URL ký số hợp lệ',
+    purpose:
+      'Xác thực chữ ký HMAC-SHA256 thời gian hằng số và hạn sử dụng, sau đó truyền trực tiếp luồng tệp với Content-Type từ CSDL, X-Content-Type-Options: nosniff, Cache-Control riêng tư và ETag SHA-256.',
+    method: 'GET',
+    path: '/api/v1/media-files/:token',
+    audience: 'Trình duyệt/ứng dụng quản trị giữ URL ký số còn hạn',
+    auth: 'URL ký số HMAC-SHA256 hợp lệ còn hạn trong đường dẫn (:token)',
+    authKind: 'none',
+    params: 'Path: token (chuỗi ký số); Header: If-None-Match? (hỗ trợ 304)',
+    returns: 'Luồng nhị phân tệp media kèm Content-Type, ETag, Cache-Control: private',
+    statusCodes: '200, 304, 403, 404, 503',
+    paging: 'Không áp dụng',
+    exampleRequest: 'GET /api/v1/media-files/<signed-token>',
+    exampleResponse: '(luồng nhị phân với ETag = SHA-256 và X-Content-Type-Options: nosniff)',
+    readiness: 'LIVE',
+    notes: 'URL hết hạn trả 403 signed_url_expired; chữ ký bị sửa đổi trả 403 invalid_signature.',
+    responseContentType: 'application/octet-stream',
+  },
 ];
 
 export function countApiCatalogByReadiness(

@@ -1183,6 +1183,57 @@ describe('Migration 025: heritage works & multimedia (WP 3.4.6, expand-only)', (
     });
   });
 
+  it('preserves append-only media_asset_versions.created_by and work_revision_events.actor_user_id unchanged when the referenced user is deleted', async () => {
+    await withRollback(async (client) => {
+      const villageId = await getFirstVillageId(client);
+      const actorId = await createTestUser(client, 'deletable-actor');
+      const resId = await createTestResource(client, villageId, 'kien_truc', 'Đình keep-actor');
+      const work = await createHeritageWork(client, {
+        resourceId: resId,
+        workCode: 'LC-KT-205',
+        createdBy: actorId,
+      });
+
+      const asset = await insertMediaAsset(client, {
+        assetCode: 'LC-KT-205-GT-IMG-0001',
+        villageId,
+        mediaType: 'IMAGE',
+        availability: 'missing',
+        createdBy: actorId,
+      });
+      const recorded = await recordMediaAssetVersion(client, {
+        assetId: asset.id,
+        version: 1,
+        storageKey: 'works/LC-KT-205/master/v1.jpg',
+        sha256: sampleSha256('keep-actor-v1'),
+        mime: 'image/jpeg',
+        byteSize: 1024,
+        createdBy: actorId,
+      });
+
+      const { event: revEvent } = await createWorkRevision(client, {
+        workId: work.id,
+        createdBy: actorId,
+      });
+
+      // Deleting the user must succeed without firing UPDATE on append-only tables,
+      // and both append-only rows must retain the original actor UUID unchanged.
+      await client.query('DELETE FROM users WHERE id = $1', [actorId]);
+
+      const verAfter = await client.query<{ created_by: string | null }>(
+        'SELECT created_by FROM media_asset_versions WHERE id = $1',
+        [recorded.version.id],
+      );
+      expect(verAfter.rows[0].created_by).toBe(actorId);
+
+      const evtAfter = await client.query<{ actor_user_id: string | null }>(
+        'SELECT actor_user_id FROM work_revision_events WHERE id = $1',
+        [revEvent.id],
+      );
+      expect(evtAfter.rows[0].actor_user_id).toBe(actorId);
+    });
+  });
+
   it('is strictly additive, idempotent on second run, and leaves 000–024 tables untouched', async () => {
     const sql025 = await fs.readFile(MIGRATION_025_PATH, 'utf-8');
     const strippedSql = stripSqlCommentsAndStrings(sql025);

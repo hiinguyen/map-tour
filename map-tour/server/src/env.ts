@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { config as loadDotenv } from 'dotenv';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -121,6 +122,45 @@ export function getAuthAdminAbsoluteSeconds(): number {
   return readPositiveInt('AUTH_ADMIN_ABSOLUTE_SECONDS', 28800);
 }
 
+const MIN_MEDIA_SIGNING_KEY_BYTES = 32;
+let ephemeralHeritageMediaSigningKey: Buffer | null = null;
+let warnedEphemeralMediaSigningKey = false;
+
+/**
+ * Resolves the HMAC-SHA256 key for WP 3.4.6 signed media URLs (`HERITAGE_MEDIA_SIGNING_KEY`, >= 32 bytes).
+ * - In production (`NODE_ENV === 'production'`): fails closed (returns `null` => 503).
+ * - In non-production when unset: generates and caches a process-lifetime random 32-byte key with a warning.
+ */
+export function resolveHeritageMediaSigningKey(
+  rawKey: string | undefined = process.env.HERITAGE_MEDIA_SIGNING_KEY,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+): Buffer | null {
+  const isProduction = nodeEnv?.trim().toLowerCase() === 'production';
+  const trimmed = rawKey?.trim();
+  if (trimmed) {
+    const keyBuf = Buffer.from(trimmed, 'utf8');
+    if (keyBuf.byteLength >= MIN_MEDIA_SIGNING_KEY_BYTES) {
+      return keyBuf;
+    }
+    if (isProduction) {
+      return null;
+    }
+  }
+  if (isProduction) {
+    return null;
+  }
+  if (!ephemeralHeritageMediaSigningKey) {
+    ephemeralHeritageMediaSigningKey = crypto.randomBytes(MIN_MEDIA_SIGNING_KEY_BYTES);
+    if (!warnedEphemeralMediaSigningKey) {
+      warnedEphemeralMediaSigningKey = true;
+      console.warn(
+        'HERITAGE_MEDIA_SIGNING_KEY is unset or < 32 bytes in non-production; generated an ephemeral signing key for this process.',
+      );
+    }
+  }
+  return ephemeralHeritageMediaSigningKey;
+}
+
 export const env = {
   postgresHost: process.env.POSTGRES_HOST ?? '127.0.0.1',
   postgresPort: Number(process.env.POSTGRES_PORT ?? 5432),
@@ -161,4 +201,6 @@ export const env = {
   surveyUploadsDir,
   // Private directory for Module 4.4 tourism resource media — never served via /api/uploads (OPEN-03).
   resourceUploadsDir,
+  // Optional HMAC-SHA256 signing key (>= 32 bytes) for WP 3.4.6 private media signed URLs.
+  heritageMediaSigningKey: resolveHeritageMediaSigningKey(),
 };

@@ -63,7 +63,8 @@ default `pending`), `rights_holder`, `license`, `creator`, `captured_at_text`, `
 `created_by`, timestamps. CHECK: `availability='available'` ⇒ (`storage_key`,`sha256`,`mime` đều có); có `storage_key` ⇒ `availability IN ('available','broken')` (master lỗi fixity được đánh dấu `broken` mà không xóa dấu vết tệp).
 
 **media_asset_versions** (bất biến — trigger chặn UPDATE/DELETE): `id`, `asset_id`, `version int` (unique theo asset), `storage_key`,
-`sha256`, `mime`, `byte_size`, `width`, `height`, `duration_ms`, `reason`, `created_by`, `created_at`.
+`sha256`, `mime`, `byte_size`, `width`, `height`, `duration_ms`, `reason`, `created_by uuid null` (không gắn FK tới `users`, giống
+`iam_audit_events.actor_user_id`, để bản ghi bất biến giữ nguyên ID tác nhân khi xoá user), `created_at`.
 
 **media_derivatives**: `id`, `asset_id`, `asset_version`, `variant` CHECK (`thumb, web, large`), `mime`, `width`, `height`, `byte_size`,
 `sha256`, `storage_key`, unique `(asset_id, asset_version, variant)`.
@@ -95,7 +96,8 @@ unique `(sha256, source_sheet, profile, village_id)` — nhập lại cùng tệ
 `decision_reason`, `published_by/at`. Trigger: `content`/`content_sha256` bất biến khi đã có; partial unique index: tối đa một revision
 "mở" (`draft, submitted, in_review`) mỗi work; tối đa một `published`.
 
-**work_revision_events** (bất biến): `id`, `revision_id`, `from_state`, `to_state`, `actor_user_id`, `reason`, `created_at`.
+**work_revision_events** (bất biến): `id`, `revision_id`, `from_state`, `to_state`, `actor_user_id uuid null` (không gắn FK tới `users`,
+giống `iam_audit_events.actor_user_id`, để nhật ký bất biến giữ nguyên ID tác nhân khi xoá user), `reason`, `created_at`.
 
 **work_search_documents**: `work_id pk`, `village_id`, `revision_id`, `title`, `title_norm`, `body_norm`, `work_type`, `tsv tsvector`
 (GIN), `updated_at` — chỉ ghi trong giao dịch publish; chuẩn hóa = NFD bỏ dấu + `đ→d` + lower (không phụ thuộc extension `unaccent`).
