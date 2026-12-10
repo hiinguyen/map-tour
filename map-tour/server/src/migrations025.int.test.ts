@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { PoolClient } from 'pg';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pool } from './db.js';
 import {
   createHeritageWork,
@@ -28,6 +28,11 @@ import {
   upsertWorkNarrative,
   upsertWorkSearchDocument,
 } from './heritageWorks/db/index.js';
+import {
+  captureHeritageTestSnapshot,
+  cleanupHeritageTestArtifacts,
+  type HeritageTestCleanupSnapshot,
+} from './heritageWorks/testCleanup.js';
 import { MIGRATIONS_DIR } from './test/pgHarness.js';
 
 const MIGRATION_025_PATH = path.join(MIGRATIONS_DIR, '025_heritage_work_media.sql');
@@ -161,7 +166,15 @@ async function createTestResource(
 }
 
 describe('Migration 025: heritage works & multimedia (WP 3.4.6, expand-only)', () => {
+  let cleanupSnapshot: HeritageTestCleanupSnapshot;
+
+  beforeAll(async () => {
+    cleanupSnapshot = await captureHeritageTestSnapshot(pool);
+  });
+
   afterAll(async () => {
+    const cleaned = await cleanupHeritageTestArtifacts(pool, cleanupSnapshot);
+    expect(cleaned.remainingTourismResources).toBe(0);
     await pool.end();
   });
 

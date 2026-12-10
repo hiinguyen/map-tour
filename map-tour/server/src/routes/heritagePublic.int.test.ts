@@ -6,6 +6,11 @@ import { pool } from '../db.js';
 import { env } from '../env.js';
 import { commitImport, stageImport } from '../heritageWorks/import/service.js';
 import { guardCsvFormulaCell } from '../heritageWorks/publicApi/provenanceExport.js';
+import {
+  captureHeritageTestSnapshot,
+  cleanupHeritageTestArtifacts,
+  type HeritageTestCleanupSnapshot,
+} from '../heritageWorks/testCleanup.js';
 import { startIamTestServer, type IamTestContext } from '../test/iamTestHelper.js';
 
 const FORBIDDEN_PUBLIC_KEYS = new Set([
@@ -142,8 +147,10 @@ describe('WP 3.4.6 — Public read APIs, search, media delivery & provenance exp
   let moderator: { userId: string; token: string; email: string };
   let modVillageB: { userId: string; token: string; email: string };
   let owner: { userId: string; token: string; email: string };
+  let cleanupSnapshot: HeritageTestCleanupSnapshot;
 
   beforeAll(async () => {
+    cleanupSnapshot = await captureHeritageTestSnapshot(pool);
     ctx = await startIamTestServer(pool);
     const vRes = await pool.query<{ id: string; slug: string }>(
       `SELECT id, slug FROM villages WHERE slug IN ('cu-da', 'ha-thai')`,
@@ -180,6 +187,8 @@ describe('WP 3.4.6 — Public read APIs, search, media delivery & provenance exp
 
   afterAll(async () => {
     await ctx.cleanup();
+    const cleaned = await cleanupHeritageTestArtifacts(pool, cleanupSnapshot);
+    expect(cleaned.remainingTourismResources).toBe(0);
     await pool.end();
   });
 

@@ -3,6 +3,11 @@ import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pool } from '../db.js';
 import { env } from '../env.js';
+import {
+  captureHeritageTestSnapshot,
+  cleanupHeritageTestArtifacts,
+  type HeritageTestCleanupSnapshot,
+} from '../heritageWorks/testCleanup.js';
 import { startIamTestServer, type IamTestContext } from '../test/iamTestHelper.js';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -58,8 +63,10 @@ describe('WP 3.4.6 — Admin /api/v1/imports HTTP API (RBAC, village scope, life
   let dataEditorVillageAToken: string;
   let contentModeratorGlobalToken: string;
   let ownerToken: string;
+  let cleanupSnapshot: HeritageTestCleanupSnapshot;
 
   beforeAll(async () => {
+    cleanupSnapshot = await captureHeritageTestSnapshot(pool);
     ctx = await startIamTestServer(pool);
     const vRes = await pool.query<{ id: string; slug: string }>(
       `SELECT id, slug FROM villages WHERE slug IN ('phu-vinh', 'lang-uoc-le') ORDER BY slug ASC`,
@@ -99,6 +106,8 @@ describe('WP 3.4.6 — Admin /api/v1/imports HTTP API (RBAC, village scope, life
 
   afterAll(async () => {
     await ctx.cleanup();
+    const cleaned = await cleanupHeritageTestArtifacts(pool, cleanupSnapshot);
+    expect(cleaned.remainingTourismResources).toBe(0);
     await pool.end();
   });
 

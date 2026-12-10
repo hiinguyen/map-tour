@@ -6,6 +6,11 @@ import { env } from '../env.js';
 import { insertMediaAsset } from '../heritageWorks/db/index.js';
 import { signMediaToken } from '../heritageWorks/media/signing.js';
 import { resolvePrivateMediaPath } from '../heritageWorks/media/storage.js';
+import {
+  captureHeritageTestSnapshot,
+  cleanupHeritageTestArtifacts,
+  type HeritageTestCleanupSnapshot,
+} from '../heritageWorks/testCleanup.js';
 import { startIamTestServer, type IamTestContext } from '../test/iamTestHelper.js';
 
 function makeMediaForm(buffer: Buffer, fileName: string, mime: string, reason?: string): FormData {
@@ -64,8 +69,10 @@ describe('WP 3.4.6 — Media intake, versions, derivatives, rights, fixity & sig
   let editorTokenA: string;
   let moderatorTokenA: string;
   let ownerToken: string;
+  let cleanupSnapshot: HeritageTestCleanupSnapshot;
 
   beforeAll(async () => {
+    cleanupSnapshot = await captureHeritageTestSnapshot(pool);
     ctx = await startIamTestServer(pool);
     const vRes = await pool.query<{ id: string; slug: string }>(
       `SELECT id, slug FROM villages WHERE slug IN ('lang-uoc-le', 'phu-vinh')`,
@@ -102,6 +109,8 @@ describe('WP 3.4.6 — Media intake, versions, derivatives, rights, fixity & sig
 
   afterAll(async () => {
     await ctx.cleanup();
+    const cleaned = await cleanupHeritageTestArtifacts(pool, cleanupSnapshot);
+    expect(cleaned.remainingTourismResources).toBe(0);
     await pool.end();
   });
 

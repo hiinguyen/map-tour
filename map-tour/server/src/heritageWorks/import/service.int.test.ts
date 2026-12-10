@@ -7,6 +7,11 @@ import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { pool } from '../../db.js';
 import { getWorkSectionsTree, listWorkMediaLinks, listWorkNarratives } from '../db/index.js';
+import {
+  captureHeritageTestSnapshot,
+  cleanupHeritageTestArtifacts,
+  type HeritageTestCleanupSnapshot,
+} from '../testCleanup.js';
 import { parseProfileA } from './parseProfileA.js';
 import { parseProfileB } from './parseProfileB.js';
 import {
@@ -40,8 +45,10 @@ describe('WP 3.4.6 — Import staging & commit service integration tests (T01/T0
   let actor: ImportActorContext;
   let createdUserId: string;
   let villageBySlug: Map<string, string>;
+  let cleanupSnapshot: HeritageTestCleanupSnapshot;
 
   beforeAll(async () => {
+    cleanupSnapshot = await captureHeritageTestSnapshot(pool);
     tmpUploadsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mt-wp346-svc-'));
     const suffix = crypto.randomBytes(4).toString('hex');
     const email = `wp346.svc.${suffix}@test.local`;
@@ -66,9 +73,11 @@ describe('WP 3.4.6 — Import staging & commit service integration tests (T01/T0
   });
 
   afterAll(async () => {
-    if (createdUserId) {
-      await pool.query('DELETE FROM users WHERE id = $1', [createdUserId]);
-    }
+    const cleaned = await cleanupHeritageTestArtifacts(pool, cleanupSnapshot, {
+      extraUploadsDirs: tmpUploadsDir ? [tmpUploadsDir] : [],
+      extraUserIds: createdUserId ? [createdUserId] : [],
+    });
+    expect(cleaned.remainingTourismResources).toBe(0);
     await fs.rm(tmpUploadsDir, { recursive: true, force: true }).catch(() => undefined);
     await pool.end();
   });
