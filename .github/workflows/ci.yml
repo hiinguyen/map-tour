@@ -256,3 +256,127 @@ jobs:
         if: always()
         run: |
           echo "Job \`migrations\` (${{ job.status }}): ran static bash check confirming migration numbers under \`migrations/\` are unique and contiguous." >> "$GITHUB_STEP_SUMMARY"
+
+  migration-pg16:
+    name: Migrations PG16 (upgrade, probes, restore & rollback)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: maptour_ci
+          POSTGRES_DB: maptour_ci
+          POSTGRES_PASSWORD: ci-throwaway-pg16-password
+        options: >-
+          --health-cmd "pg_isready -U maptour_ci -d maptour_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run PostgreSQL 16 migration 025 rehearsal
+        env:
+          PSQL: docker exec -i ${{ job.services.postgres.id }} psql -U maptour_ci -d maptour_ci
+          PG_DUMP: docker exec -i ${{ job.services.postgres.id }} pg_dump -U maptour_ci -d maptour_ci
+          PG_RESTORE: docker exec -i ${{ job.services.postgres.id }} pg_restore -U maptour_ci
+          CREATEDB: docker exec -i ${{ job.services.postgres.id }} createdb -U maptour_ci
+        run: bash .github/scripts/migration-rehearsal.sh
+
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "Job \`migration-pg16\` (${{ job.status }}): ran \`.github/scripts/migration-rehearsal.sh\` against \`postgres:16-alpine\` (init, 000..024, pre-025 MD5/schema snapshot, 025 upgrade + idempotency, 5 constraint probes, custom-format pg_dump/pg_restore, 025 rollback parity, re-apply 025)." >> "$GITHUB_STEP_SUMMARY"
+
+  docker:
+    name: Docker (build images & API smoke test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: maptour_ci
+          POSTGRES_DB: maptour_ci
+          POSTGRES_PASSWORD: ci-throwaway-pg16-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U maptour_ci -d maptour_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build server production image
+        run: docker build -f map-tour/server/Dockerfile.production -t map-tour-api:ci map-tour/server
+
+      - name: Build frontend image
+        run: docker build -f map-tour/Dockerfile.frontend -t map-tour-frontend:ci map-tour
+
+      - name: Apply init and all migrations to PostgreSQL 16 service
+        env:
+          REHEARSAL_MODE: apply-only
+          PSQL: docker exec -i ${{ job.services.postgres.id }} psql -U maptour_ci -d maptour_ci
+        run: bash .github/scripts/migration-rehearsal.sh
+
+      - name: Smoke test API container against PostgreSQL 16
+        run: |
+          set -euo pipefail
+          cleanup() {
+            docker rm -f map-tour-api-ci >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker run -d --name map-tour-api-ci --network host \
+            -e NODE_ENV=production \
+            -e API_PORT=8787 \
+            -e CORS_ORIGIN=http://127.0.0.1 \
+            -e POSTGRES_HOST=127.0.0.1 \
+            -e POSTGRES_PORT=5432 \
+            -e POSTGRES_DB=maptour_ci \
+            -e POSTGRES_USER=maptour_ci \
+            -e POSTGRES_PASSWORD=ci-throwaway-pg16-password \
+            map-tour-api:ci
+
+          health_body=""
+          for _ in $(seq 1 30); do
+            if health_body="$(curl -fsS http://127.0.0.1:8787/api/health 2>/dev/null)"; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [[ "$health_body" != '{"status":"ok"}' ]]; then
+            echo "ERROR: Unexpected /api/health response: '$health_body'" >&2
+            docker logs map-tour-api-ci >&2 || true
+            exit 1
+          fi
+          echo "PASS: GET /api/health returned $health_body"
+
+          media_status="$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/v1/media-files/invalid-token)"
+          if [[ "$media_status" != "503" ]]; then
+            echo "ERROR: Expected HTTP 503 from /api/v1/media-files/invalid-token without HERITAGE_MEDIA_SIGNING_KEY, got $media_status" >&2
+            docker logs map-tour-api-ci >&2 || true
+            exit 1
+          fi
+          echo "PASS: GET /api/v1/media-files/invalid-token returned HTTP $media_status (fail-closed without HERITAGE_MEDIA_SIGNING_KEY)"
+
+      - name: Write image sizes and job summary
+        if: always()
+        run: |
+          {
+            echo "### Docker image sizes"
+            echo '```text'
+            printf '%-28s %s\n' "IMAGE" "SIZE"
+            for img in map-tour-api:ci map-tour-frontend:ci; do
+              size="$(docker images --format '{{.Size}}' "$img" | head -n 1 || true)"
+              printf '%-28s %s\n' "$img" "${size:-not built}"
+            done
+            echo '```'
+            echo "Job \`docker\` (${{ job.status }}): built \`map-tour-api:ci\` (\`Dockerfile.production\`) and \`map-tour-frontend:ci\` (\`Dockerfile.frontend\`), applied init + all migrations to \`postgres:16-alpine\`, and verified \`/api/health\` (\`{\"status\":\"ok\"}\`) and fail-closed \`503\` on \`/api/v1/media-files/invalid-token\`."
+          } >> "$GITHUB_STEP_SUMMARY"
