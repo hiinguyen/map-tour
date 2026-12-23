@@ -1,0 +1,16 @@
+# Build context for Dockerfile.frontend.
+# Keep host-specific dependencies, secrets and large local assets out of the image.
+node_modules
+server
+dist
+coverage
+test-results
+playwright-report
+e2e
+e2e-demo
+*.local
+.env
+.env.*
+!.env.example
+# The vector basemap (hundreds of MB, git-ignored) is provisioned separately on the web host.
+public/tiles/*.pmtiles
