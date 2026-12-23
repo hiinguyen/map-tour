@@ -6,3 +6,28 @@ map-tour/routing/data/
 exports/*
 map-tour/public/
 .~lock.*#
+
+# Secrets and environment files (only the template is tracked)
+.env.*
+!.env.example
+*.password
+*.pem
+*.key
+
+# Database dumps, backups and real data exports never belong in Git
+*.sql.gz
+*.dump
+*.backup
+backups/
+exports/
+
+# Real survey workbooks at the repository root (synthetic fixtures live under map-tour/server/test/fixtures)
+/*.xlsx
+
+# Internal coordination material
+.orca/
+docs/orca_runtime/
+
+# Windows download markers and office lock files
+*:Zone.Identifier
+~$*

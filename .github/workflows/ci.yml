@@ -79,6 +79,16 @@ jobs:
         working-directory: map-tour/server
         run: npm test
 
+      - name: Run runtime integration tests as the least-privilege role (map_tour_api)
+        working-directory: map-tour/server
+        run: npm run test:least-privilege
+
+      - name: Check that the generated OpenAPI/API guide match the code
+        working-directory: map-tour/server
+        run: |
+          npm run api:catalog
+          git diff --exit-code -I 'x-generated-at' -- ../../docs/module-4.2-4.4/api/openapi.json ../../docs/module-4.2-4.4/api/API_GUIDE.md
+
       - name: Build server
         working-directory: map-tour/server
         run: npm run build
@@ -139,6 +149,42 @@ jobs:
         if: always()
         run: |
           echo "Job \`e2e\` (${{ job.status }}): ran \`npm ci\` in \`map-tour\` and \`map-tour/server\`, \`npx playwright install --with-deps chromium\`, and \`npx playwright test\` on Node 22." >> "$GITHUB_STEP_SUMMARY"
+
+  secrets:
+    name: Secrets (gitleaks on new commits)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks 8.30.1 (checksum pinned)
+        run: |
+          set -euo pipefail
+          curl -sSfL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+
+      - name: Scan the commits introduced by this change
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "pull_request" ]; then range="$PR_BASE..HEAD"
+          elif [ -n "${PUSH_BEFORE:-}" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then range="$PUSH_BEFORE..HEAD"
+          else range="HEAD~1..HEAD"; fi
+          echo "Scanning $range with .gitleaks.toml"
+          /tmp/gitleaks git --config .gitleaks.toml --log-opts="$range" --redact --no-banner .
+          /tmp/gitleaks dir --config .gitleaks.toml --redact --no-banner .
+
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "Job \`secrets\` (${{ job.status }}): gitleaks 8.30.1 with \`.gitleaks.toml\` (default rules + SQL role passwords + env-file DB passwords) on the new commits and the working tree." >> "$GITHUB_STEP_SUMMARY"
 
   security:
     name: Security (npm audit report-only)

@@ -1,0 +1,24 @@
+# gitleaks configuration: the default rules plus a rule for SQL role passwords, which the default set misses.
+title = "map-tour gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "sql-role-password"
+description = "Hard-coded password in a CREATE/ALTER ROLE or CREATE USER statement"
+regex = '''(?i)\b(?:create|alter)\s+(?:role|user)\s+[^;]*?\bpassword\s+'([^'$%{}\s]{6,})''''
+secretGroup = 1
+keywords = ["password"]
+
+[[rules]]
+id = "env-db-password-literal"
+description = "Database password literal in an env-style file"
+regex = '''(?m)^[ \t]*(?:POSTGRES_PASSWORD|LIVE_DB_PASSWORD|DB_PASSWORD|API_DB_PASSWORD)[ \t]*=[ \t]*([^\s#$]{6,})[ \t]*$'''
+secretGroup = 1
+keywords = ["password"]
+paths = ['''(^|/)\.env[^/]*$''']
+
+[allowlist]
+description = "Throw-away CI credentials and deliberate wrong-key test values"
+regexes = ['''ci-throwaway-[a-z0-9-]+''', '''wrong-acceptance-key-[0-9]+''']

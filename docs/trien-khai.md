@@ -14,7 +14,7 @@ lang-uoc-le-db/
 ├── init/                   # script SQL, tự chạy khi container khởi tạo lần đầu
 │   ├── 01_extensions.sql
 │   ├── 02_schema.sql       # toàn bộ 10 bảng
-│   ├── 03_roles.sql        # role đọc/ghi riêng cho backend
+│   ├── 03_roles.sql        # role cũ, NOLOGIN, không mật khẩu (xem ops/db-roles)
 │   └── 04_seed_sample.sql  # dữ liệu mẫu, có thể xóa/tắt trước khi triển khai thật
 ├── migrations/             # thay đổi schema sau khi đã có dữ liệu thật, chạy tay
 ├── scripts/
@@ -51,11 +51,11 @@ cd lang-uoc-le-db
 
 # 2. Tạo file .env thật từ mẫu, rồi đổi mật khẩu
 cp .env.example .env
-nano .env   # đổi POSTGRES_PASSWORD sang giá trị mạnh, ngẫu nhiên
+nano .env   # POSTGRES_PASSWORD bắt buộc: openssl rand -hex 32
 
-# 3. (Tùy chọn) đổi mật khẩu role backend trong init/03_roles.sql
-#    trước lần khởi tạo đầu tiên - script init chỉ chạy 1 lần khi volume rỗng
-nano init/03_roles.sql   # đổi 'change_me_app_password'
+# 3. Role cho ứng dụng KHÔNG còn nằm trong init/ (không lưu mật khẩu trong repo).
+#    Sau khi chạy migration, tạo role quyền tối thiểu và chuyển dịch vụ theo
+#    ops/db-roles/README.md (db-role-cutover.sh sinh mật khẩu trên máy chủ).
 
 # 4. (Tùy chọn) nếu KHÔNG muốn dữ liệu mẫu demo, xóa hoặc đổi tên file seed
 #    trước khi lên (init script chỉ chạy khi volume rỗng, nên phải làm TRƯỚC bước 5)
@@ -116,7 +116,8 @@ Lệnh này chỉ ghi nhận, không chạy file nào. Xem [`cap-nhat-2026-09-ra
 ## 6. Bảo mật khi triển khai thật
 
 - **Đổi `POSTGRES_PASSWORD`** trong `.env` sang giá trị ngẫu nhiên mạnh (ví dụ `openssl rand -base64 24`) - không dùng giá trị mẫu.
-- **Đổi mật khẩu role `lang_uoc_le_readwrite`** trong `init/03_roles.sql` trước lần khởi tạo đầu tiên; đây là role backend/API nên dùng để kết nối, không dùng `POSTGRES_USER` (superuser) cho ứng dụng.
+- **Không dùng `POSTGRES_USER` (superuser) cho ứng dụng.** API dùng `map_tour_api`, chatbot dùng `map_tour_chatbot_ro`, migration dùng `map_tour_migrator` — tạo bằng `ops/db-roles/` (README trong thư mục đó). Role cũ `lang_uoc_le_readwrite` được tạo ở trạng thái NOLOGIN và không được bật lại.
+- Các cổng Postgres, API và Adminer trong `docker-compose.yml` chỉ bind `127.0.0.1`; truy cập từ ngoài đi qua Nginx.
 - **Không expose cổng 5432 ra internet công khai.** Nếu backend chạy trên cùng server/Docker network, nên bỏ mapping `ports:` của service `postgres` trong `docker-compose.yml` (chỉ giữ kết nối qua Docker network nội bộ). Nếu vẫn cần expose cho công cụ quản trị từ xa, giới hạn bằng firewall:
   ```bash
   sudo ufw allow from <ip-tin-cậy> to any port 5432 proto tcp
