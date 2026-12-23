@@ -97,7 +97,7 @@ jobs:
         working-directory: map-tour/server
         run: |
           npm run api:catalog
-          git diff --exit-code -I 'x-generated-at' -- ../../docs/module-4.2-4.4/api/openapi.json ../../docs/module-4.2-4.4/api/API_GUIDE.md
+          git diff --exit-code -I 'x-generated-at' -I 'Thời điểm sinh tài liệu' -- ../../docs/module-4.2-4.4/api/openapi.json ../../docs/module-4.2-4.4/api/API_GUIDE.md
 
       - name: Build server
         working-directory: map-tour/server
