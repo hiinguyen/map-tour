@@ -77,11 +77,25 @@ async function fileExistsExecutable(candidate: string): Promise<boolean> {
   }
 }
 
+/** Major version reported by `<bin> --version` (e.g. "pg_dump (PostgreSQL) 16.4" -> 16), or null. */
+async function clientMajorVersion(bin: string): Promise<number | null> {
+  try {
+    const { stdout } = await execFileAsync(bin, ['--version']);
+    const match = /(\d+)(?:\.\d+)?/.exec(stdout.replace(/^[^)]*\)/, ''));
+    return match ? Number(match[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Searches `node_modules/@embedded-postgres` and PATH for `pg_dump` + `pg_restore`.
- * Returns null if unavailable (in which case we fall back to logical COPY export/import).
+ * Returns null if unavailable or older than the server (pg_dump refuses to dump a newer
+ * server), in which case we fall back to logical COPY export/import.
  */
-async function findPgDumpBinaries(): Promise<{ pgDump: string; pgRestore: string } | null> {
+async function findPgDumpBinaries(
+  serverMajor: number,
+): Promise<{ pgDump: string; pgRestore: string } | null> {
   const candidates: Array<{ pgDump: string; pgRestore: string }> = [
     {
       pgDump: path.join(SERVER_ROOT, 'node_modules/@embedded-postgres/linux-x64/native/bin/pg_dump'),
@@ -105,7 +119,13 @@ async function findPgDumpBinaries(): Promise<{ pgDump: string; pgRestore: string
     const pgDump = dumpPath.trim();
     const pgRestore = restorePath.trim();
     if (pgDump && pgRestore) {
-      return { pgDump, pgRestore };
+      const [dumpMajor, restoreMajor] = await Promise.all([
+        clientMajorVersion(pgDump),
+        clientMajorVersion(pgRestore),
+      ]);
+      if (dumpMajor !== null && restoreMajor !== null && dumpMajor >= serverMajor && restoreMajor >= serverMajor) {
+        return { pgDump, pgRestore };
+      }
     }
   } catch {
     // Not on PATH
@@ -527,7 +547,10 @@ describe('WP 3.4.6 — T28 Backup & Restore verification (AT-346-021)', () => {
     const backupMediaDir = path.join(backupRoot, 'media');
     await fs.cp(env.resourceUploadsDir, backupMediaDir, { recursive: true });
 
-    const pgBins = await findPgDumpBinaries();
+    const serverVersionNum = Number(
+      (await pool.query<{ server_version_num: string }>('SHOW server_version_num')).rows[0].server_version_num,
+    );
+    const pgBins = await findPgDumpBinaries(Math.floor(serverVersionNum / 10000));
     const backupMethod = pgBins ? 'pg_dump-custom' : 'logical-copy';
     restoredDbName = `mt_t28_restore_${crypto.randomBytes(6).toString('hex')}`;
     await pool.query(`CREATE DATABASE ${quoteIdent(restoredDbName)}`);
