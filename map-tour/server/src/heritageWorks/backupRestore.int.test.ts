@@ -14,7 +14,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { pool } from '../db.js';
 import { env } from '../env.js';
-import { applyInitAndMigrations } from '../test/pgHarness.js';
+import { applyInitAndMigrations, REPO_ROOT } from '../test/pgHarness.js';
+import { createTestAdminPool, testAdminCredentials, usesSeparateTestAdmin } from '../test/testAdmin.js';
 import { commitImport, stageImport } from './import/service.js';
 import { updateMediaMetadata, uploadMediaVersion, verifyMediaFixity } from './media/service.js';
 import { resolvePrivateMediaPath } from './media/storage.js';
@@ -292,6 +293,7 @@ async function closeServer(server: http.Server | null): Promise<void> {
 describe('WP 3.4.6 — T28 Backup & Restore verification (AT-346-021)', () => {
   const createdUserIds: string[] = [];
   const tempDirs: string[] = [];
+  const adminPool = createTestAdminPool();
   let restoredDbName: string | null = null;
   let restoredPool: Pool | null = null;
   let restoredAppPool: Pool | null = null;
@@ -319,7 +321,7 @@ describe('WP 3.4.6 — T28 Backup & Restore verification (AT-346-021)', () => {
       await restoredPool.end().catch(() => undefined);
     }
     if (restoredDbName) {
-      await pool
+      await adminPool
         .query(
           `SELECT pg_terminate_backend(pid)
              FROM pg_stat_activity
@@ -328,7 +330,7 @@ describe('WP 3.4.6 — T28 Backup & Restore verification (AT-346-021)', () => {
           [restoredDbName],
         )
         .catch(() => undefined);
-      await pool.query(`DROP DATABASE IF EXISTS ${quoteIdent(restoredDbName)}`).catch(() => undefined);
+      await adminPool.query(`DROP DATABASE IF EXISTS ${quoteIdent(restoredDbName)}`).catch(() => undefined);
     }
     const cleaned = await cleanupHeritageTestArtifacts(pool, cleanupSnapshot, {
       extraUserIds: createdUserIds,
@@ -337,6 +339,7 @@ describe('WP 3.4.6 — T28 Backup & Restore verification (AT-346-021)', () => {
     for (const dir of tempDirs) {
       await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
     }
+    await adminPool.end();
     await pool.end();
   });
 
@@ -530,7 +533,7 @@ describe('WP 3.4.6 — T28 Backup & Restore verification (AT-346-021)', () => {
     const pgBins = await findPgDumpBinaries();
     const backupMethod = pgBins ? 'pg_dump-custom' : 'logical-copy';
     restoredDbName = `mt_t28_restore_${crypto.randomBytes(6).toString('hex')}`;
-    await pool.query(`CREATE DATABASE ${quoteIdent(restoredDbName)}`);
+    await adminPool.query(`CREATE DATABASE ${quoteIdent(restoredDbName)}`);
 
     if (pgBins) {
       const dumpFile = path.join(backupRoot, 'backup.dump');
@@ -542,13 +545,13 @@ describe('WP 3.4.6 — T28 Backup & Restore verification (AT-346-021)', () => {
           '-p',
           String(env.postgresPort),
           '-U',
-          env.postgresUser,
+          testAdminCredentials().user,
           '-Fc',
           '-f',
           dumpFile,
           env.postgresDb,
         ],
-        { env: { ...process.env, PGPASSWORD: env.postgresPassword } },
+        { env: { ...process.env, PGPASSWORD: testAdminCredentials().password } },
       );
       await execFileAsync(
         pgBins.pgRestore,
@@ -558,27 +561,27 @@ describe('WP 3.4.6 — T28 Backup & Restore verification (AT-346-021)', () => {
           '-p',
           String(env.postgresPort),
           '-U',
-          env.postgresUser,
+          testAdminCredentials().user,
           '-d',
           restoredDbName,
           '--no-owner',
           '--no-privileges',
           dumpFile,
         ],
-        { env: { ...process.env, PGPASSWORD: env.postgresPassword } },
+        { env: { ...process.env, PGPASSWORD: testAdminCredentials().password } },
       );
     } else {
       // @embedded-postgres/linux-x64 only ships initdb/pg_ctl/postgres (no pg_dump/pg_restore).
       // Fall back to logical PostgreSQL COPY export/import across all non-ledger public tables.
       const dbBackupDir = path.join(backupRoot, 'db-copy');
-      const manifest = await logicalCopyExport(pool, dbBackupDir);
+      const manifest = await logicalCopyExport(adminPool, dbBackupDir);
 
       const initClient = new Client({
         host: env.postgresHost,
         port: env.postgresPort,
         database: restoredDbName,
-        user: env.postgresUser,
-        password: env.postgresPassword,
+        user: testAdminCredentials().user,
+        password: testAdminCredentials().password,
       });
       await initClient.connect();
       try {
@@ -597,8 +600,8 @@ describe('WP 3.4.6 — T28 Backup & Restore verification (AT-346-021)', () => {
       host: env.postgresHost,
       port: env.postgresPort,
       database: restoredDbName,
-      user: env.postgresUser,
-      password: env.postgresPassword,
+      user: testAdminCredentials().user,
+      password: testAdminCredentials().password,
     });
 
     // 3a. Row counts of ALL 14 migration-025 tables must be strictly equal
@@ -705,6 +708,13 @@ describe('WP 3.4.6 — T28 Backup & Restore verification (AT-346-021)', () => {
     // 3d. Public sections service AND live HTTP endpoint against the restored DB must return identical JSON
     const restoredServiceSections = await getPublicWorkSections(restoredPool, workId);
     expect(restoredServiceSections).toEqual(sourceSectionsJson);
+
+    // A restore is made without privileges (--no-privileges / logical copy): when the API runs as a
+    // least-privilege role, the operator re-applies ops/db-roles/10_apply.sql before the app connects.
+    if (usesSeparateTestAdmin()) {
+      const rolesSql = (await fs.readFile(path.join(REPO_ROOT, 'ops', 'db-roles', '10_apply.sql'), 'utf8')).replace(/^\\set .*$/gm, '');
+      await restoredPool.query(rolesSql);
+    }
 
     // Boot a fresh Express app instance wired to the restored DB + restored media directory
     process.env.POSTGRES_DB = restoredDbName;

@@ -1,0 +1,8 @@
+# Compose overlay used by db-role-cutover.sh switch-api. Added on top of the compose files the running API
+# container was created with. The API connects as API_DB_USER (map_tour_api) instead of POSTGRES_USER, so
+# POSTGRES_USER keeps meaning "database superuser" for the postgres service and for operators.
+services:
+  api:
+    environment:
+      POSTGRES_USER: ${API_DB_USER:?API_DB_USER is required (set by db-role-cutover.sh)}
+      POSTGRES_PASSWORD: ${API_DB_PASSWORD:?API_DB_PASSWORD is required (set by db-role-cutover.sh)}

@@ -1,0 +1,17 @@
+# Example configuration for db-role-cutover.sh. Copy OUTSIDE the repository, fill in, chmod 600.
+# Contains names and paths only — never a password.
+PG_CONTAINER=example-db                       # container running PostgreSQL
+EXPECT_SYSTEM_IDENTIFIER=0000000000000000000  # SELECT system_identifier FROM pg_control_system();
+EXPECT_DATABASE=example                       # application database
+SUPERUSER_ROLE=example_admin                  # superuser the services use today
+API_CONTAINER=example-api
+API_SERVICE=api                               # compose service name of the API
+API_HEALTH_URLS="http://127.0.0.1:8787/api/villages http://127.0.0.1:8787/api/v1/villages"
+CHAT_CONTAINER=example-chatbot-api-1
+CHAT_SERVICE=chatbot-api
+CHAT_ENV_FILE=/path/to/chatbot/.env           # env_file of the chatbot services
+CHAT_USER_KEY=LIVE_DB_USER
+CHAT_PASSWORD_KEY=LIVE_DB_PASSWORD
+SECRETS_DIR=/path/to/secrets                  # 0700; one <role>.password file (0600) per role
+STATE_DIR=/path/to/state                      # 0700; env backups for rollback
+HEALTH_TIMEOUT_S=120
