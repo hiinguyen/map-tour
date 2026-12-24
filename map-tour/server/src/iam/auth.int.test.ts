@@ -650,7 +650,20 @@ describe('IAM Auth, Sessions, Gateway Context & Security integration tests (AT-I
       `SELECT failed_login_count, locked_until FROM users WHERE id = $1`,
       [userId],
     );
-    expect(dbState.rows[0].failed_login_count).toBe(12);
+    // Each attempt is either counted by the atomic UPDATE, or, if it read the user row after the
+    // lock was set (threshold 5), rejected as temporarily locked without counting. How many land in
+    // each bucket depends on scheduling, so assert the invariant rather than an exact count.
+    const lockAudits = await pool.query<{ reason: string | null }>(
+      `SELECT detail->>'reason' AS reason
+         FROM iam_audit_events
+        WHERE action = 'auth.login_failed'
+          AND target_id = $1`,
+      [userId],
+    );
+    const lockedRejections = lockAudits.rows.filter((row) => row.reason === 'temporarily_locked').length;
+    expect(lockAudits.rowCount).toBe(12);
+    expect(dbState.rows[0].failed_login_count).toBeGreaterThanOrEqual(5);
+    expect(dbState.rows[0].failed_login_count + lockedRejections).toBe(12);
     expect(dbState.rows[0].locked_until).not.toBeNull();
     expect(new Date(dbState.rows[0].locked_until!).getTime()).toBeGreaterThan(Date.now());
 

@@ -1,0 +1,392 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - 'release/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web (typecheck & build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            map-tour/package-lock.json
+            map-tour/server/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: map-tour
+        run: npm ci
+
+      - name: Typecheck frontend
+        working-directory: map-tour
+        run: npm run typecheck
+
+      - name: Build frontend
+        working-directory: map-tour
+        run: npm run build
+
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "Job \`web\` (${{ job.status }}): ran \`npm ci\`, \`npm run typecheck\`, and \`npm run build\` in \`map-tour\` on Node 22 (no linter configured)." >> "$GITHUB_STEP_SUMMARY"
+
+  server:
+    name: Server (typecheck, test & build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            map-tour/package-lock.json
+            map-tour/server/package-lock.json
+
+      - name: Install server dependencies
+        working-directory: map-tour/server
+        run: npm ci
+
+      - name: Typecheck server
+        working-directory: map-tour/server
+        run: npm run typecheck
+
+      - name: Install PostgreSQL 18 client (pg_dump/pg_restore for backup-restore test)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+
+      - name: Run server unit and integration tests
+        working-directory: map-tour/server
+        run: npm test
+
+      - name: Build server
+        working-directory: map-tour/server
+        run: npm run build
+
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "Job \`server\` (${{ job.status }}): ran \`npm ci\`, \`npm run typecheck\`, \`npm test\` (Vitest + embedded-postgres), and \`npm run build\` in \`map-tour/server\` on Node 22." >> "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    name: E2E (Playwright Chromium)
+    needs:
+      - web
+      - server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            map-tour/package-lock.json
+            map-tour/server/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: map-tour
+        run: npm ci
+
+      - name: Install server dependencies
+        working-directory: map-tour/server
+        run: npm ci
+
+      - name: Install Playwright Chromium browser
+        working-directory: map-tour
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite
+        working-directory: map-tour
+        run: npx playwright test
+
+      - name: Upload Playwright report and test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-artifacts
+          path: |
+            map-tour/playwright-report
+            map-tour/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "Job \`e2e\` (${{ job.status }}): ran \`npm ci\` in \`map-tour\` and \`map-tour/server\`, \`npx playwright install --with-deps chromium\`, and \`npx playwright test\` on Node 22." >> "$GITHUB_STEP_SUMMARY"
+
+  security:
+    name: Security (npm audit report-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            map-tour/package-lock.json
+            map-tour/server/package-lock.json
+
+      - name: Audit frontend production dependencies (report-only)
+        working-directory: map-tour
+        continue-on-error: true
+        run: |
+          set +e
+          output=$(npm audit --omit=dev --audit-level=high 2>&1)
+          status=$?
+          set -e
+          echo "$output"
+          {
+            echo "### Security audit — \`map-tour\` (\`npm audit --omit=dev --audit-level=high\`)"
+            echo '```text'
+            echo "$output"
+            echo '```'
+            echo "Exit code: \`$status\` (report-only)"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Audit server production dependencies (report-only)
+        working-directory: map-tour/server
+        continue-on-error: true
+        run: |
+          set +e
+          output=$(npm audit --omit=dev --audit-level=high 2>&1)
+          status=$?
+          set -e
+          echo "$output"
+          {
+            echo "### Security audit — \`map-tour/server\` (\`npm audit --omit=dev --audit-level=high\`)"
+            echo '```text'
+            echo "$output"
+            echo '```'
+            echo "Exit code: \`$status\` (report-only; pre-existing findings in the \`exceljs\`/\`unzipper\` chain are known)"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "Job \`security\` (${{ job.status }}): ran report-only \`npm audit --omit=dev --audit-level=high\` in \`map-tour\` and \`map-tour/server\` on Node 22." >> "$GITHUB_STEP_SUMMARY"
+
+  migrations:
+    name: Migrations (static numbering check)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify migration numbering is unique and contiguous
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(migrations/*.sql)
+          if (( ${#files[@]} == 0 )); then
+            echo "ERROR: No migration SQL files found under migrations/" >&2
+            exit 1
+          fi
+
+          declare -A seen=()
+          nums=()
+          for f in "${files[@]}"; do
+            base=$(basename "$f")
+            if [[ ! "$base" =~ ^([0-9]{3})_.+\.sql$ ]]; then
+              echo "ERROR: Migration file '$base' does not match NNN_name.sql format" >&2
+              exit 1
+            fi
+            prefix="${BASH_REMATCH[1]}"
+            num=$((10#$prefix))
+            if [[ -n "${seen[$num]:-}" ]]; then
+              echo "ERROR: Duplicate migration number $prefix: '${seen[$num]}' and '$base'" >&2
+              exit 1
+            fi
+            seen[$num]="$base"
+            nums+=("$num")
+          done
+
+          mapfile -t sorted < <(printf '%s\n' "${nums[@]}" | sort -n)
+          expected=0
+          for n in "${sorted[@]}"; do
+            if (( n != expected )); then
+              printf 'ERROR: Non-contiguous migration numbering: expected %03d, got %03d (%s)\n' \
+                "$expected" "$n" "${seen[$n]}" >&2
+              exit 1
+            fi
+            expected=$((expected + 1))
+          done
+
+          last=$((expected - 1))
+          printf 'PASS: %d migration files under migrations/ are unique and contiguous (000..%03d).\n' \
+            "${#sorted[@]}" "$last"
+
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "Job \`migrations\` (${{ job.status }}): ran static bash check confirming migration numbers under \`migrations/\` are unique and contiguous." >> "$GITHUB_STEP_SUMMARY"
+
+  migration-pg16:
+    name: Migrations PG16 (upgrade, probes, restore & rollback)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: maptour_ci
+          POSTGRES_DB: maptour_ci
+          POSTGRES_PASSWORD: ci-throwaway-pg16-password
+        options: >-
+          --health-cmd "pg_isready -U maptour_ci -d maptour_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run PostgreSQL 16 migration 025 rehearsal
+        env:
+          PSQL: docker exec -i ${{ job.services.postgres.id }} psql -U maptour_ci -d maptour_ci
+          PG_DUMP: docker exec -i ${{ job.services.postgres.id }} pg_dump -U maptour_ci -d maptour_ci
+          PG_RESTORE: docker exec -i ${{ job.services.postgres.id }} pg_restore -U maptour_ci
+          CREATEDB: docker exec -i ${{ job.services.postgres.id }} createdb -U maptour_ci
+        run: bash .github/scripts/migration-rehearsal.sh
+
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "Job \`migration-pg16\` (${{ job.status }}): ran \`.github/scripts/migration-rehearsal.sh\` against \`postgres:16-alpine\` (init, 000..024, pre-025 MD5/schema snapshot, 025 upgrade + idempotency, 5 constraint probes, custom-format pg_dump/pg_restore, 025 rollback parity, re-apply 025)." >> "$GITHUB_STEP_SUMMARY"
+
+  docker:
+    name: Docker (build images & API smoke test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: maptour_ci
+          POSTGRES_DB: maptour_ci
+          POSTGRES_PASSWORD: ci-throwaway-pg16-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U maptour_ci -d maptour_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build server production image
+        run: docker build -f map-tour/server/Dockerfile.production -t map-tour-api:ci map-tour/server
+
+      - name: Build frontend image
+        run: docker build -f map-tour/Dockerfile.frontend -t map-tour-frontend:ci map-tour
+
+      - name: Apply init and all migrations to PostgreSQL 16 service
+        env:
+          REHEARSAL_MODE: apply-only
+          PSQL: docker exec -i ${{ job.services.postgres.id }} psql -U maptour_ci -d maptour_ci
+        run: bash .github/scripts/migration-rehearsal.sh
+
+      - name: Smoke test API container against PostgreSQL 16
+        run: |
+          set -euo pipefail
+          cleanup() {
+            docker rm -f map-tour-api-ci >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker run -d --name map-tour-api-ci --network host \
+            -e NODE_ENV=production \
+            -e API_PORT=8787 \
+            -e CORS_ORIGIN=http://127.0.0.1 \
+            -e POSTGRES_HOST=127.0.0.1 \
+            -e POSTGRES_PORT=5432 \
+            -e POSTGRES_DB=maptour_ci \
+            -e POSTGRES_USER=maptour_ci \
+            -e POSTGRES_PASSWORD=ci-throwaway-pg16-password \
+            map-tour-api:ci
+
+          health_body=""
+          for _ in $(seq 1 30); do
+            if health_body="$(curl -fsS http://127.0.0.1:8787/api/health 2>/dev/null)"; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [[ "$health_body" != '{"status":"ok"}' ]]; then
+            echo "ERROR: Unexpected /api/health response: '$health_body'" >&2
+            docker logs map-tour-api-ci >&2 || true
+            exit 1
+          fi
+          echo "PASS: GET /api/health returned $health_body"
+
+          media_status="$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/v1/media-files/invalid-token)"
+          if [[ "$media_status" != "503" ]]; then
+            echo "ERROR: Expected HTTP 503 from /api/v1/media-files/invalid-token without HERITAGE_MEDIA_SIGNING_KEY, got $media_status" >&2
+            docker logs map-tour-api-ci >&2 || true
+            exit 1
+          fi
+          echo "PASS: GET /api/v1/media-files/invalid-token returned HTTP $media_status (fail-closed without HERITAGE_MEDIA_SIGNING_KEY)"
+
+      - name: Write image sizes and job summary
+        if: always()
+        run: |
+          {
+            echo "### Docker image sizes"
+            echo '```text'
+            printf '%-28s %s\n' "IMAGE" "SIZE"
+            for img in map-tour-api:ci map-tour-frontend:ci; do
+              size="$(docker images --format '{{.Size}}' "$img" | head -n 1 || true)"
+              printf '%-28s %s\n' "$img" "${size:-not built}"
+            done
+            echo '```'
+            echo "Job \`docker\` (${{ job.status }}): built \`map-tour-api:ci\` (\`Dockerfile.production\`) and \`map-tour-frontend:ci\` (\`Dockerfile.frontend\`), applied init + all migrations to \`postgres:16-alpine\`, and verified \`/api/health\` (\`{\"status\":\"ok\"}\`) and fail-closed \`503\` on \`/api/v1/media-files/invalid-token\`."
+          } >> "$GITHUB_STEP_SUMMARY"
