@@ -19,6 +19,8 @@ export interface FixedWindowRateLimitOptions {
   windowMsEnvVar?: string;
   /** Maximum distinct IP keys kept in memory per limiter instance. */
   maxKeys?: number;
+  /** Optional custom 429 response writer (e.g. structured API v1 error envelope). */
+  onRateLimited?: (req: Request, res: Response, retryAfterSeconds: number) => void;
 }
 
 interface WindowEntry {
@@ -83,7 +85,11 @@ export function createFixedWindowRateLimiter(options: FixedWindowRateLimitOption
     if (entry.count >= maxRequests) {
       const retryAfterSeconds = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
       res.setHeader('Retry-After', String(retryAfterSeconds));
-      res.status(429).json({ error: RATE_LIMIT_ERROR_MESSAGE });
+      if (options.onRateLimited) {
+        options.onRateLimited(req, res, retryAfterSeconds);
+      } else {
+        res.status(429).json({ error: RATE_LIMIT_ERROR_MESSAGE });
+      }
       return;
     }
 

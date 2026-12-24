@@ -3,11 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { AdminNav } from '../components/AdminNav';
 import { DuplicateWarningsPanel } from '../components/resources/DuplicateWarningsPanel';
 import { ResourceAdminGate } from '../components/resources/ResourceAdminGate';
+import { ResourceFilterBar } from '../components/resources/ResourceFilterBar';
 import { fetchVillages } from '../lib/api';
 import {
   ALL_LINKED_ENTITY_TYPES,
   ALL_RESOURCE_GROUPS,
-  ALL_RESOURCE_STATUSES,
   formatResourceErrorMessage,
   isUnauthorizedError,
   LINKED_ENTITY_TYPE_LABELS,
@@ -25,6 +25,10 @@ import {
   type ResourceSummaryDto,
   type UnregisteredEntityDto,
 } from '../lib/resourceApi';
+import {
+  downloadResourcesExport,
+  formatResourceDataErrorMessage,
+} from '../lib/resourceDataApi';
 import { fetchResourceCategories } from '../lib/surveyApi';
 import type { ResourceCategoryNode } from '../lib/surveyTypes';
 import type { Village } from '../types';
@@ -142,6 +146,8 @@ function AdminResourcesListContent({ onUnauthorized }: { onUnauthorized: () => v
   const [total, setTotal] = useState(0);
   const [isLoadingList, setIsLoadingList] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
+  const [isExportingList, setIsExportingList] = useState(false);
+  const [exportStatusMsg, setExportStatusMsg] = useState<string | null>(null);
 
   // Unregistered entities state
   const [unregItems, setUnregItems] = useState<UnregisteredEntityDto[]>([]);
@@ -287,14 +293,34 @@ function AdminResourcesListContent({ onUnauthorized }: { onUnauthorized: () => v
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const unregTotalPages = Math.max(1, Math.ceil(unregTotal / PAGE_SIZE));
 
-  const categoryOptions = useMemo(
-    () =>
-      categories.map((node) => ({
-        code: node.code,
-        label: `${'\u00A0\u00A0'.repeat(Math.max(0, node.level - 1))}${node.code} — ${node.name}`,
-      })),
-    [categories],
-  );
+  async function handleExportCurrentFilters() {
+    if (isExportingList) return;
+    setIsExportingList(true);
+    setExportStatusMsg(null);
+    setListError(null);
+    try {
+      const { filename } = await downloadResourcesExport({
+        q: qParam || undefined,
+        village: villageParam || undefined,
+        group: groupParam || undefined,
+        category: categoryParam || undefined,
+        nature: natureParam || undefined,
+        status: statusParam || undefined,
+        linked: linkedParam || undefined,
+        sort: sortParam,
+        order: orderParam,
+      });
+      setExportStatusMsg(`Đã tải xuống tệp xuất Excel: ${filename}`);
+    } catch (error) {
+      if (isUnauthorizedError(error)) {
+        onUnauthorized();
+        return;
+      }
+      setListError(formatResourceDataErrorMessage(error));
+    } finally {
+      setIsExportingList(false);
+    }
+  }
 
   function handleClearFilters() {
     setSearchInput('');
@@ -430,6 +456,16 @@ function AdminResourcesListContent({ onUnauthorized }: { onUnauthorized: () => v
         </div>
 
         <div className="res-top-actions">
+          {activeTab === 'list' && (
+            <button
+              type="button"
+              disabled={isExportingList || total > 5000}
+              data-testid="list-export-excel-btn"
+              onClick={() => void handleExportCurrentFilters()}
+            >
+              {isExportingList ? 'Đang xuất Excel...' : 'Xuất Excel'}
+            </button>
+          )}
           <Link to="/admin/resources/new" className="res-primary-link">
             + Thêm tài nguyên
           </Link>
@@ -441,125 +477,39 @@ function AdminResourcesListContent({ onUnauthorized }: { onUnauthorized: () => v
       {/* =================================================================== */}
       {activeTab === 'list' && (
         <section className="admin-import__card" style={{ marginTop: '1rem' }} aria-label="Danh sách tài nguyên">
-          <div className="res-filters">
-            <div className="res-filters__search-row">
-              <label htmlFor="res-search-input" className="survey-sr-only">
-                Tìm tài nguyên theo tên, mã hoặc mã tham chiếu
-              </label>
-              <input
-                id="res-search-input"
-                type="search"
-                className="survey-input res-filters__search-input"
-                placeholder="Tìm theo tên hoặc mã tài nguyên (không cần dấu, ví dụ: dinh lang)..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-              />
-              {hasActiveFilters && (
-                <button type="button" onClick={handleClearFilters}>
-                  Xoá bộ lọc
-                </button>
-              )}
-            </div>
+          <ResourceFilterBar
+            idPrefix="res"
+            values={{
+              q: searchInput,
+              village: villageParam,
+              group: groupParam,
+              category: categoryParam,
+              nature: natureParam,
+              status: statusParam,
+              linked: linkedParam,
+            }}
+            villages={villages}
+            categories={categories}
+            onChange={(patch) => {
+              if (patch.q !== undefined) {
+                setSearchInput(patch.q);
+              }
+              const urlPatch: Record<string, string | null> = {};
+              if (patch.village !== undefined) urlPatch.village = patch.village || null;
+              if (patch.group !== undefined) urlPatch.group = patch.group || null;
+              if (patch.category !== undefined) urlPatch.category = patch.category || null;
+              if (patch.nature !== undefined) urlPatch.nature = patch.nature || null;
+              if (patch.status !== undefined) urlPatch.status = patch.status || null;
+              if (patch.linked !== undefined) urlPatch.linked = patch.linked || null;
+              if (Object.keys(urlPatch).length > 0) {
+                urlPatch.page = null;
+                updateParams(urlPatch);
+              }
+            }}
+            onClear={handleClearFilters}
+          />
 
-            <div className="res-filters__grid">
-              <div className="res-filter-field">
-                <label htmlFor="res-filter-village">Làng</label>
-                <select
-                  id="res-filter-village"
-                  className="survey-select"
-                  value={villageParam}
-                  onChange={(e) => updateParams({ village: e.target.value || null, page: null })}
-                >
-                  <option value="">Tất cả làng</option>
-                  {villages.map((v) => (
-                    <option key={v.id} value={v.slug}>
-                      {v.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="res-filter-field">
-                <label htmlFor="res-filter-group">Nhóm tài nguyên</label>
-                <select
-                  id="res-filter-group"
-                  className="survey-select"
-                  value={groupParam}
-                  onChange={(e) => updateParams({ group: e.target.value || null, page: null })}
-                >
-                  <option value="">Tất cả nhóm</option>
-                  {ALL_RESOURCE_GROUPS.map((g) => (
-                    <option key={g} value={g}>
-                      {RESOURCE_GROUP_LABELS[g]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="res-filter-field">
-                <label htmlFor="res-filter-category">Danh mục (nhánh)</label>
-                <select
-                  id="res-filter-category"
-                  className="survey-select"
-                  value={categoryParam}
-                  onChange={(e) => updateParams({ category: e.target.value || null, page: null })}
-                >
-                  <option value="">Tất cả danh mục</option>
-                  {categoryOptions.map((opt) => (
-                    <option key={opt.code} value={opt.code}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="res-filter-field">
-                <label htmlFor="res-filter-nature">Văn hoá / Tự nhiên</label>
-                <select
-                  id="res-filter-nature"
-                  className="survey-select"
-                  value={natureParam}
-                  onChange={(e) => updateParams({ nature: e.target.value || null, page: null })}
-                >
-                  <option value="">Tất cả</option>
-                  <option value="culture">{RESOURCE_NATURE_LABELS.culture}</option>
-                  <option value="nature">{RESOURCE_NATURE_LABELS.nature}</option>
-                </select>
-              </div>
-
-              <div className="res-filter-field">
-                <label htmlFor="res-filter-status">Trạng thái</label>
-                <select
-                  id="res-filter-status"
-                  className="survey-select"
-                  value={statusParam}
-                  onChange={(e) => updateParams({ status: e.target.value || null, page: null })}
-                >
-                  <option value="">Tất cả trạng thái</option>
-                  {ALL_RESOURCE_STATUSES.map((st) => (
-                    <option key={st} value={st}>
-                      {RESOURCE_STATUS_LABELS[st]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="res-filter-field">
-                <label htmlFor="res-filter-linked">Nguồn liên kết</label>
-                <select
-                  id="res-filter-linked"
-                  className="survey-select"
-                  value={linkedParam}
-                  onChange={(e) => updateParams({ linked: e.target.value || null, page: null })}
-                >
-                  <option value="">Tất cả nguồn</option>
-                  <option value="true">Liên kết dữ liệu có sẵn</option>
-                  <option value="false">Hồ sơ độc lập</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="res-filters__footer">
+          <div className="res-filters__footer" style={{ marginTop: '0.75rem' }}>
               <p className="res-summary-count" data-testid="resources-total-count">
                 {isLoadingList ? 'Đang tải danh sách...' : `Tìm thấy ${total} tài nguyên`}
               </p>
@@ -585,7 +535,12 @@ function AdminResourcesListContent({ onUnauthorized }: { onUnauthorized: () => v
                 </select>
               </div>
             </div>
-          </div>
+
+          {exportStatusMsg && (
+            <div className="survey-banner survey-banner--success" role="status" style={{ marginTop: '0.85rem' }}>
+              <span>{exportStatusMsg}</span>
+            </div>
+          )}
 
           {listError && (
             <div className="survey-banner survey-banner--error" role="alert" style={{ marginTop: '0.85rem' }}>
@@ -818,7 +773,7 @@ function AdminResourcesListContent({ onUnauthorized }: { onUnauthorized: () => v
                     {registrationSummary.created.map((c, idx) => (
                       <span key={c.id}>
                         {idx > 0 && ', '}
-                        <Link to={`/admin/resources/${c.id}`}>
+                        <Link to={`/admin/resources/${c.id}`} className="admin-inline-link">
                           {c.code} ({c.name})
                         </Link>
                       </span>
