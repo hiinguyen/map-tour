@@ -6,9 +6,10 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env (openssl rand -hex 32)}
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      # Chỉ bind loopback: Postgres không bao giờ được mở ra Internet.
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
       - lang_uoc_le_pgdata:/var/lib/postgresql/data
       - ./init:/docker-entrypoint-initdb.d:ro
@@ -22,7 +23,10 @@ services:
   # API cho map-tour — đọc dữ liệu từ Postgres, kết nối qua network Docker
   # nội bộ (không cần publish port 5432 ra ngoài cho service này).
   api:
-    build: ./map-tour/server
+    build:
+      context: ./map-tour/server
+      # Dockerfile cũ (node:20 + npm install) không build được argon2 trên Alpine.
+      dockerfile: Dockerfile.production
     container_name: lang-uoc-le-db-api
     restart: unless-stopped
     environment:
@@ -30,13 +34,13 @@ services:
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env (openssl rand -hex 32)}
       API_PORT: 8787
       CORS_ORIGIN: ${API_CORS_ORIGIN:-http://localhost:5173}
       OSRM_URL: ${OSRM_URL:-http://osrm:5000}
       ADMIN_IMPORT_KEY: ${ADMIN_IMPORT_KEY:-}
     ports:
-      - '${API_PORT:-8787}:8787'
+      - '127.0.0.1:${API_PORT:-8787}:8787'
     depends_on:
       postgres:
         condition: service_healthy
@@ -63,7 +67,7 @@ services:
     restart: unless-stopped
     profiles: ['tools']
     ports:
-      - '${ADMINER_PORT:-8081}:8080'
+      - '127.0.0.1:${ADMINER_PORT:-8081}:8080'
     depends_on:
       postgres:
         condition: service_healthy
