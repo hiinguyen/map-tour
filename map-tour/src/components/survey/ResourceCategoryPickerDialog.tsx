@@ -142,6 +142,17 @@ export function ResourceCategoryPickerDialog({
     return map;
   }, [catalogue]);
 
+  const initialAssignedCodes = useMemo(() => {
+    const codes = new Set<string>();
+    if (initialCategories.primary) {
+      codes.add(initialCategories.primary.code);
+    }
+    for (const sec of initialCategories.secondary) {
+      codes.add(sec.code);
+    }
+    return codes;
+  }, [initialCategories]);
+
   const normalizedQuery = useMemo(() => normalizeVietnamese(searchQuery), [searchQuery]);
   const isSearching = normalizedQuery.length > 0;
 
@@ -149,6 +160,9 @@ export function ResourceCategoryPickerDialog({
     const matches = new Set<string>();
     for (const node of catalogue) {
       if (!node.isLeaf) continue;
+      // Only effective-selectable leaves can be newly chosen; already-assigned leaves stay visible
+      // so the admin can see/keep/remove them even after deactivation.
+      if (!node.selectable && !initialAssignedCodes.has(node.code)) continue;
       if (!isSearching) {
         matches.add(node.code);
         continue;
@@ -161,7 +175,7 @@ export function ResourceCategoryPickerDialog({
       }
     }
     return matches;
-  }, [catalogue, isSearching, normalizedQuery]);
+  }, [catalogue, initialAssignedCodes, isSearching, normalizedQuery]);
 
   // Branches visible in the tree: keep any branch that has at least one matching leaf descendant
   const visibleBranchCodes = useMemo(() => {
@@ -180,7 +194,7 @@ export function ResourceCategoryPickerDialog({
     const result: ResourceCategoryNode[] = [];
     for (const code of suggestedCodes) {
       const node = nodeByCode.get(code);
-      if (node && node.isLeaf && matchingLeafCodes.has(code)) {
+      if (node && node.isLeaf && node.selectable && matchingLeafCodes.has(code)) {
         result.push(node);
       }
     }
@@ -195,6 +209,10 @@ export function ResourceCategoryPickerDialog({
     .filter((node): node is ResourceCategoryNode => Boolean(node));
 
   function handleSelectPrimary(code: string) {
+    const node = nodeByCode.get(code);
+    if (!node) return;
+    // Non-selectable categories already on the record can be removed, but not newly chosen or re-added
+    if (!node.selectable && selectedPrimary !== code) return;
     setSelectedPrimary(code);
     setSelectedSecondary((prev) => prev.filter((item) => item !== code));
   }
@@ -207,9 +225,13 @@ export function ResourceCategoryPickerDialog({
 
   function handleToggleSecondary(code: string) {
     if (code === selectedPrimary || !selectedPrimary) return;
+    const node = nodeByCode.get(code);
     setSelectedSecondary((prev) => {
       if (prev.includes(code)) {
         return prev.filter((item) => item !== code);
+      }
+      if (!node || !node.selectable) {
+        return prev;
       }
       if (prev.length >= MAX_SECONDARY) {
         return prev;
@@ -233,16 +255,26 @@ export function ResourceCategoryPickerDialog({
   function renderLeafRow(node: ResourceCategoryNode, scope: 'suggested' | 'tree') {
     const isPrimary = selectedPrimary === node.code;
     const isSecondary = selectedSecondary.includes(node.code);
+    const isUnselectable = !node.selectable;
     const secondaryLimitReached = !isSecondary && selectedSecondary.length >= MAX_SECONDARY;
-    const secondaryDisabled = isSaving || !selectedPrimary || isPrimary || secondaryLimitReached;
+    const primaryDisabled = isSaving || (isUnselectable && !isPrimary);
+    const secondaryDisabled =
+      isSaving || !selectedPrimary || isPrimary || secondaryLimitReached || (isUnselectable && !isSecondary);
+
+    const primaryTitle =
+      isUnselectable && !isPrimary
+        ? 'Danh mục đã ngừng sử dụng — không thể chọn lại'
+        : undefined;
 
     const secondaryTitle = isPrimary
       ? 'Đang là danh mục chính'
-      : !selectedPrimary
-        ? 'Hãy chọn danh mục chính trước'
-        : secondaryLimitReached
-          ? `Đã chọn tối đa ${MAX_SECONDARY} danh mục phụ`
-          : undefined;
+      : isUnselectable && !isSecondary
+        ? 'Danh mục đã ngừng sử dụng — không thể chọn lại'
+        : !selectedPrimary
+          ? 'Hãy chọn danh mục chính trước'
+          : secondaryLimitReached
+            ? `Đã chọn tối đa ${MAX_SECONDARY} danh mục phụ`
+            : undefined;
 
     return (
       <div
@@ -251,23 +283,33 @@ export function ResourceCategoryPickerDialog({
           'survey-cat-leaf',
           isPrimary ? 'survey-cat-leaf--primary' : '',
           isSecondary ? 'survey-cat-leaf--secondary' : '',
+          isUnselectable ? 'survey-cat-leaf--inactive' : '',
         ]
           .filter(Boolean)
           .join(' ')}
         data-category-code={node.code}
         data-category-leaf="true"
+        data-category-selectable={String(node.selectable)}
       >
         <div className="survey-cat-leaf__info">
-          <div className="survey-cat-leaf__name">{node.name}</div>
+          <div className="survey-cat-leaf__name-row">
+            <span className="survey-cat-leaf__name">{node.name}</span>
+            {isUnselectable && (
+              <span className="survey-cat-badge survey-cat-badge--inactive">Ngừng sử dụng</span>
+            )}
+          </div>
           {node.examples && <div className="survey-cat-leaf__examples">Ví dụ: {node.examples}</div>}
         </div>
         <div className="survey-cat-leaf__controls">
-          <label className="survey-cat-control survey-cat-control--primary">
+          <label
+            className={`survey-cat-control survey-cat-control--primary${primaryDisabled ? ' survey-cat-control--disabled' : ''}`}
+            title={primaryTitle}
+          >
             <input
               type="radio"
               name={`survey-cat-primary-${scope}`}
               checked={isPrimary}
-              disabled={isSaving}
+              disabled={primaryDisabled}
               aria-label={`Chọn "${node.name}" làm danh mục chính`}
               onChange={() => handleSelectPrimary(node.code)}
             />
@@ -382,6 +424,9 @@ export function ResourceCategoryPickerDialog({
               {primaryNode ? (
                 <div className="survey-cat-summary__value">
                   <span className="survey-cat-summary__path">{primaryNode.path.join(' › ')}</span>
+                  {!primaryNode.selectable && (
+                    <span className="survey-cat-badge survey-cat-badge--inactive">Ngừng sử dụng</span>
+                  )}
                   <button
                     type="button"
                     className="survey-cat-summary__clear"
@@ -414,6 +459,9 @@ export function ResourceCategoryPickerDialog({
                   {secondaryNodes.map((sec) => (
                     <span key={sec.code} className="survey-cat-chip" title={sec.path.join(' › ')}>
                       <span>{sec.name}</span>
+                      {!sec.selectable && (
+                        <span className="survey-cat-badge survey-cat-badge--inactive">Ngừng sử dụng</span>
+                      )}
                       <button
                         type="button"
                         className="survey-cat-chip__remove"

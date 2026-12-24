@@ -147,6 +147,11 @@ function AdminSurveyListContent() {
     [forms],
   );
 
+  const categoryByCode = useMemo(
+    () => new Map<string, ResourceCategoryNode>(categories.map((node) => [node.code, node])),
+    [categories],
+  );
+
   const categoryGroups = useMemo(() => {
     const groups: Array<{ root: ResourceCategoryNode; items: ResourceCategoryNode[] }> = [];
     for (const node of categories) {
@@ -269,8 +274,15 @@ function AdminSurveyListContent() {
                         node.level === 1
                           ? ''
                           : `${'\u00A0\u00A0'.repeat(node.level - 1)}${node.isLeaf ? '• ' : '▸ '}`;
+                      const statusMark = !node.isActive
+                        ? ' [Ngừng sử dụng]'
+                        : node.isLeaf && !node.selectable
+                          ? ' [Không chọn mới]'
+                          : '';
                       const label =
-                        node.level === 1 ? `${node.name} (toàn nhánh)` : `${indent}${node.name}`;
+                        node.level === 1
+                          ? `${node.name} (toàn nhánh)${statusMark}`
+                          : `${indent}${node.name}${statusMark}`;
                       return (
                         <option key={node.code} value={node.code}>
                           {label}
@@ -336,11 +348,21 @@ function AdminSurveyListContent() {
                       <td data-label="Nhóm">{groupLabel}</td>
                       <td data-label="Danh mục" className="survey-table__category">
                         {item.primaryCategory ? (
-                          <span
-                            className="survey-table__category-name"
-                            title={item.primaryCategory.path.join(' › ')}
-                          >
-                            {item.primaryCategory.name}
+                          <span className="survey-table__category-wrap">
+                            <span
+                              className="survey-table__category-name"
+                              title={item.primaryCategory.path.join(' › ')}
+                            >
+                              {item.primaryCategory.name}
+                            </span>
+                            {(() => {
+                              const catNode = categoryByCode.get(item.primaryCategory.code);
+                              return catNode && !catNode.selectable ? (
+                                <span className="survey-cat-badge survey-cat-badge--inactive">
+                                  Ngừng sử dụng
+                                </span>
+                              ) : null;
+                            })()}
                           </span>
                         ) : (
                           <span className="survey-table__category-empty">—</span>

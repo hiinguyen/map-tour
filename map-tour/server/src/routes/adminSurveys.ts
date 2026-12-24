@@ -11,13 +11,20 @@ import {
   getLinkOptions,
   getMediaFile,
   getSurvey,
-  listResourceCategories,
   listSurveys,
   removeMedia,
-  RESOURCE_CATEGORY_SUGGESTIONS,
   reviewSurvey,
   setSurveyCategories,
 } from '../survey/surveyService.js';
+import {
+  createResourceCategory,
+  extractRequestId,
+  getResourceCategoryImpact,
+  listResourceCategoryCatalogue,
+  listResourceCategoryEvents,
+  setResourceCategoryActive,
+  updateResourceCategory,
+} from '../survey/resourceCategoryAdmin.js';
 import { buildInlineContentDisposition } from '../survey/surveyStorage.js';
 import { createEvidenceUploadMiddleware, handleSurveyError } from './surveyUploadMiddleware.js';
 
@@ -29,11 +36,67 @@ adminSurveysRouter.use(requireAdminKey);
 
 adminSurveysRouter.get('/admin/resource-categories', async (_req, res, next) => {
   try {
-    const categories = await listResourceCategories(pool);
-    res.json({
-      categories,
-      suggestions: RESOURCE_CATEGORY_SUGGESTIONS,
-    });
+    const catalogue = await listResourceCategoryCatalogue(pool);
+    res.json(catalogue);
+  } catch (error) {
+    handleSurveyError(error, res, next);
+  }
+});
+
+adminSurveysRouter.post('/admin/resource-categories', async (req, res, next) => {
+  try {
+    const requestId = extractRequestId(req.headers['x-request-id']);
+    const created = await createResourceCategory(pool, req.body, requestId);
+    res.status(201).json(created);
+  } catch (error) {
+    handleSurveyError(error, res, next);
+  }
+});
+
+adminSurveysRouter.patch('/admin/resource-categories/:code', async (req, res, next) => {
+  try {
+    const requestId = extractRequestId(req.headers['x-request-id']);
+    const updated = await updateResourceCategory(pool, req.params.code, req.body, requestId);
+    res.json(updated);
+  } catch (error) {
+    handleSurveyError(error, res, next);
+  }
+});
+
+adminSurveysRouter.post('/admin/resource-categories/:code/deactivate', async (req, res, next) => {
+  try {
+    const requestId = extractRequestId(req.headers['x-request-id']);
+    const result = await setResourceCategoryActive(pool, req.params.code, false, req.body, requestId);
+    res.json(result);
+  } catch (error) {
+    handleSurveyError(error, res, next);
+  }
+});
+
+adminSurveysRouter.post('/admin/resource-categories/:code/reactivate', async (req, res, next) => {
+  try {
+    const requestId = extractRequestId(req.headers['x-request-id']);
+    const result = await setResourceCategoryActive(pool, req.params.code, true, req.body, requestId);
+    res.json(result);
+  } catch (error) {
+    handleSurveyError(error, res, next);
+  }
+});
+
+adminSurveysRouter.get('/admin/resource-categories/:code/impact', async (req, res, next) => {
+  try {
+    const parentCode = typeof req.query.parentCode === 'string' ? req.query.parentCode.trim() : undefined;
+    const impact = await getResourceCategoryImpact(pool, req.params.code, parentCode);
+    res.json(impact);
+  } catch (error) {
+    handleSurveyError(error, res, next);
+  }
+});
+
+adminSurveysRouter.get('/admin/resource-categories/:code/events', async (req, res, next) => {
+  try {
+    const events = await listResourceCategoryEvents(pool, req.params.code);
+    res.json({ events });
   } catch (error) {
     handleSurveyError(error, res, next);
   }

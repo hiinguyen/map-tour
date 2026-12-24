@@ -20,13 +20,21 @@ export class SurveyApiError extends Error {
   readonly status: number;
   readonly errors?: FieldError[];
   readonly code?: string;
+  readonly usageCount?: number;
+  readonly fields?: string[];
 
-  constructor(status: number, message: string, options?: { errors?: FieldError[]; code?: string }) {
+  constructor(
+    status: number,
+    message: string,
+    options?: { errors?: FieldError[]; code?: string; usageCount?: number; fields?: string[] },
+  ) {
     super(message);
     this.name = 'SurveyApiError';
     this.status = status;
     this.errors = options?.errors;
     this.code = options?.code;
+    this.usageCount = options?.usageCount;
+    this.fields = options?.fields;
   }
 }
 
@@ -36,6 +44,9 @@ export async function toSurveyApiError(response: Response): Promise<SurveyApiErr
       error?: string;
       code?: string;
       errors?: FieldError[];
+      usageCount?: number;
+      count?: number;
+      fields?: string[];
     };
     const fallback =
       response.status === 413
@@ -46,6 +57,13 @@ export async function toSurveyApiError(response: Response): Promise<SurveyApiErr
     return new SurveyApiError(response.status, body.error ?? fallback, {
       code: body.code,
       errors: Array.isArray(body.errors) ? body.errors : undefined,
+      usageCount:
+        typeof body.usageCount === 'number'
+          ? body.usageCount
+          : typeof body.count === 'number'
+            ? body.count
+            : undefined,
+      fields: Array.isArray(body.fields) ? body.fields : undefined,
     });
   } catch {
     if (response.status === 413) {
