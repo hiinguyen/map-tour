@@ -40,6 +40,7 @@ export function ResourceAdminGate({
     hasPermission,
     hasAnyAdminPermission,
     clearLegacyKey,
+    loggedOutExplicitly,
   } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -108,7 +109,7 @@ export function ResourceAdminGate({
 
   return (
     <Navigate
-      to={`${STAFF_LOGIN_PATH}?next=${encodeURIComponent(currentTarget)}`}
+      to={loggedOutExplicitly ? STAFF_LOGIN_PATH : `${STAFF_LOGIN_PATH}?next=${encodeURIComponent(currentTarget)}`}
       replace
     />
   );

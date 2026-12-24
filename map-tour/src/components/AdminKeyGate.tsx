@@ -30,6 +30,7 @@ export function AdminKeyGate({
     isLegacyKeyActive,
     hasPermission,
     hasAnyAdminPermission,
+    loggedOutExplicitly,
   } = useAuth();
   const location = useLocation();
 
@@ -79,7 +80,7 @@ export function AdminKeyGate({
   const currentTarget = `${location.pathname}${location.search}`;
   return (
     <Navigate
-      to={`${STAFF_LOGIN_PATH}?next=${encodeURIComponent(currentTarget)}`}
+      to={loggedOutExplicitly ? STAFF_LOGIN_PATH : `${STAFF_LOGIN_PATH}?next=${encodeURIComponent(currentTarget)}`}
       replace
     />
   );

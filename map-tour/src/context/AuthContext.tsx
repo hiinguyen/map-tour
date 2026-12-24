@@ -73,6 +73,13 @@ export interface AuthContextValue {
     villageSlug?: string;
   }) => Promise<RegisterAcceptedResponse>;
   logout: () => Promise<void>;
+  /**
+   * True from an explicit logout until the next login/register. Route guards use it to send
+   * the user to the plain staff login page instead of `login?next=<page they just left>`.
+   * (React Router v7 applies navigations in a transition, so a guard may observe the cleared
+   * user before the caller's own `navigate(STAFF_LOGIN_PATH)` lands.)
+   */
+  loggedOutExplicitly: boolean;
   refreshUser: () => Promise<AuthUser | null>;
   saveLegacyKey: (key: string) => void;
   clearLegacyKey: () => void;
@@ -98,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // auth is available and legacyAdminKeyEnabled is true.
   const [legacyKey, setLegacyKeyState] = useState<string>('');
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(null);
+  const [loggedOutExplicitly, setLoggedOutExplicitly] = useState(false);
 
   useEffect(() => {
     const unsubscribe = subscribeAuthState(({ user: nextUser, reason }) => {
@@ -119,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
       } else if (reason === 'login' || reason === 'register' || reason === 'logout') {
         setSessionExpiredNotice(null);
+        setLoggedOutExplicitly(reason === 'logout');
       }
     });
     return unsubscribe;
@@ -236,6 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await logoutCurrentSession();
     } finally {
+      setLoggedOutExplicitly(true);
       setUser(null);
       setLegacyAdminKey('');
       setLegacyKeyState('');
@@ -295,6 +305,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verifyMfa,
       register,
       logout,
+      loggedOutExplicitly,
       refreshUser,
       saveLegacyKey,
       clearLegacyKey,
@@ -316,6 +327,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verifyMfa,
       register,
       logout,
+      loggedOutExplicitly,
       refreshUser,
       saveLegacyKey,
       clearLegacyKey,

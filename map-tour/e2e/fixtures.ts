@@ -97,22 +97,37 @@ export function generateTotpCode(secretBase32: string, stepOffset = 0, nowMs = D
  */
 const lastStepUsedBySecret = new Map<string, number>();
 
+/**
+ * Minimum time a generated code must stay inside the server's ±1 step window after it is
+ * generated. Covers filling the form, clicking and the HTTP round trip under full-suite load.
+ */
+const TOTP_SAFETY_MARGIN_MS = 5_000;
+
 export async function nextTotpCodeForSecret(secretBase32: string): Promise<string> {
   const prev = lastStepUsedBySecret.get(secretBase32);
-  let currentStep = Math.floor(Date.now() / 1000 / 30);
-  let targetStep = currentStep - 1;
-  if (prev !== undefined && targetStep <= prev) {
-    targetStep = prev + 1;
-  }
-  while (targetStep > currentStep + 1) {
+  for (;;) {
+    const now = Date.now();
+    const currentStep = Math.floor(now / 1000 / 30);
+    // Prefer the previous step so +0/+1 stay free for later logins without sleeping,
+    // but never reuse a step (server replay protection rejects matchedStep <= lastUsedStep).
+    let targetStep = currentStep - 1;
+    if (prev !== undefined && targetStep <= prev) {
+      targetStep = prev + 1;
+    }
+    // The server accepts targetStep while its own step is <= targetStep + 1. A code for the
+    // previous step therefore expires at the next 30 s boundary; generating it a moment
+    // before that boundary was the cause of the intermittent "invalid_mfa_code" (AT-IAM-08).
+    if ((targetStep + 2) * 30_000 - now < TOTP_SAFETY_MARGIN_MS) {
+      targetStep += 1;
+    }
+    if (targetStep <= currentStep + 1) {
+      lastStepUsedBySecret.set(secretBase32, targetStep);
+      return generateTotpCode(secretBase32, targetStep - currentStep, currentStep * 30_000);
+    }
+    // targetStep is still in the future beyond the server window: wait until it is reachable.
     const waitUntilMs = (targetStep - 1) * 30_000 + 250;
-    const delay = Math.max(100, waitUntilMs - Date.now());
-    await new Promise((resolve) => setTimeout(resolve, delay));
-    currentStep = Math.floor(Date.now() / 1000 / 30);
+    await new Promise((resolve) => setTimeout(resolve, Math.max(100, waitUntilMs - Date.now())));
   }
-  const stepOffset = targetStep - currentStep;
-  lastStepUsedBySecret.set(secretBase32, targetStep);
-  return generateTotpCode(secretBase32, stepOffset, currentStep * 30_000);
 }
 
 export async function apiLoginWithMfa(
