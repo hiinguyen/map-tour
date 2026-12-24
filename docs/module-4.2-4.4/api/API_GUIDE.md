@@ -1,8 +1,8 @@
 # Hướng dẫn tích hợp API — Nền tảng Tài nguyên Du lịch Map Tour
 
 - **Phiên bản danh mục:** `1.0.0`
-- **Thời điểm sinh tài liệu:** `2026-11-30T07:38:11.282Z`
-- **Thống kê sẵn sàng:** 116 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 124 mục)
+- **Thời điểm sinh tài liệu:** `2026-12-10T11:29:28.583Z`
+- **Thống kê sẵn sàng:** 147 LIVE · 0 PARTIAL · 2 PLANNED · 6 BLOCKED (tổng 155 mục)
 - **Phạm vi:** Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.
 
 Tài liệu liên quan cùng thư mục:
@@ -202,6 +202,37 @@ curl -s -H "x-admin-key: <ADMIN_KEY>" \
 | `IAM-GOV-01` | `GET` | `/api/v1/gov/jurisdiction` | Trả về danh sách làng nghề thuộc phạm vi quản lý của cán bộ cơ quan quản lý đang đăng nhập. |
 | `IAM-GOV-02` | `GET` | `/api/v1/gov/tenants` | Cơ quan quản lý tra cứu chỉ đọc các đơn vị đã được duyệt (active) thuộc các làng nghề trong địa bàn quản lý. |
 | `IAM-GOV-03` | `GET` | `/api/v1/gov/tenants/:id` | Xem thông tin tóm tắt chỉ đọc của một đơn vị đã duyệt thuộc địa bàn quản lý. |
+| `HW-IMP-01` | `POST` | `/api/v1/imports` | Phân tích tệp .xlsx theo cấu trúc profile A hoặc B, kiểm tra an toàn tệp nén, lưu tệp gốc trong kho riêng tư và tạo lô vùng đệm kèm báo cáo chất lượng. |
+| `HW-IMP-02` | `GET` | `/api/v1/imports/:id` | Tra cứu thông tin lô nhập, danh sách mục staging (section, narrative, media_ref, survey_prompt, issue) và báo cáo chất lượng. |
+| `HW-IMP-03` | `PATCH` | `/api/v1/imports/:id/items/:itemId` | Cập nhật mapping (section_code, role hoặc skip) của một mục khi lô đang ở trạng thái staged trước khi xác nhận ghi. |
+| `HW-IMP-04` | `POST` | `/api/v1/imports/:id/commit` | Ghi các mục hợp lệ từ vùng đệm vào hồ sơ công trình, cây hạng mục, thuyết minh gốc, tham chiếu nguồn gốc bất biến và tài sản media trong một giao dịch nguyên tử. |
+| `HW-IMP-05` | `POST` | `/api/v1/imports/:id/discard` | Chuyển lô nhập đang ở trạng thái staged sang discarded mà không ghi dữ liệu vào hồ sơ công trình. |
+| `HW-MED-01` | `POST` | `/api/v1/media-assets/:id/versions` | Kiểm tra chữ ký magic bytes, MIME, phần mở rộng và dung lượng; lưu bản master bất biến ở kho riêng tư, tăng số phiên bản giữ nguyên mã tài sản và sinh dẫn xuất WebP (thumb, web, large) đã loại bỏ siêu dữ liệu EXIF/GPS. |
+| `HW-MED-02` | `PATCH` | `/api/v1/media-assets/:id` | Chỉnh sửa siêu dữ liệu mô tả/tác giả/giấy phép (quyền media.U) hoặc phê duyệt trạng thái quyền khai thác rights_status (quyền media.A). |
+| `HW-MED-03` | `GET` | `/api/v1/media-assets/:id/signed-url` | Sinh URL ký HMAC-SHA256 thời hạn tối đa 300 giây cho phiên bản hiện tại của tệp master hoặc bản dẫn xuất (large, web, thumb). |
+| `HW-MED-04` | `GET` | `/api/v1/media-assets/:id/fixity` | Tính lại SHA-256 trực tiếp từ tệp gốc master trong kho riêng tư và đối chiếu với bản ghi CSDL; nếu sai lệch hoặc mất tệp sẽ chuyển availability sang broken và ghi kiểm toán. |
+| `HW-MED-05` | `GET` | `/api/v1/media-files/:token` | Xác thực chữ ký HMAC-SHA256 thời gian hằng số và hạn sử dụng, sau đó truyền trực tiếp luồng tệp với Content-Type từ CSDL, X-Content-Type-Options: nosniff, Cache-Control riêng tư và ETag SHA-256. |
+| `HW-WRK-01` | `GET` | `/api/v1/works` | Liệt kê các hồ sơ công trình kiến trúc trong phạm vi làng được cấp quyền, hỗ trợ lọc theo làng và trạng thái phiên bản. |
+| `HW-WRK-02` | `GET` | `/api/v1/works/:id/admin` | Trả về toàn bộ cấu trúc làm việc của hồ sơ công trình gồm cây mục, thuyết minh gốc và đã xác minh, liên kết media, nguồn trích dẫn, dữ liệu không gian, danh sách phiên bản và lịch sử chuyển trạng thái. |
+| `HW-WRK-03` | `PATCH` | `/api/v1/works/:id/draft` | Cập nhật mục nội dung, văn bản thuyết minh đã xác minh, trích dẫn, liên kết media và dữ liệu không gian trên các bảng làm việc khi phiên bản đang mở ở trạng thái draft. |
+| `HW-WRK-04` | `POST` | `/api/v1/works/:id/revisions` | Tạo phiên bản bản nháp mới (tăng số phiên bản) từ trạng thái đã công bố hoặc bị trả lại khi chưa có phiên bản đang mở. |
+| `HW-WRK-05` | `POST` | `/api/v1/works/:id/unpublish` | Chuyển phiên bản đang công bố sang superseded, xóa con trỏ công bố trên hồ sơ công trình và xóa chỉ mục tìm kiếm công khai trong cùng một giao dịch. |
+| `HW-WRK-06` | `GET` | `/api/v1/works/:id/quality` | Tính các chỉ số sẵn sàng công bố với tử số và mẫu số rõ ràng: tỉ lệ mục có văn bản xác minh, tỉ lệ liên kết media đủ điều kiện công bố, tỉ lệ tài sản có ghi công/giấy phép, số lỗi thiếu media đang mở và danh sách điều kiện chưa đạt. |
+| `HW-REV-01` | `POST` | `/api/v1/revisions/:id/submit` | Đóng băng bản chụp nội dung chuẩn (canonical JSON + SHA-256, đã loại bỏ thông tin nội bộ và ghi chú khảo sát) và chuyển phiên bản từ draft sang submitted. |
+| `HW-REV-02` | `POST` | `/api/v1/revisions/:id/withdraw` | Cho phép chính người đã gửi duyệt rút lại phiên bản từ trạng thái submitted về draft để tiếp tục chỉnh sửa trước khi có người nhận duyệt. |
+| `HW-REV-03` | `POST` | `/api/v1/revisions/:id/start-review` | Chuyển phiên bản từ submitted sang in_review với khóa hàng giao dịch và thực thi quy tắc chặn tự duyệt (người duyệt phải khác người gửi duyệt và mọi người đã chỉnh sửa phiên bản). |
+| `HW-REV-04` | `POST` | `/api/v1/revisions/:id/approve` | Chuyển phiên bản từ in_review sang approved (chỉ người đã nhận duyệt); chạy bộ kiểm tra điều kiện công bố ở chế độ cảnh báo để trả về danh sách cảnh báo nếu còn tồn đọng. |
+| `HW-REV-05` | `POST` | `/api/v1/revisions/:id/return` | Chuyển phiên bản từ in_review sang returned kèm lý do bắt buộc để biên tập viên mở bản nháp mới chỉnh sửa. |
+| `HW-REV-06` | `POST` | `/api/v1/revisions/:id/reject` | Chuyển phiên bản từ in_review sang rejected kèm lý do bắt buộc khi hồ sơ không đủ điều kiện tiếp nhận. |
+| `HW-REV-07` | `POST` | `/api/v1/revisions/:id/publish` | Kiểm tra nghiêm ngặt toàn bộ điều kiện công bố (quyền khai thác media, tính sẵn có, ghi công/giấy phép, văn bản xác minh và trích dẫn niên đại/xếp hạng); trong một giao dịch chuyển bản công bố cũ sang superseded, đánh dấu bản mới published, cập nhật con trỏ công bố và đồng bộ chỉ mục tìm kiếm công khai. |
+| `HW-WRK-07` | `GET` | `/api/v1/works/:id/provenance-export` | Xuất danh sách truy nguyên nguồn theo từng hạng mục, thuyết minh, liên kết và tài sản media gồm tên tệp, sheet, ô nguồn, chỉ số URL, nguồn liên kết, mã lô nhập, mã tư liệu, khả dụng và trạng thái quyền. |
+| `HW-PUB-01` | `GET` | `/api/v1/villages/:villageIdOrSlug/heritage-works` | Trả về danh sách rút gọn các hồ sơ công trình đã công bố của một làng (theo UUID hoặc slug), kèm ảnh bìa đủ điều kiện quyền và hỗ trợ phân trang con trỏ. |
+| `HW-PUB-02` | `GET` | `/api/v1/heritage-resources/:resourceId` | Trả về thông tin tổng quan, thông số cơ bản, tóm tắt ghi công nguồn công khai, thông tin phiên bản đã công bố và đường dẫn tới các phần mục, tư liệu và bản đồ của công trình. |
+| `HW-PUB-03` | `GET` | `/api/v1/works/:workId/sections` | Trả về cấu trúc cây hạng mục kiến trúc kèm văn bản thuyết minh đã kiểm chứng, nguồn trích dẫn và liên kết media thuyết minh đủ điều kiện công khai. |
+| `HW-PUB-04` | `GET` | `/api/v1/works/:workId/media` | Trả về các liên kết ảnh, bản vẽ, toàn cảnh 360 và media của công trình đã công bố, hỗ trợ lọc theo hạng mục hoặc vai trò; tự động loại bỏ tài sản bị thu hồi quyền ngay lập tức. |
+| `HW-PUB-05` | `GET` | `/api/v1/works/:workId/map` | Trả về GeoJSON FeatureCollection chỉ gồm các đối tượng không gian đã xác minh và cho phép hiển thị công khai từ bản chụp đã công bố. |
+| `HW-PUB-06` | `GET` | `/api/v1/heritage-search` | Tìm kiếm toàn văn tiếng Việt không dấu (chuẩn hoá NFD, chuyển đ thành d) trên chỉ mục chỉ chứa các hồ sơ đã công bố, hỗ trợ lọc theo làng, loại công trình và trả về thống kê facet. |
+| `HW-PUB-07` | `GET` | `/api/v1/media/:assetId/:variant` | Phục vụ tệp dẫn xuất kích thước web của phiên bản tài sản nằm trong bản chụp đang công bố khi tài sản hiện tại có quyền khai thác granted và khả dụng available. |
 
 ### 6.2 API đang tạm chặn (`BLOCKED` — chưa mở route)
 

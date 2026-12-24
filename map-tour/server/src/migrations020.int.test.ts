@@ -496,6 +496,13 @@ describe('Migration 020: tourism resources registry (Module 4.4, expand-only)', 
       )
       .then((r) => (r.rowCount ?? 0) > 0);
     const migration021Sql = has021 ? await fs.readFile(migration021Path, 'utf-8') : null;
+    const migration025Path = path.join(MIGRATIONS_DIR, '025_heritage_work_media.sql');
+    const has025 = await pool
+      .query<{ filename: string }>(
+        `SELECT filename FROM schema_migrations WHERE filename = '025_heritage_work_media.sql'`,
+      )
+      .then((r) => (r.rowCount ?? 0) > 0);
+    const migration025Sql = has025 ? await fs.readFile(migration025Path, 'utf-8') : null;
     const villageRes = await pool.query<{ id: string }>(
       'SELECT id FROM villages ORDER BY created_at ASC LIMIT 1',
     );
@@ -515,6 +522,29 @@ describe('Migration 020: tourism resources registry (Module 4.4, expand-only)', 
     );
 
     try {
+      if (has025) {
+        await pool.query(`
+          BEGIN;
+          DROP TABLE IF EXISTS work_search_documents;
+          DROP TABLE IF EXISTS work_revision_events;
+          ALTER TABLE IF EXISTS heritage_works DROP CONSTRAINT IF EXISTS fk_heritage_works_published_revision;
+          DROP TABLE IF EXISTS work_revisions;
+          DROP TABLE IF EXISTS work_geo_features;
+          DROP TABLE IF EXISTS work_media_links;
+          DROP TABLE IF EXISTS work_narratives;
+          DROP TABLE IF EXISTS media_derivatives;
+          DROP TABLE IF EXISTS media_asset_versions;
+          DROP TABLE IF EXISTS media_assets;
+          DROP TABLE IF EXISTS work_sections;
+          DROP TABLE IF EXISTS source_references;
+          DROP TABLE IF EXISTS work_import_items;
+          DROP TABLE IF EXISTS work_import_batches;
+          DROP TABLE IF EXISTS heritage_works;
+          DELETE FROM schema_migrations WHERE filename = '025_heritage_work_media.sql';
+          COMMIT;
+        `);
+      }
+
       if (has021) {
         await pool.query(`
           BEGIN;
@@ -579,6 +609,13 @@ describe('Migration 020: tourism resources registry (Module 4.4, expand-only)', 
         await pool.query(migration021Sql);
         await pool.query(
           `INSERT INTO schema_migrations (filename) VALUES ('021_resource_imports.sql')
+           ON CONFLICT (filename) DO NOTHING`,
+        );
+      }
+      if (migration025Sql) {
+        await pool.query(migration025Sql);
+        await pool.query(
+          `INSERT INTO schema_migrations (filename) VALUES ('025_heritage_work_media.sql')
            ON CONFLICT (filename) DO NOTHING`,
         );
       }

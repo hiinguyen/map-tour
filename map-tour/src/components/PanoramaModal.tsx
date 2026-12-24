@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { PanoramaViewer } from './PanoramaViewer';
 import type { SitePanorama } from '../types';
+
+const LazyPanoramaViewer = lazy(() =>
+  import('./PanoramaViewer').then((m) => ({ default: m.PanoramaViewer })),
+);
 
 /**
  * Anything with a name and a 360° photo can open the viewer. Kept structural
@@ -45,7 +48,9 @@ export function PanoramaModal({ subject, onClose }: PanoramaModalProps) {
             ✕
           </button>
         </div>
-        <PanoramaViewer url={panorama.url} className="panorama-modal__viewer" />
+        <Suspense fallback={<div className="panorama-modal__viewer">Đang tải trình xem 360°...</div>}>
+          <LazyPanoramaViewer url={panorama.url} className="panorama-modal__viewer" />
+        </Suspense>
       </div>
     </div>,
     document.body,

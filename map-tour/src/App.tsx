@@ -67,6 +67,9 @@ const LandmarkDetailPage = lazy(() =>
 const ArchitectureHighlightsPage = lazy(() =>
   import('./pages/ArchitectureHighlightsPage').then((m) => ({ default: m.ArchitectureHighlightsPage })),
 );
+const WorkProfilePage = lazy(() =>
+  import('./pages/WorkProfilePage').then((m) => ({ default: m.WorkProfilePage })),
+);
 const ContributeLandingPage = lazy(() =>
   import('./pages/ContributeLandingPage').then((m) => ({ default: m.ContributeLandingPage })),
 );
@@ -102,6 +105,20 @@ const AdminRolesPage = lazy(() =>
 );
 const AdminAuditPage = lazy(() =>
   import('./pages/AdminAuditPage').then((m) => ({ default: m.AdminAuditPage })),
+);
+const AdminWorksListPage = lazy(() =>
+  import('./pages/AdminWorksListPage').then((m) => ({ default: m.AdminWorksListPage })),
+);
+const AdminWorkImportPage = lazy(() =>
+  import('./pages/AdminWorkImportPage').then((m) => ({ default: m.AdminWorkImportPage })),
+);
+const AdminWorkReviewQueuePage = lazy(() =>
+  import('./pages/AdminWorkReviewQueuePage').then((m) => ({
+    default: m.AdminWorkReviewQueuePage,
+  })),
+);
+const AdminWorkDetailPage = lazy(() =>
+  import('./pages/AdminWorkDetailPage').then((m) => ({ default: m.AdminWorkDetailPage })),
 );
 const StaffLoginPage = lazy(() =>
   import('./pages/StaffLoginPage').then((m) => ({ default: m.StaffLoginPage })),
@@ -141,6 +158,7 @@ export function App() {
             <Route path="di-san" element={<HeritageListPage />} />
             <Route path="di-san/:landmarkId" element={<LandmarkDetailPage />} />
             <Route path={APP_ROUTES.architecture} element={<ArchitectureHighlightsPage />} />
+            <Route path={`${APP_ROUTES.work}/:workId`} element={<WorkProfilePage />} />
             <Route path="360" element={<Experience3DPage />} />
             <Route path={APP_ROUTES.contribute} element={<ContributeLandingPage />} />
             <Route path={`${APP_ROUTES.contribute}/moi/:formKey`} element={<ContributeStartPage />} />
@@ -168,6 +186,10 @@ export function App() {
           <Route path="/admin/resource-export" element={<AdminResourceExportPage />} />
           <Route path="/admin/resource-templates" element={<AdminResourceTemplatesPage />} />
           <Route path="/admin/api-catalog" element={<AdminApiCatalogPage />} />
+          <Route path="/admin/cong-trinh" element={<AdminWorksListPage />} />
+          <Route path="/admin/cong-trinh/nhap" element={<AdminWorkImportPage />} />
+          <Route path="/admin/cong-trinh/duyet" element={<AdminWorkReviewQueuePage />} />
+          <Route path="/admin/cong-trinh/:workId" element={<AdminWorkDetailPage />} />
           <Route path="/admin/users" element={<AdminUsersListPage />} />
           <Route path="/admin/users/:userId" element={<AdminUserDetailPage />} />
           <Route path="/admin/tenants" element={<AdminTenantsPage />} />

@@ -15,6 +15,16 @@ import { adminResourceImportsRouter } from './routes/adminResourceImports.js';
 import { createAdminResourceExportsRouter } from './routes/adminResourceExports.js';
 import { adminApiCatalogRouter } from './routes/adminApiCatalog.js';
 import { createApiV1Router } from './routes/apiV1.js';
+import { createHeritageImportsRouter } from './routes/heritageImports.js';
+import {
+  createHeritageMediaAssetsRouter,
+  createHeritageMediaFilesRouter,
+} from './routes/heritageMedia.js';
+import {
+  createHeritageRevisionsRouter,
+  createHeritageWorksRouter,
+} from './routes/heritageWorks.js';
+import { createHeritageProvenanceExportRouter } from './routes/heritageProvenanceExport.js';
 import { createPublicSurveysRouter } from './routes/publicSurveys.js';
 import { gatewayContext } from './middleware/gatewayContext.js';
 import { privilegedActionAudit } from './middleware/adminAudit.js';
@@ -140,6 +150,57 @@ export function createApp(options?: CreateAppOptions): express.Express {
     '/api/v1/gov',
     privilegedActionAudit,
     createGovRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/imports',
+    privilegedActionAudit,
+    createHeritageImportsRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/media-assets',
+    privilegedActionAudit,
+    createHeritageMediaAssetsRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/media-files',
+    createHeritageMediaFilesRouter({
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/works',
+    privilegedActionAudit,
+    createHeritageWorksRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/works',
+    privilegedActionAudit,
+    createHeritageProvenanceExportRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/revisions',
+    privilegedActionAudit,
+    createHeritageRevisionsRouter({
       keyProvider: options?.authKeyProvider,
       mfaKeyProvider: options?.authMfaKeyProvider,
       corsOrigin: options?.authCorsOrigin,
