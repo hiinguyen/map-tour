@@ -16,7 +16,8 @@
     "api:catalog": "tsx scripts/generate-api-catalog.ts",
     "iam:bootstrap-owner": "tsx scripts/bootstrap-owner.ts",
     "iam:reset-mfa": "tsx scripts/reset-mfa.ts",
-    "iam:reset-password": "tsx scripts/reset-password.ts"
+    "iam:reset-password": "tsx scripts/reset-password.ts",
+    "demo:totp": "tsx scripts/demo-totp.ts"
   },
   "dependencies": {
     "argon2": "^0.45.2",

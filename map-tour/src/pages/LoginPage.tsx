@@ -2,16 +2,18 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AccountMenu } from '../components/AccountMenu';
+import { AuthUnavailablePanel } from '../components/AuthUnavailablePanel';
 import { MfaVerifyStep } from '../components/MfaVerifyStep';
 import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { formatIamErrorMessage } from '../lib/iamLabels';
-import { postLoginTarget, STAFF_LOGIN_PATH } from '../lib/portalAccess';
+import { postLoginTarget } from '../lib/portalAccess';
 
 export function LoginPage() {
   const {
     user,
     isLoading,
+    authAvailable,
     authConfig,
     authConfigLoaded,
     sessionExpiredNotice,
@@ -36,13 +38,17 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && user) {
+    if (authAvailable === true && !isLoading && user) {
       const target = postLoginTarget('public', user, rawNext);
       if (target) {
         navigate(target, { replace: true });
       }
     }
-  }, [isLoading, user, navigate, rawNext]);
+  }, [authAvailable, isLoading, user, navigate, rawNext]);
+
+  if (authAvailable === false) {
+    return <AuthUnavailablePanel />;
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -82,6 +88,9 @@ export function LoginPage() {
       </header>
 
       <main className="iam-public-main">
+        {authAvailable === null || isLoading ? (
+          <p className="survey-state">Đang kiểm tra phiên đăng nhập...</p>
+        ) : (
         <section className="iam-auth-card" aria-labelledby="login-heading">
           <h1 id="login-heading">Đăng nhập</h1>
           <p className="iam-auth-card__lead">
@@ -173,11 +182,9 @@ export function LoginPage() {
                 </Link>
               </span>
             )}
-            <Link to={STAFF_LOGIN_PATH} className="iam-auth-card__staff-link">
-              Cán bộ / quản trị: đăng nhập khu vực quản lý
-            </Link>
           </div>
         </section>
+        )}
       </main>
     </div>
   );

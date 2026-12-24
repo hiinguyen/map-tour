@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { AuthUnavailablePanel } from '../components/AuthUnavailablePanel';
 import { MfaVerifyStep } from '../components/MfaVerifyStep';
 import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
@@ -26,6 +27,7 @@ export function StaffLoginPage() {
   const {
     user,
     isLoading,
+    authAvailable,
     authConfig,
     authConfigLoaded,
     isLegacyKeyActive,
@@ -54,14 +56,18 @@ export function StaffLoginPage() {
   const [adminKeyInput, setAdminKeyInput] = useState('');
   const targetIsBearerOnly = Boolean(rawNext && isBearerOnlyStaffPath(rawNext));
 
-  if (!isLoading && user) {
+  if (authAvailable === false) {
+    return <AuthUnavailablePanel />;
+  }
+
+  if (authAvailable === true && !isLoading && user) {
     const target = postLoginTarget('staff', user, rawNext);
     if (target) {
       return <Navigate to={target} replace />;
     }
   }
 
-  if (!isLoading && !user && isLegacyKeyActive && !targetIsBearerOnly) {
+  if (authAvailable === true && !isLoading && !user && isLegacyKeyActive && !targetIsBearerOnly) {
     return <Navigate to={resolveLegacyTarget(rawNext)} replace />;
   }
 
@@ -128,7 +134,7 @@ export function StaffLoginPage() {
       </header>
 
       <main className="iam-public-main">
-        {isLoading ? (
+        {authAvailable === null || isLoading ? (
           <p className="survey-state">Đang kiểm tra phiên đăng nhập...</p>
         ) : user ? (
           /* Logged in as a non-staff account (staff accounts redirect in useEffect above) */

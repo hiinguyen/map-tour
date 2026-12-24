@@ -66,6 +66,44 @@ export interface AuthConfig {
   accessTtlSeconds: number;
 }
 
+export interface AuthConfigResult {
+  available: boolean;
+  config: AuthConfig;
+}
+
+export const UNAVAILABLE_AUTH_CONFIG: AuthConfig = {
+  registrationOpen: false,
+  mfaRequiredForAdmins: false,
+  legacyAdminKeyEnabled: false,
+  accessTtlSeconds: 600,
+};
+
+/**
+ * Strictly validates the JSON payload of `GET /api/v1/auth/config`.
+ * Returns `null` for non-objects, HTML fallbacks, or payloads missing required fields.
+ */
+export function parseAuthConfigResponse(data: unknown): AuthConfig | null {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return null;
+  }
+  const record = data as Record<string, unknown>;
+  if (
+    typeof record.registrationOpen !== 'boolean' ||
+    typeof record.legacyAdminKeyEnabled !== 'boolean' ||
+    typeof record.accessTtlSeconds !== 'number' ||
+    !Number.isFinite(record.accessTtlSeconds) ||
+    record.accessTtlSeconds <= 0
+  ) {
+    return null;
+  }
+  return {
+    registrationOpen: record.registrationOpen,
+    mfaRequiredForAdmins: record.mfaRequiredForAdmins === true,
+    legacyAdminKeyEnabled: record.legacyAdminKeyEnabled,
+    accessTtlSeconds: record.accessTtlSeconds,
+  };
+}
+
 export interface RegisterAcceptedResponse {
   status: 'accepted';
   message: string;
@@ -143,8 +181,9 @@ let accessToken: string | null = null;
 let currentUser: AuthUser | null = null;
 let refreshTimerId: number | null = null;
 let inFlightRefresh: Promise<AuthUser | null> | null = null;
+let cachedAuthAvailable: boolean | null = null;
 let cachedAuthConfig: AuthConfig | null = null;
-let inFlightConfig: Promise<AuthConfig> | null = null;
+let inFlightConfig: Promise<AuthConfigResult> | null = null;
 
 type AuthStateReason =
   | 'login'
@@ -194,6 +233,16 @@ export function getCachedAuthConfig(): AuthConfig | null {
   return cachedAuthConfig;
 }
 
+export function getCachedAuthAvailable(): boolean | null {
+  return cachedAuthAvailable;
+}
+
+export function resetAuthConfigCacheForTests(): void {
+  cachedAuthAvailable = null;
+  cachedAuthConfig = null;
+  inFlightConfig = null;
+}
+
 export function getLegacyAdminKey(): string {
   try {
     return sessionStorage.getItem(ADMIN_KEY_STORAGE_KEY) ?? '';
@@ -215,14 +264,16 @@ export function setLegacyAdminKey(key: string): void {
 }
 
 export function isLegacyKeyUsable(): boolean {
-  const key = getLegacyAdminKey();
-  if (!key) return false;
-  // Before config finishes loading, allow legacy key optimistically so initial load in legacy mode works;
-  // once config loads, strictly honor `legacyAdminKeyEnabled`.
-  if (cachedAuthConfig && !cachedAuthConfig.legacyAdminKeyEnabled) {
+  // Never read or use sessionStorage legacy key until `/api/v1/auth/config` confirms
+  // auth is available AND legacyAdminKeyEnabled is true.
+  if (cachedAuthAvailable !== true) {
     return false;
   }
-  return true;
+  if (!cachedAuthConfig || !cachedAuthConfig.legacyAdminKeyEnabled) {
+    return false;
+  }
+  const key = getLegacyAdminKey();
+  return Boolean(key);
 }
 
 function clearRefreshTimer(): void {
@@ -347,6 +398,11 @@ export async function parseIamApiError(response: Response): Promise<IamApiError>
  */
 export function buildAdminAuthHeaders(extra?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = { ...(extra ?? {}) };
+  if (cachedAuthAvailable === false) {
+    delete headers.Authorization;
+    delete headers['x-admin-key'];
+    return headers;
+  }
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
     delete headers['x-admin-key'];
@@ -500,57 +556,82 @@ export async function iamFetch(input: string, init?: RequestInit): Promise<Respo
 // Auth Endpoints (`/api/v1/auth/*` and `/api/v1/users/me`)
 // =========================================================================
 
-export async function fetchAuthConfig(force = false): Promise<AuthConfig> {
-  if (!force && cachedAuthConfig) {
-    return cachedAuthConfig;
+export async function fetchAuthConfigResult(
+  force = false,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AuthConfigResult> {
+  if (!force && cachedAuthAvailable !== null) {
+    return {
+      available: cachedAuthAvailable,
+      config: cachedAuthConfig ?? UNAVAILABLE_AUTH_CONFIG,
+    };
   }
   if (!force && inFlightConfig) {
     return inFlightConfig;
   }
 
-  inFlightConfig = (async () => {
+  let request: Promise<AuthConfigResult> | null = null;
+  request = (async (): Promise<AuthConfigResult> => {
     try {
-      const response = await fetch(`${API_BASE_URL}/v1/auth/config`, {
+      const response = await fetchImpl(`${API_BASE_URL}/v1/auth/config`, {
         credentials: 'include',
       });
-      if (!response.ok) {
+      if (response.status !== 200) {
+        cachedAuthAvailable = false;
+        cachedAuthConfig = null;
         return {
-          registrationOpen: true,
-          legacyAdminKeyEnabled: false,
-          accessTtlSeconds: 600,
+          available: false,
+          config: UNAVAILABLE_AUTH_CONFIG,
         };
       }
-      const data = (await response.json()) as Partial<AuthConfig>;
-      const config: AuthConfig = {
-        registrationOpen: data.registrationOpen !== false,
-        mfaRequiredForAdmins: data.mfaRequiredForAdmins === true,
-        legacyAdminKeyEnabled: data.legacyAdminKeyEnabled === true,
-        accessTtlSeconds:
-          typeof data.accessTtlSeconds === 'number' && data.accessTtlSeconds > 0
-            ? data.accessTtlSeconds
-            : 600,
-      };
-      cachedAuthConfig = config;
-      return config;
-    } catch {
+      const raw = (await response.json()) as unknown;
+      const parsed = parseAuthConfigResponse(raw);
+      if (!parsed) {
+        cachedAuthAvailable = false;
+        cachedAuthConfig = null;
+        return {
+          available: false,
+          config: UNAVAILABLE_AUTH_CONFIG,
+        };
+      }
+      cachedAuthAvailable = true;
+      cachedAuthConfig = parsed;
       return {
-        registrationOpen: true,
-        legacyAdminKeyEnabled: false,
-        accessTtlSeconds: 600,
+        available: true,
+        config: parsed,
+      };
+    } catch {
+      cachedAuthAvailable = false;
+      cachedAuthConfig = null;
+      return {
+        available: false,
+        config: UNAVAILABLE_AUTH_CONFIG,
       };
     } finally {
-      inFlightConfig = null;
+      if (inFlightConfig === request) {
+        inFlightConfig = null;
+      }
     }
   })();
 
-  return inFlightConfig;
+  inFlightConfig = request;
+  return request;
+}
+
+export async function fetchAuthConfig(force = false): Promise<AuthConfig> {
+  const result = await fetchAuthConfigResult(force);
+  return result.config;
 }
 
 /**
  * Calls `POST /api/v1/auth/refresh` with `credentials: 'include'` + `X-CSRF-Token`
  * from cookie `mt_csrf`. Single-flight deduplicated across concurrent 401 retries.
+ * Never attempted when auth is unavailable (`cachedAuthAvailable === false`).
  */
 export async function refreshAccessToken(): Promise<AuthUser | null> {
+  if (cachedAuthAvailable === false) {
+    return null;
+  }
   if (inFlightRefresh) {
     return inFlightRefresh;
   }
@@ -593,6 +674,13 @@ export async function loginWithPassword(input: {
   email: string;
   password: string;
 }): Promise<LoginResult> {
+  if (cachedAuthAvailable === false) {
+    throw new IamApiError(
+      403,
+      'auth_unavailable',
+      'Chức năng đăng nhập và quản trị hiện chỉ sử dụng nội bộ.',
+    );
+  }
   const response = await fetch(`${API_BASE_URL}/v1/auth/login`, {
     method: 'POST',
     credentials: 'include',
@@ -628,6 +716,13 @@ export async function verifyMfaChallenge(input: {
   code?: string;
   recoveryCode?: string;
 }): Promise<AuthUser> {
+  if (cachedAuthAvailable === false) {
+    throw new IamApiError(
+      403,
+      'auth_unavailable',
+      'Chức năng đăng nhập và quản trị hiện chỉ sử dụng nội bộ.',
+    );
+  }
   const response = await fetch(`${API_BASE_URL}/v1/auth/mfa/verify`, {
     method: 'POST',
     credentials: 'include',
@@ -651,6 +746,13 @@ export async function registerAccount(input: {
   phone?: string;
   villageSlug?: string;
 }): Promise<RegisterAcceptedResponse> {
+  if (cachedAuthAvailable === false) {
+    throw new IamApiError(
+      403,
+      'auth_unavailable',
+      'Chức năng đăng nhập và quản trị hiện chỉ sử dụng nội bộ.',
+    );
+  }
   const response = await fetch(`${API_BASE_URL}/v1/auth/register`, {
     method: 'POST',
     credentials: 'include',

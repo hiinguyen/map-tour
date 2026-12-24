@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { MFA_ENROLLMENT_PATH, STAFF_LOGIN_PATH } from '../../lib/portalAccess';
+import { AuthUnavailablePanel } from '../AuthUnavailablePanel';
 import { ForbiddenPanel } from '../ForbiddenPanel';
 
 export interface ResourceAdminGateProps {
@@ -34,6 +35,7 @@ export function ResourceAdminGate({
   const {
     user,
     isLoading,
+    authAvailable,
     isLegacyKeyActive,
     hasPermission,
     hasAnyAdminPermission,
@@ -75,11 +77,7 @@ export function ResourceAdminGate({
     return permList.some((code) => hasPermission(code, { requireGlobal }));
   }
 
-  if (!bearerOnly && isLegacyKeyActive) {
-    return <>{children({ onUnauthorized: handleUnauthorized })}</>;
-  }
-
-  if (isLoading) {
+  if (authAvailable === null || isLoading) {
     return (
       <div className="admin-import admin-key-gate">
         <header className="admin-import__header">
@@ -88,6 +86,14 @@ export function ResourceAdminGate({
         <p className="survey-state">Đang kiểm tra phiên đăng nhập...</p>
       </div>
     );
+  }
+
+  if (authAvailable === false) {
+    return <AuthUnavailablePanel />;
+  }
+
+  if (!bearerOnly && isLegacyKeyActive) {
+    return <>{children({ onUnauthorized: handleUnauthorized })}</>;
   }
 
   if (user) {

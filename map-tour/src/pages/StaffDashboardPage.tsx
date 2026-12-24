@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { AdminNav } from '../components/AdminNav';
+import { AuthUnavailablePanel } from '../components/AuthUnavailablePanel';
 import { ForbiddenPanel } from '../components/ForbiddenPanel';
 import { useAuth } from '../context/AuthContext';
 import { listAdminTenants, listAdminUsers, listGovTenants } from '../lib/iamApi';
@@ -47,7 +48,7 @@ function formatCountLabel(sectionKey: string, count: number | undefined): string
 }
 
 export function StaffDashboardPage() {
-  const { user, isLoading, isStaff, isLegacyKeyActive } = useAuth();
+  const { user, isLoading, authAvailable, isStaff, isLegacyKeyActive } = useAuth();
   const [counts, setCounts] = useState<SectionCounts>({});
 
   const sections = useMemo<StaffSection[]>(() => {
@@ -72,7 +73,7 @@ export function StaffDashboardPage() {
 
   // Fetch real counts ONLY for sections the current user actually has access to, using lightweight queries
   useEffect(() => {
-    if (isLoading) return;
+    if (authAvailable !== true || isLoading) return;
     if (!user && !isLegacyKeyActive) return;
     if (user && (!isStaff || user.mfaEnrollmentRequired)) return;
 
@@ -151,7 +152,7 @@ export function StaffDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [isLoading, user?.id, isStaff, isLegacyKeyActive, sectionKeySignature]);
+  }, [authAvailable, isLoading, user?.id, isStaff, isLegacyKeyActive, sectionKeySignature]);
 
   const groupedSections = useMemo(() => {
     const byGroup = new Map<StaffSectionGroup, StaffSection[]>();
@@ -169,7 +170,7 @@ export function StaffDashboardPage() {
     }));
   }, [sections]);
 
-  if (isLoading) {
+  if (authAvailable === null || isLoading) {
     return (
       <div className="admin-import">
         <header className="admin-import__header">
@@ -178,6 +179,10 @@ export function StaffDashboardPage() {
         <p className="survey-state">Đang kiểm tra phiên đăng nhập...</p>
       </div>
     );
+  }
+
+  if (authAvailable === false) {
+    return <AuthUnavailablePanel />;
   }
 
   if (!user && !isLegacyKeyActive) {

@@ -6,6 +6,8 @@ const B = process.env.BASE_POLICY;
 const j = client(B);
 const { ok, done } = counter('p4');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Wait until `ms` of WALL-CLOCK time have passed since `t0` (timers can drift from Date.now() while the host clock is being slewed).
+const waitUntil = async (t0, ms) => { while (Date.now() - t0 < ms) await sleep(Math.min(1000, ms - (Date.now() - t0))); };
 const OW = readOwner(process.env.OWNER_FILE_POLICY);
 const reg = async (n, extra = {}) => {
   const e = `${n}.${Date.now()}${Math.floor(Math.random() * 1e6)}@example.test`;
@@ -142,18 +144,18 @@ const js = client(process.env.BASE_SESSION);
 const OS = readOwner(process.env.OWNER_FILE_SESSION);
 const tEmail = `sess.${Date.now()}@example.test`;
 await js('POST', '/api/v1/auth/register', { accountType: 'tourist', email: tEmail, password: PW, fullName: 'Khách Phiên' });
-const idleTok = (await loginFull(js, OS.email, OS.password, OS.totpSecret)).token;
+const idleTok = (await loginFull(js, OS.email, OS.password, OS.totpSecret)).token; const tIdle = Date.now();
 const tourTok = (await loginFull(js, tEmail, PW)).token;
 ok('session server: owner login ok', !!idleTok && !!tourTok);
-await sleep(135000);
+await waitUntil(tIdle, 140000);
 x = await js('GET', '/api/v1/users', null, idleTok);
 ok('idle admin session ⇒ 401 session_expired although the access token is still valid', x.s === 401 && code(x) === 'session_expired', x);
 ok('tourist session unaffected by admin idle timeout', (await js('GET', '/api/v1/users/me', null, tourTok)).s === 200);
-const absTok = (await loginFull(js, OS.email, OS.password, OS.totpSecret)).token;
+const absTok = (await loginFull(js, OS.email, OS.password, OS.totpSecret)).token; const tAbs = Date.now();
 let alive = true;
 for (let i = 0; i < 9; i++) { await sleep(20000); if ((await js('GET', '/api/v1/users', null, absTok)).s !== 200) alive = false; }
 ok('activity keeps admin session alive inside the window', alive);
-await sleep(25000);
+await waitUntil(tAbs, 215000);
 x = await js('GET', '/api/v1/users', null, absTok);
 ok('absolute limit reached ⇒ 401 session_expired despite activity', x.s === 401 && code(x) === 'session_expired', x);
 

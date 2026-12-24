@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { MFA_ENROLLMENT_PATH, STAFF_LOGIN_PATH } from '../lib/portalAccess';
+import { AuthUnavailablePanel } from './AuthUnavailablePanel';
 import { ForbiddenPanel } from './ForbiddenPanel';
 
 export interface AdminKeyGateProps {
@@ -25,6 +26,7 @@ export function AdminKeyGate({
   const {
     user,
     isLoading,
+    authAvailable,
     isLegacyKeyActive,
     hasPermission,
     hasAnyAdminPermission,
@@ -41,13 +43,8 @@ export function AdminKeyGate({
     return permList.some((code) => hasPermission(code, { requireGlobal }));
   }
 
-  // Legacy key already in sessionStorage (and allowed for this route) -> render immediately
-  if (!bearerOnly && isLegacyKeyActive) {
-    return <>{children}</>;
-  }
-
-  // Wait for silent session refresh on initial load
-  if (isLoading) {
+  // Wait for auth availability check and silent session refresh on initial load
+  if (authAvailable === null || isLoading) {
     return (
       <div className="admin-import admin-key-gate">
         <header className="admin-import__header">
@@ -56,6 +53,15 @@ export function AdminKeyGate({
         <p className="survey-state">Đang kiểm tra phiên đăng nhập...</p>
       </div>
     );
+  }
+
+  if (authAvailable === false) {
+    return <AuthUnavailablePanel />;
+  }
+
+  // Legacy key already in sessionStorage (and allowed for this route) -> render immediately
+  if (!bearerOnly && isLegacyKeyActive) {
+    return <>{children}</>;
   }
 
   // Logged-in Bearer user: never redirect to login when lacking permission (no loop)
