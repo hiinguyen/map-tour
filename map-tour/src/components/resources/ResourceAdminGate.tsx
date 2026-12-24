@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { startTransition, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -51,13 +51,18 @@ export function ResourceAdminGate({
   const handleUnauthorized = useCallback(() => {
     const loginUrl = `${STAFF_LOGIN_PATH}?next=${encodeURIComponent(currentTarget)}`;
     if (isLegacyKeyActive) {
-      clearLegacyKey();
-      navigate(loginUrl, {
-        replace: true,
-        state: {
-          authError:
-            'Khóa quản trị không đúng hoặc đã hết hiệu lực. Vui lòng nhập lại khóa hợp lệ.',
-        },
+      // React Router v7 applies navigate() in a transition. Clear the key in the same
+      // transition so this gate never renders "no key + old location" and redirects to
+      // the login page without the authError state.
+      startTransition(() => {
+        clearLegacyKey();
+        navigate(loginUrl, {
+          replace: true,
+          state: {
+            authError:
+              'Khóa quản trị không đúng hoặc đã hết hiệu lực. Vui lòng nhập lại khóa hợp lệ.',
+          },
+        });
       });
       return;
     }
