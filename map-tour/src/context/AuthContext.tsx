@@ -29,6 +29,11 @@ import {
   type LoginResult,
   type RegisterAcceptedResponse,
 } from '../lib/auth';
+import {
+  isStaff as checkIsStaff,
+  resolveExpiryLoginPath,
+  STAFF_LOGIN_PATH,
+} from '../lib/portalAccess';
 
 export const ADMIN_SESSION_EXPIRED_NOTICE =
   'Phiên quản trị đã hết hạn do không hoạt động hoặc quá thời gian cho phép. Vui lòng đăng nhập lại.';
@@ -42,6 +47,7 @@ export interface AuthContextValue {
   isLegacyKeyActive: boolean;
   hasPermission: (code: string, options?: { requireGlobal?: boolean }) => boolean;
   hasAnyAdminPermission: boolean;
+  isStaff: boolean;
   sessionExpiredNotice: string | null;
   clearSessionExpiredNotice: () => void;
   login: (input: { email: string; password: string }) => Promise<LoginResult>;
@@ -85,10 +91,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribe = subscribeAuthState(({ user: nextUser, reason }) => {
       setUser(nextUser);
-      if (reason === 'session_expired') {
-        setSessionExpiredNotice(ADMIN_SESSION_EXPIRED_NOTICE);
-        if (location.pathname !== '/dang-nhap') {
-          navigate('/dang-nhap', { replace: true });
+      if (reason === 'session_expired' || reason === 'session_revoked') {
+        const loginTarget = resolveExpiryLoginPath(location.pathname);
+        const isStaffPortal = loginTarget === STAFF_LOGIN_PATH;
+        setSessionExpiredNotice(
+          reason === 'session_expired' || isStaffPortal
+            ? ADMIN_SESSION_EXPIRED_NOTICE
+            : 'Phiên đăng nhập đã bị thu hồi hoặc tài khoản đã bị khoá. Vui lòng đăng nhập lại.',
+        );
+        if (location.pathname !== loginTarget) {
+          navigate(loginTarget, { replace: true });
         }
       } else if (reason === 'expired') {
         setSessionExpiredNotice(
@@ -158,6 +170,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, permissions],
   );
 
+  const isStaff = useMemo(() => checkIsStaff(user), [user]);
+
   const login = useCallback(async (input: { email: string; password: string }) => {
     setSessionExpiredNotice(null);
     const result = await loginWithPassword(input);
@@ -193,8 +207,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    await logoutCurrentSession();
-    setUser(null);
+    try {
+      await logoutCurrentSession();
+    } finally {
+      setUser(null);
+      setLegacyAdminKey('');
+      setLegacyKeyState('');
+      setSessionExpiredNotice(null);
+    }
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -235,6 +255,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLegacyKeyActive,
       hasPermission,
       hasAnyAdminPermission,
+      isStaff,
       sessionExpiredNotice,
       clearSessionExpiredNotice,
       login,
@@ -254,6 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLegacyKeyActive,
       hasPermission,
       hasAnyAdminPermission,
+      isStaff,
       sessionExpiredNotice,
       clearSessionExpiredNotice,
       login,

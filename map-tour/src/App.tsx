@@ -103,6 +103,15 @@ const AdminRolesPage = lazy(() =>
 const AdminAuditPage = lazy(() =>
   import('./pages/AdminAuditPage').then((m) => ({ default: m.AdminAuditPage })),
 );
+const StaffLoginPage = lazy(() =>
+  import('./pages/StaffLoginPage').then((m) => ({ default: m.StaffLoginPage })),
+);
+const StaffDashboardPage = lazy(() =>
+  import('./pages/StaffDashboardPage').then((m) => ({ default: m.StaffDashboardPage })),
+);
+const StaffNotFoundPage = lazy(() =>
+  import('./pages/StaffNotFoundPage').then((m) => ({ default: m.StaffNotFoundPage })),
+);
 
 export function App() {
   return (
@@ -139,6 +148,8 @@ export function App() {
               element={<Navigate to={`../${APP_ROUTES.contribute}`} replace />}
             />
           </Route>
+          <Route path="/admin" element={<StaffDashboardPage />} />
+          <Route path="/admin/login" element={<StaffLoginPage />} />
           <Route path="/admin/import" element={<AdminImportPage />} />
           <Route path="/admin/kml" element={<AdminKmlImportPage />} />
           <Route path="/admin/villages" element={<VillageEditPage />} />
@@ -160,6 +171,7 @@ export function App() {
           <Route path="/admin/tenants" element={<AdminTenantsPage />} />
           <Route path="/admin/roles" element={<AdminRolesPage />} />
           <Route path="/admin/audit" element={<AdminAuditPage />} />
+          <Route path="/admin/*" element={<StaffNotFoundPage />} />
         </Routes>
       </Suspense>
     </div>

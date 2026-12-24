@@ -630,12 +630,12 @@ test.describe('AT-IAM-08 — MFA UI, Registration 202, CR-IAM-01 Contribution Co
       await expect(page).toHaveURL(/\/$/);
     }
 
-    // Valid internal path with query params is preserved
-    await page.goto(`/dang-nhap?next=${encodeURIComponent('/admin/users?x=1')}`);
+    // Valid internal path with query params is preserved (public user uses allowed non-admin path)
+    await page.goto(`/dang-nhap?next=${encodeURIComponent('/tai-khoan/bao-mat?x=1')}`);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Mật khẩu').fill(password);
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
-    await expect(page).toHaveURL(/\/admin\/users\?x=1$/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/tai-khoan\/bao-mat\?x=1$/, { timeout: 10_000 });
 
     // Simulate 401 session_expired on an authenticated IAM call -> clears memory state and redirects to /dang-nhap with exact notice
     await page.goto('/tai-khoan');

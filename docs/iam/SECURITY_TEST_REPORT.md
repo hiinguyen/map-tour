@@ -110,3 +110,15 @@ Probe độc lập dựng 4 server tạm: `:8797` (khoá chung bật — chế �
 | **Không có** | Quên mật khẩu tự phục vụ | Trạng thái: khôi phục bằng quản trị/CLI `iam:reset-password`; tự phục vụ cần email (IAM-OI-01) | — |
 
 Coordinator **không** tự chấp nhận rủi ro nào ở mức BLOCKER/HIGH thay Human.
+
+## 7. Hai cổng đăng nhập (2026-11-30, nhánh `feature/dual-login-role-portals`)
+
+| Bộ | Kết quả |
+|---|---|
+| `e2e/portals.spec.ts` — 22 tình huống bắt buộc + đổi tài khoản (giao diện thật, kiểm tra cả mã lỗi backend) | PASS |
+| `portalAccess.test.ts` (quyền khu vực quản lý, điều hướng, `next` không an toàn, nhiều vai trò, MFA) | PASS |
+| Kiểm tra độc lập của Coordinator bằng trình duyệt (khách → `/admin/login?next`; du khách ở cổng quản lý; du khách mở `/admin/users` ⇒ trang không đủ quyền, URL đứng yên; Owner + MFA với `next=//evil` ⇒ ở lại site; `next=/\\evil` ở cổng người dùng ⇒ `/tai-khoan`; đổi tài khoản không còn tên/menu người trước; `next=/admin/login` không vòng lặp) | 10/10 |
+| Server 384/384 · E2E 41/41 (1 lần trong 3 lần chạy có 1 test lỗi khi máy tải nặng ngay sau probe, 2 lần chạy lại đều 41/41 — xếp loại flaky) · 4.1 300/300 + 49/49 · 4.3 50/50 · 4.4 77/77 · 4.2 66/66 + 88/88 · IAM probe 544/544 · audit 0 critical/0 high | PASS |
+
+Không đổi backend, migration, API contract. Lưu ý môi trường: làm mới phiên dùng kiểm tra `Origin` ⇒ `CORS_ORIGIN` phải đúng địa chỉ
+giao diện (local mặc định `http://127.0.0.1:5173`; production = tên miền HTTPS thật), nếu không người dùng bị đăng xuất khi tải lại trang.

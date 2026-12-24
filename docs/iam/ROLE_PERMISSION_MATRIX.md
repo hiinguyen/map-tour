@@ -139,3 +139,9 @@ ROLE_GOV_OFFICER có ≥ 1 làng được phân công; phạm vi lấy từ CSDL
 - **AD-IAM-04 (OI-11)** và **AD-IAM-05 (MFA)**: xem `CHANGE_REQUESTS_AND_DECISIONS.md`.
 - **MFA:** mọi quyền ở §4 chỉ có hiệu lực trên phiên đã xác thực hai lớp (TOTP); tài khoản có grant nhưng chưa bật MFA nhận
   `403 mfa_enrollment_required` trên mọi route quản trị.
+
+## 7. Khu vực quản lý (cổng `/admin/login`, bảng điều khiển `/admin`)
+
+Tài khoản được vào khu vực quản lý khi phiên hiện tại có ít nhất một quyền quản trị hiệu lực (sau MFA) **hoặc** có ROLE_GOV_OFFICER.
+Menu/thẻ trên bảng điều khiển ánh xạ 1-1 với cột "Quyền" ở §5 (bảng chi tiết: `PUBLIC_AND_ADMIN_PORTAL_GUIDE.md` §4). Cán bộ QL chỉ
+có mục "Tổ chức thuộc phạm vi quản lý" khi đã được phân công địa bàn. Đây là lớp hiển thị; quyền thực thi vẫn ở backend theo §4–§5.

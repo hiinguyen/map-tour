@@ -49,7 +49,7 @@ export function sanitizeNextPath(
   }
 
   const pathOnly = decoded.split(/[?#]/, 1)[0];
-  if (pathOnly === '/dang-nhap' || pathOnly === '/dang-ky') {
+  if (pathOnly === '/dang-nhap' || pathOnly === '/dang-ky' || pathOnly === '/admin/login') {
     return fallback;
   }
 

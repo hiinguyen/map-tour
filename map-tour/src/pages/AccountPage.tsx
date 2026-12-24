@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AccountMenu, resolveFirstAdminRoute } from '../components/AccountMenu';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AccountMenu } from '../components/AccountMenu';
 import { MfaSecurityPanel } from '../components/MfaSecurityPanel';
 import { useAuth } from '../context/AuthContext';
 import { fetchVillages } from '../lib/api';
 import type { TenantKind } from '../lib/auth';
+import { STAFF_DASHBOARD_PATH } from '../lib/portalAccess';
 import {
   addTenantMember,
   applyTenant,
@@ -39,24 +40,43 @@ import type { Village } from '../types';
 
 type AccountTab = 'profile' | 'security' | 'password' | 'sessions' | 'contributions' | 'tenants';
 
+const VALID_ACCOUNT_TABS = new Set<AccountTab>([
+  'profile',
+  'security',
+  'password',
+  'sessions',
+  'contributions',
+  'tenants',
+]);
+
+function resolveTabParam(raw: string | null, fallback: AccountTab): AccountTab {
+  if (raw && VALID_ACCOUNT_TABS.has(raw as AccountTab)) {
+    return raw as AccountTab;
+  }
+  return fallback;
+}
+
 export function AccountPage({ initialTab = 'profile' }: { initialTab?: AccountTab } = {}) {
   const {
     user,
     isLoading,
     authConfig,
     authConfigLoaded,
-    hasPermission,
-    hasAnyAdminPermission,
+    isStaff,
     logout,
     refreshUser,
   } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const queryTab = searchParams.get('tab');
 
-  const [activeTab, setActiveTab] = useState<AccountTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<AccountTab>(() =>
+    resolveTabParam(queryTab, initialTab),
+  );
 
   useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
+    setActiveTab(resolveTabParam(queryTab, initialTab));
+  }, [initialTab, queryTab]);
 
   // Profile tab
   const [fullName, setFullName] = useState('');
@@ -106,8 +126,25 @@ export function AccountPage({ initialTab = 'profile' }: { initialTab?: AccountTa
     if (user) {
       setFullName(user.fullName);
       setPhone(user.phone ?? '');
+    } else {
+      setFullName('');
+      setPhone('');
     }
-  }, [user]);
+  }, [user?.fullName, user?.phone, user?.id]);
+
+  useEffect(() => {
+    // Clear cached account-scoped lists/messages whenever the active user changes or logs out
+    setSessions([]);
+    setSessionsMessage(null);
+    setContributions([]);
+    setContributionsError(null);
+    setTenants([]);
+    setTenantsMessage(null);
+    setExpandedTenantId(null);
+    setTenantMembers([]);
+    setProfileMessage(null);
+    setPasswordMessage(null);
+  }, [user?.id]);
 
   useEffect(() => {
     void fetchVillages()
@@ -386,12 +423,9 @@ export function AccountPage({ initialTab = 'profile' }: { initialTab?: AccountTa
                 </p>
               </div>
               <div className="iam-actions">
-                {hasAnyAdminPermission && (
-                  <Link
-                    to={resolveFirstAdminRoute(hasPermission)}
-                    className="iam-btn iam-btn--primary"
-                  >
-                    Trang quản trị
+                {isStaff && (
+                  <Link to={STAFF_DASHBOARD_PATH} className="iam-btn iam-btn--primary">
+                    Khu vực quản lý
                   </Link>
                 )}
                 <button
@@ -425,7 +459,7 @@ export function AccountPage({ initialTab = 'profile' }: { initialTab?: AccountTa
                     setActiveTab(tabKey);
                     if (tabKey === 'security') {
                       navigate('/tai-khoan/bao-mat', { replace: true });
-                    } else if (initialTab === 'security') {
+                    } else if (initialTab === 'security' || queryTab) {
                       navigate('/tai-khoan', { replace: true });
                     }
                   }}

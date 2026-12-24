@@ -32,6 +32,7 @@ chưa chạy migration production, chưa tạo Owner production.** Cập nhật 
 | 10 | `IAM_HANDOVER.md` | tệp này |
 | 11 | `CHANGE_REQUESTS_AND_DECISIONS.md` | CR/AD so với baseline SRS 2.2 + quyết định còn mở |
 | 12 | `RELEASE_AND_ROLLBACK_PLAN.md` | kế hoạch phát hành, Owner production, rollback — **chưa thực hiện** |
+| 13 | `PUBLIC_AND_ADMIN_PORTAL_GUIDE.md` | hai cổng đăng nhập, điều hướng, menu theo quyền, chức năng chưa có, thử local |
 | — | API contracts | `docs/module-4.2-4.4/api/openapi.json`, `MAP_TOUR_API_CATALOG.xlsx`, `API_GUIDE.md` |
 | — | Probe độc lập | `docs/iam/acceptance/run_security_probes.sh` (p1–p4) và `acceptance/regression/probe43_catalog.mjs` |
 
@@ -151,3 +152,8 @@ COMMIT;
 | `TRUST_PROXY` | *(unset ⇒ false)* | Express `trust proxy`: hop count or `loopback`. Required behind a reverse proxy for per-IP limits; invalid value ⇒ startup error. |
 | `AUTH_LEGACY_ADMIN_KEY` | `enabled` when `ADMIN_IMPORT_KEY` is set, else `disabled` | Set `disabled` to reject all `x-admin-key` requests with `401 legacy_key_disabled` (Bearer JWT only). When `enabled`, legacy key receives `Deprecation: true` and cannot access IAM/tenant/audit/config routes. |
 
+## 9. Hai cổng đăng nhập (nhánh `feature/dual-login-role-portals`, 2026-11-30)
+
+Cổng người dùng `/dang-nhap`, cổng quản lý `/admin/login`, bảng điều khiển theo quyền `/admin`, trang "không đủ quyền", điều hướng hết phiên
+theo cổng, menu theo quyền. Dùng nguyên IAM (không đổi backend, migration, API). Kiểm thử: `e2e/portals.spec.ts` (22 tình huống),
+`portalAccess.test.ts`; bằng chứng `docs/ui/evidence/AT-PORTAL/` (6 kích thước). Hướng dẫn: `PUBLIC_AND_ADMIN_PORTAL_GUIDE.md`.

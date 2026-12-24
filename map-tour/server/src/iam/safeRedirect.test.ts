@@ -26,6 +26,8 @@ describe('sanitizeNextPath (Gate 4 open-redirect protection)', () => {
       '/dang-nhap',
       '/dang-nhap?next=/admin/users',
       '/dang-ky',
+      '/admin/login',
+      '/admin/login?next=/admin/users',
       '',
       '   ',
       null,
