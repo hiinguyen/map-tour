@@ -25,6 +25,9 @@ export interface PgTestEnv {
   UPLOADS_DIR: string;
   SURVEY_UPLOADS_DIR: string;
   RESOURCE_UPLOADS_DIR: string;
+  /** Operator (superuser) credentials for test fixtures; set only by the least-privilege project. */
+  PG_TEST_ADMIN_USER?: string;
+  PG_TEST_ADMIN_PASSWORD?: string;
 }
 
 export interface PgHarness {

@@ -27,6 +27,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Pool } from 'pg';
 import { env } from '../env.js';
+import { createTestAdminPool, usesSeparateTestAdmin } from '../test/testAdmin.js';
 
 const MIGRATION_025_UUID_TABLES = [
   'work_revision_events',
@@ -138,7 +139,9 @@ export async function cleanupHeritageTestArtifacts(
   let deletedTourismResources = 0;
   let deletedUsers = 0;
 
-  const client = await pool.connect();
+  // Trigger bypass needs a superuser: use the operator pool when the app runs as a least-privilege role.
+  const adminPool = usesSeparateTestAdmin() ? createTestAdminPool() : null;
+  const client = await (adminPool ?? pool).connect();
   let createdResourceIds: string[] = [];
 
   try {
@@ -238,6 +241,7 @@ export async function cleanupHeritageTestArtifacts(
     throw error;
   } finally {
     client.release();
+    await adminPool?.end();
   }
 
   // Delete collected private files from disk
