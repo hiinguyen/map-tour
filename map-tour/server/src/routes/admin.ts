@@ -9,7 +9,9 @@ import { pool } from '../db.js';
 import { parseWorkbook } from '../lib/importParse.js';
 import { commitImport } from '../lib/importCommit.js';
 import type { ParsedImport } from '../lib/importTypes.js';
-import { requireAdminKey } from '../middleware/adminAuth.js';
+import { requirePermission } from '../iam/authorize.js';
+import { villageParamResolver } from '../iam/scopeResolvers.js';
+import { authenticateAdmin } from '../middleware/authenticate.js';
 import {
   parseVillageBasicInfoInput,
   removeVillageCoverImage,
@@ -54,9 +56,13 @@ const coverImageUpload = multer({
 
 export const adminRouter = Router();
 
-adminRouter.use(requireAdminKey);
+adminRouter.use(authenticateAdmin);
 
-adminRouter.post('/admin/import/parse', upload.single('file'), async (req, res, next) => {
+adminRouter.post(
+  '/admin/import/parse',
+  requirePermission(['village.C', 'resource.C']),
+  upload.single('file'),
+  async (req, res, next) => {
   try {
     if (!req.file) {
       res.status(400).json({ error: 'Thiếu file Excel (field "file")' });
@@ -74,7 +80,10 @@ adminRouter.post('/admin/import/parse', upload.single('file'), async (req, res, 
   }
 });
 
-adminRouter.post('/admin/import/commit', async (req, res, next) => {
+adminRouter.post(
+  '/admin/import/commit',
+  requirePermission(['village.C', 'resource.C']),
+  async (req, res, next) => {
   try {
     const parsed = req.body as ParsedImport;
     if (!parsed || typeof parsed !== 'object') {
@@ -88,7 +97,10 @@ adminRouter.post('/admin/import/commit', async (req, res, next) => {
   }
 });
 
-adminRouter.patch('/admin/villages/:id', async (req, res, next) => {
+adminRouter.patch(
+  '/admin/villages/:id',
+  requirePermission('village.U', villageParamResolver('id')),
+  async (req, res, next) => {
   try {
     const input = parseVillageBasicInfoInput(req.body);
     const updated = await updateVillageBasicInfo(pool, req.params.id, input);
@@ -108,6 +120,7 @@ adminRouter.patch('/admin/villages/:id', async (req, res, next) => {
 
 adminRouter.post(
   '/admin/villages/:id/cover-image',
+  requirePermission('village.U', villageParamResolver('id')),
   (req, res, next) => {
     coverImageUpload.single('file')(req, res, (error: unknown) => {
       if (error) {
@@ -132,7 +145,10 @@ adminRouter.post(
   },
 );
 
-adminRouter.delete('/admin/villages/:id/cover-image', async (req, res, next) => {
+adminRouter.delete(
+  '/admin/villages/:id/cover-image',
+  requirePermission('village.U', villageParamResolver('id')),
+  async (req, res, next) => {
   try {
     await removeVillageCoverImage(pool, req.params.id);
     res.json({ ok: true });

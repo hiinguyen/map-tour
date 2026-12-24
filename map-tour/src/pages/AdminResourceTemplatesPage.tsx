@@ -36,7 +36,7 @@ const GROUP_TEMPLATE_DESCRIPTIONS: Readonly<Record<ResourceGroup, string>> = {
 
 export function AdminResourceTemplatesPage() {
   return (
-    <ResourceAdminGate title="Mẫu Excel nhập tài nguyên">
+    <ResourceAdminGate title="Mẫu Excel nhập tài nguyên" requiredPermission="resource.V">
       {({ onUnauthorized }) => <AdminResourceTemplatesContent onUnauthorized={onUnauthorized} />}
     </ResourceAdminGate>
   );

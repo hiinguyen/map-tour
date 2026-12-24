@@ -1,20 +1,31 @@
+import {
+  adminFetch,
+  buildAdminAuthHeaders,
+  getLegacyAdminKey,
+  setLegacyAdminKey,
+} from './auth';
 import type { ImportCommitSummary, ParsedImport } from './importTypes';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
-const ADMIN_KEY_STORAGE_KEY = 'map-tour-admin-key';
 
 export function getAdminKey(): string {
-  return sessionStorage.getItem(ADMIN_KEY_STORAGE_KEY) ?? '';
+  return getLegacyAdminKey();
 }
 
 export function setAdminKey(key: string): void {
-  sessionStorage.setItem(ADMIN_KEY_STORAGE_KEY, key);
+  setLegacyAdminKey(key);
 }
 
 async function readErrorMessage(response: Response): Promise<string> {
   try {
-    const body = (await response.json()) as { error?: string };
-    return body.error ?? `Lỗi HTTP ${response.status}`;
+    const body = (await response.json()) as {
+      error?: string | { code?: string; message?: string };
+    };
+    if (typeof body.error === 'string') return body.error;
+    if (body.error && typeof body.error === 'object' && typeof body.error.message === 'string') {
+      return body.error.message;
+    }
+    return `Lỗi HTTP ${response.status}`;
   } catch {
     return `Lỗi HTTP ${response.status}`;
   }
@@ -23,9 +34,9 @@ async function readErrorMessage(response: Response): Promise<string> {
 export async function parseImportFile(file: File): Promise<ParsedImport> {
   const formData = new FormData();
   formData.append('file', file);
-  const response = await fetch(`${API_BASE_URL}/admin/import/parse`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/import/parse`, {
     method: 'POST',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
     body: formData,
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -33,9 +44,9 @@ export async function parseImportFile(file: File): Promise<ParsedImport> {
 }
 
 export async function commitImport(parsed: ParsedImport): Promise<ImportCommitSummary> {
-  const response = await fetch(`${API_BASE_URL}/admin/import/commit`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/import/commit`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(parsed),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -46,9 +57,9 @@ export async function parseKmlFile(file: File, villageId: string): Promise<impor
   const formData = new FormData();
   formData.append('file', file);
   formData.append('villageId', villageId);
-  const response = await fetch(`${API_BASE_URL}/admin/import/kml/parse`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/import/kml/parse`, {
     method: 'POST',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
     body: formData,
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -59,9 +70,9 @@ export async function commitKmlImport(
   data: import('./kmlTypes').ParsedKmlImport,
   options?: import('./kmlTypes').KmlCommitOptions,
 ): Promise<import('./kmlTypes').KmlCommitSummary> {
-  const response = await fetch(`${API_BASE_URL}/admin/import/kml/commit`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/import/kml/commit`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ data, options }),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -93,9 +104,9 @@ export async function updateVillageBasicInfo(
   villageId: string,
   input: VillageBasicInfoInput,
 ): Promise<VillageBasicInfoResult> {
-  const response = await fetch(`${API_BASE_URL}/admin/villages/${villageId}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/villages/${villageId}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -105,9 +116,9 @@ export async function updateVillageBasicInfo(
 export async function uploadVillageCoverImage(villageId: string, file: File): Promise<{ coverUrl: string }> {
   const formData = new FormData();
   formData.append('file', file);
-  const response = await fetch(`${API_BASE_URL}/admin/villages/${villageId}/cover-image`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/villages/${villageId}/cover-image`, {
     method: 'POST',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
     body: formData,
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -115,9 +126,9 @@ export async function uploadVillageCoverImage(villageId: string, file: File): Pr
 }
 
 export async function removeVillageCoverImage(villageId: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/admin/villages/${villageId}/cover-image`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/villages/${villageId}/cover-image`, {
     method: 'DELETE',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
 }
@@ -166,8 +177,8 @@ export interface BoundaryPreviewResult {
 }
 
 export async function fetchAdminSites(villageId: string): Promise<AdminSite[]> {
-  const response = await fetch(`${API_BASE_URL}/admin/villages/${villageId}/sites`, {
-    headers: { 'x-admin-key': getAdminKey() },
+  const response = await adminFetch(`${API_BASE_URL}/admin/villages/${villageId}/sites`, {
+    headers: buildAdminAuthHeaders(),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
   return response.json();
@@ -182,9 +193,9 @@ export async function updateAdminSite(siteId: string, input: AdminSiteInput): Pr
   areaM2?: number;
   warnings?: string[];
 }> {
-  const response = await fetch(`${API_BASE_URL}/admin/sites/${siteId}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/sites/${siteId}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -192,9 +203,9 @@ export async function updateAdminSite(siteId: string, input: AdminSiteInput): Pr
 }
 
 export async function previewSiteBoundary(siteId: string, boundaryInput: string): Promise<BoundaryPreviewResult> {
-  const response = await fetch(`${API_BASE_URL}/admin/sites/${siteId}/boundary/preview`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/sites/${siteId}/boundary/preview`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ boundaryInput }),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -202,9 +213,9 @@ export async function previewSiteBoundary(siteId: string, boundaryInput: string)
 }
 
 export async function deleteSiteBoundary(siteId: string): Promise<{ id: string; kind: 'point' }> {
-  const response = await fetch(`${API_BASE_URL}/admin/sites/${siteId}/boundary`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/sites/${siteId}/boundary`, {
     method: 'DELETE',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
   return response.json();
@@ -213,9 +224,9 @@ export async function deleteSiteBoundary(siteId: string): Promise<{ id: string; 
 export async function uploadSiteCoverImage(siteId: string, file: File): Promise<{ url: string }> {
   const formData = new FormData();
   formData.append('file', file);
-  const response = await fetch(`${API_BASE_URL}/admin/sites/${siteId}/cover-image`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/sites/${siteId}/cover-image`, {
     method: 'POST',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
     body: formData,
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -223,9 +234,9 @@ export async function uploadSiteCoverImage(siteId: string, file: File): Promise<
 }
 
 export async function removeSiteCoverImage(siteId: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/admin/sites/${siteId}/cover-image`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/sites/${siteId}/cover-image`, {
     method: 'DELETE',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
 }
@@ -233,9 +244,9 @@ export async function removeSiteCoverImage(siteId: string): Promise<void> {
 export async function uploadSitePanoramaImage(siteId: string, file: File): Promise<{ url: string }> {
   const formData = new FormData();
   formData.append('file', file);
-  const response = await fetch(`${API_BASE_URL}/admin/sites/${siteId}/panorama-image`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/sites/${siteId}/panorama-image`, {
     method: 'POST',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
     body: formData,
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -243,9 +254,9 @@ export async function uploadSitePanoramaImage(siteId: string, file: File): Promi
 }
 
 export async function removeSitePanoramaImage(siteId: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/admin/sites/${siteId}/panorama-image`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/sites/${siteId}/panorama-image`, {
     method: 'DELETE',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
 }
@@ -319,8 +330,8 @@ export interface AdminHeritageBuildingInput {
 }
 
 export async function fetchAdminHeritageBuildings(villageId: string): Promise<AdminHeritageBuilding[]> {
-  const response = await fetch(`${API_BASE_URL}/admin/villages/${villageId}/heritage-buildings`, {
-    headers: { 'x-admin-key': getAdminKey() },
+  const response = await adminFetch(`${API_BASE_URL}/admin/villages/${villageId}/heritage-buildings`, {
+    headers: buildAdminAuthHeaders(),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
   return response.json();
@@ -330,9 +341,9 @@ export async function updateAdminHeritageBuilding(
   buildingId: string,
   input: AdminHeritageBuildingInput,
 ): Promise<{ id: string; name: string }> {
-  const response = await fetch(`${API_BASE_URL}/admin/heritage-buildings/${buildingId}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/heritage-buildings/${buildingId}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -347,9 +358,9 @@ export async function uploadHeritageBuildingPhoto(
   const formData = new FormData();
   formData.append('file', file);
   formData.append('kind', kind);
-  const response = await fetch(`${API_BASE_URL}/admin/heritage-buildings/${buildingId}/photos`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/heritage-buildings/${buildingId}/photos`, {
     method: 'POST',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
     body: formData,
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -367,9 +378,9 @@ export async function updateMediaItem(
   mediaId: string,
   input: { url: string; caption: string | null; attribution: string | null },
 ): Promise<AdminMediaItem> {
-  const response = await fetch(`${API_BASE_URL}/admin/media/${mediaId}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/media/${mediaId}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -377,9 +388,9 @@ export async function updateMediaItem(
 }
 
 export async function deleteMediaItem(mediaId: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/admin/media/${mediaId}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/media/${mediaId}`, {
     method: 'DELETE',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders(),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
 }
@@ -425,8 +436,8 @@ export interface GenericRow {
 }
 
 export async function fetchGenericEntities(): Promise<GenericEntityMeta[]> {
-  const response = await fetch(`${API_BASE_URL}/admin/generic-entities`, {
-    headers: { 'x-admin-key': getAdminKey() },
+  const response = await adminFetch(`${API_BASE_URL}/admin/generic-entities`, {
+    headers: buildAdminAuthHeaders(),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
   return response.json();
@@ -434,8 +445,8 @@ export async function fetchGenericEntities(): Promise<GenericEntityMeta[]> {
 
 export async function fetchGenericRows(entityKey: string, search?: string): Promise<GenericRow[]> {
   const query = search ? `?q=${encodeURIComponent(search)}` : '';
-  const response = await fetch(`${API_BASE_URL}/admin/generic/${entityKey}${query}`, {
-    headers: { 'x-admin-key': getAdminKey() },
+  const response = await adminFetch(`${API_BASE_URL}/admin/generic/${entityKey}${query}`, {
+    headers: buildAdminAuthHeaders(),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));
   return response.json();
@@ -446,9 +457,9 @@ export async function updateGenericRow(
   id: string,
   fields: Record<string, unknown>,
 ): Promise<GenericRow> {
-  const response = await fetch(`${API_BASE_URL}/admin/generic/${entityKey}/${id}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/generic/${entityKey}/${id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminKey() },
+    headers: buildAdminAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ fields }),
   });
   if (!response.ok) throw new Error(await readErrorMessage(response));

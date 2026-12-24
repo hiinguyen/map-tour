@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express from 'express';
-import { env } from './env.js';
+import { env, parseTrustProxy, type TrustProxySetting } from './env.js';
 import { sitesRouter } from './routes/sites.js';
 import { villagesRouter } from './routes/villages.js';
 import { routingRouter } from './routes/routing.js';
@@ -16,6 +16,19 @@ import { createAdminResourceExportsRouter } from './routes/adminResourceExports.
 import { adminApiCatalogRouter } from './routes/adminApiCatalog.js';
 import { createApiV1Router } from './routes/apiV1.js';
 import { createPublicSurveysRouter } from './routes/publicSurveys.js';
+import { gatewayContext } from './middleware/gatewayContext.js';
+import { privilegedActionAudit } from './middleware/adminAudit.js';
+import { createAuthenticateAdmin } from './middleware/authenticate.js';
+import { IamError, sendIamError } from './iam/errors.js';
+import type { KeyProvider } from './iam/keys.js';
+import type { MfaKeyProvider } from './iam/mfaCrypto.js';
+import { createAuthRouter } from './iam/routes/auth.js';
+import { createUsersRouter } from './iam/routes/users.js';
+import { createRolesRouter } from './iam/routes/roles.js';
+import { createAdminProfilesRouter } from './iam/routes/adminProfiles.js';
+import { createTenantsRouter } from './iam/routes/tenants.js';
+import { createAuditRouter } from './iam/routes/audit.js';
+import { createGovRouter } from './iam/routes/gov.js';
 
 export type LocalDatasetMode = 'ephemeral' | 'persistent';
 
@@ -26,6 +39,22 @@ export interface CreateAppOptions {
   apiV1RateLimitMax?: number;
   /** Injectable rate-limit window (ms) for /api/v1/* (default 60,000). */
   apiV1RateLimitWindowMs?: number;
+  /** Optional key provider override for IAM auth/users routers (e.g. integration tests). */
+  authKeyProvider?: KeyProvider;
+  /** Optional MFA AES-256-GCM key provider override (e.g. integration tests). */
+  authMfaKeyProvider?: MfaKeyProvider;
+  /** Optional controllable clock (ms) for deterministic TOTP step tests. */
+  authMfaNow?: () => number;
+  /** Optional CORS origin override for IAM routers. */
+  authCorsOrigin?: string;
+  /** Optional login rate-limit override for IAM auth router. */
+  authLoginRateLimitMax?: number;
+  /** Optional register rate-limit override for IAM auth router. */
+  authRegisterRateLimitMax?: number;
+  /** Optional MFA verify rate-limit override for IAM auth router. */
+  authMfaVerifyRateLimitMax?: number;
+  /** Optional Express `trust proxy` override (defaults to `parseTrustProxy(process.env.TRUST_PROXY)`). */
+  trustProxy?: TrustProxySetting;
 }
 
 export function resolveLocalDataset(raw: string | undefined): LocalDatasetMode | undefined {
@@ -37,6 +66,85 @@ export function resolveLocalDataset(raw: string | undefined): LocalDatasetMode |
 
 export function createApp(options?: CreateAppOptions): express.Express {
   const app = express();
+  const trustProxy =
+    options?.trustProxy !== undefined
+      ? options.trustProxy
+      : parseTrustProxy(process.env.TRUST_PROXY);
+  app.set('trust proxy', trustProxy);
+
+  // Gateway-equivalent boundary middleware MUST run first on every request:
+  // strips spoofed client identity headers and establishes a safe UUID X-Correlation-Id.
+  app.use(gatewayContext);
+
+  // IAM auth & user profile endpoints MUST be mounted BEFORE public /api/v1 (which uses
+  // CORS * and GET-only 405). These use CORS_ORIGIN + credentials: true and 32 KB JSON limit.
+  app.use(
+    '/api/v1/auth',
+    createAuthRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      mfaNow: options?.authMfaNow,
+      corsOrigin: options?.authCorsOrigin,
+      loginRateLimitMax: options?.authLoginRateLimitMax,
+      registerRateLimitMax: options?.authRegisterRateLimitMax,
+      mfaVerifyRateLimitMax: options?.authMfaVerifyRateLimitMax,
+    }),
+  );
+  app.use(
+    '/api/v1/users',
+    privilegedActionAudit,
+    createUsersRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      mfaNow: options?.authMfaNow,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/roles',
+    privilegedActionAudit,
+    createRolesRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/admin-profiles',
+    privilegedActionAudit,
+    createAdminProfilesRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/tenants',
+    privilegedActionAudit,
+    createTenantsRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/audit-events',
+    privilegedActionAudit,
+    createAuditRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
+  app.use(
+    '/api/v1/gov',
+    privilegedActionAudit,
+    createGovRouter({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+      corsOrigin: options?.authCorsOrigin,
+    }),
+  );
 
   // Public versioned read-only API v1 MUST be mounted BEFORE global cors() and admin routers:
   // it sets its own CORS (*, GET/HEAD/OPTIONS only, no credentials), rate limit, 404/405 envelope,
@@ -71,9 +179,18 @@ export function createApp(options?: CreateAppOptions): express.Express {
   app.use('/api', sitesRouter);
   app.use('/api', villagesRouter);
   app.use('/api', routingRouter);
-  // Public survey contribution API MUST be mounted before admin routers (which call
-  // router.use(requireAdminKey) on /api and would otherwise 401 public paths).
-  app.use('/api/public/surveys', createPublicSurveysRouter());
+  // Public survey contribution API MUST be mounted before admin routers (which enforce
+  // authenticateAdmin on /api and would otherwise 401 public paths).
+  app.use('/api/public/surveys', createPublicSurveysRouter({ keyProvider: options?.authKeyProvider }));
+  // Privileged-action audit + admin auth (Bearer JWT | transitional legacy x-admin-key)
+  app.use(
+    '/api',
+    privilegedActionAudit,
+    createAuthenticateAdmin({
+      keyProvider: options?.authKeyProvider,
+      mfaKeyProvider: options?.authMfaKeyProvider,
+    }),
+  );
   app.use('/api', adminRouter);
   app.use('/api', adminSitesRouter);
   app.use('/api', adminHeritageBuildingsRouter);
@@ -85,9 +202,13 @@ export function createApp(options?: CreateAppOptions): express.Express {
   app.use('/api', createAdminResourceExportsRouter({ maxExportRows: options?.maxExportRows }));
   app.use('/api', adminApiCatalogRouter);
 
-  // Shared body-parser error mapping across all JSON routes (Module 4.1 and pre-existing routes):
-  // maps oversized bodies and malformed JSON to 413/400 JSON instead of falling through to 500.
+  // Shared body-parser & IAM error mapping across all JSON routes:
   app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (error instanceof IamError) {
+      sendIamError(res, error.status, error.code, error.message, error.details);
+      return;
+    }
+
     const errorType =
       typeof error === 'object' && error !== null && 'type' in error
         ? (error as { type?: unknown }).type

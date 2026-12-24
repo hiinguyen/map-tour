@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,6 +15,8 @@ export const EVIDENCE_DIR = WRITE_COMMITTED_EVIDENCE
   : path.join(REPO_ROOT, 'map-tour/test-results/evidence/AT-41-11');
 export const E2E_KEY_FILE_PATH =
   process.env.E2E_ADMIN_KEY_FILE ?? path.join(os.tmpdir(), 'map-tour-e2e-admin-key.txt');
+export const E2E_OWNER_FILE_PATH =
+  process.env.E2E_OWNER_FILE ?? path.join(os.tmpdir(), 'map-tour-e2e-owner.txt');
 
 export const API_BASE = 'http://127.0.0.1:8787/api';
 
@@ -25,6 +28,150 @@ export function readAdminKey(): string {
     throw new Error(`Admin key file is empty: ${E2E_KEY_FILE_PATH}`);
   }
   return key;
+}
+
+export interface OwnerCredentials {
+  email: string;
+  password: string;
+  totpSecret: string;
+}
+
+export function readOwnerCredentials(): OwnerCredentials {
+  const raw = fs.readFileSync(E2E_OWNER_FILE_PATH, 'utf-8').trim();
+  if (raw.startsWith('{')) {
+    const parsed = JSON.parse(raw) as Partial<OwnerCredentials>;
+    if (!parsed.email || !parsed.password || !parsed.totpSecret) {
+      throw new Error(`Owner credentials JSON file is invalid: ${E2E_OWNER_FILE_PATH}`);
+    }
+    return {
+      email: parsed.email,
+      password: parsed.password,
+      totpSecret: parsed.totpSecret,
+    };
+  }
+  const [email, password, totpSecret = ''] = raw.split(/\r?\n/).map((line) => line.trim());
+  if (!email || !password) {
+    throw new Error(`Owner credentials file is invalid: ${E2E_OWNER_FILE_PATH}`);
+  }
+  return { email, password, totpSecret };
+}
+
+/**
+ * Tiny RFC 6238 TOTP (SHA-1, 6 digits, 30 s step) helper for E2E tests.
+ * `stepOffset` allows picking -1, 0, +1 within the server's ±1 window when multiple
+ * distinct steps are needed within the same 30 s wall-clock interval without sleeping.
+ */
+export function generateTotpCode(secretBase32: string, stepOffset = 0, nowMs = Date.now()): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = secretBase32.toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = 0;
+  let value = 0;
+  const bytes: number[] = [];
+  for (const ch of clean) {
+    const idx = alphabet.indexOf(ch);
+    if (idx < 0) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  const key = Buffer.from(bytes);
+  const counter = BigInt(Math.floor(nowMs / 1000 / 30) + stepOffset);
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(counter, 0);
+  const hmac = crypto.createHmac('sha1', key).update(msg).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const binCode =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return String(binCode % 1_000_000).padStart(6, '0');
+}
+
+/**
+ * Tracks the last TOTP step used per secret across E2E tests in the same worker so
+ * consecutive logins for the bootstrap Owner never collide on replay protection.
+ */
+const lastStepUsedBySecret = new Map<string, number>();
+
+export async function nextTotpCodeForSecret(secretBase32: string): Promise<string> {
+  const prev = lastStepUsedBySecret.get(secretBase32);
+  let currentStep = Math.floor(Date.now() / 1000 / 30);
+  let targetStep = currentStep - 1;
+  if (prev !== undefined && targetStep <= prev) {
+    targetStep = prev + 1;
+  }
+  while (targetStep > currentStep + 1) {
+    const waitUntilMs = (targetStep - 1) * 30_000 + 250;
+    const delay = Math.max(100, waitUntilMs - Date.now());
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    currentStep = Math.floor(Date.now() / 1000 / 30);
+  }
+  const stepOffset = targetStep - currentStep;
+  lastStepUsedBySecret.set(secretBase32, targetStep);
+  return generateTotpCode(secretBase32, stepOffset, currentStep * 30_000);
+}
+
+export async function apiLoginWithMfa(
+  request: APIRequestContext,
+  email: string,
+  password: string,
+  totpSecret?: string,
+): Promise<{ accessToken: string; user: { id: string; email: string }; mfaEnrollmentRequired?: boolean }> {
+  const res = await request.post(`${API_BASE}/v1/auth/login`, {
+    data: { email, password },
+  });
+  expect(res.status()).toBe(200);
+  const body = (await res.json()) as {
+    mfaRequired?: boolean;
+    challengeToken?: string;
+    accessToken?: string;
+    user?: { id: string; email: string };
+    mfaEnrollmentRequired?: boolean;
+  };
+  if (body.mfaRequired && body.challengeToken) {
+    if (!totpSecret) {
+      throw new Error(`MFA required for ${email}, but no totpSecret provided to apiLoginWithMfa`);
+    }
+    const code = await nextTotpCodeForSecret(totpSecret);
+    const verifyRes = await request.post(`${API_BASE}/v1/auth/mfa/verify`, {
+      data: { challengeToken: body.challengeToken, code },
+    });
+    expect(verifyRes.status()).toBe(200);
+    return (await verifyRes.json()) as { accessToken: string; user: { id: string; email: string } };
+  }
+  return {
+    accessToken: body.accessToken!,
+    user: body.user!,
+    mfaEnrollmentRequired: body.mfaEnrollmentRequired,
+  };
+}
+
+export async function completeMfaEnrollmentInUi(
+  page: Page,
+  currentPassword: string,
+): Promise<{ secretBase32: string; recoveryCodes: string[] }> {
+  await expect(page).toHaveURL(/\/tai-khoan\/bao-mat/);
+  await page.getByLabel('Mật khẩu hiện tại').fill(currentPassword);
+  await page.getByRole('button', { name: 'Bắt đầu thiết lập MFA' }).click();
+
+  await expect(page.getByTestId('mfa-qr-image')).toBeVisible({ timeout: 10_000 });
+  const secretBase32 = (await page.getByTestId('mfa-secret-base32').innerText()).trim();
+  const code = await nextTotpCodeForSecret(secretBase32);
+  await page.getByLabel('Mã xác thực (6 số)').fill(code);
+  await page.getByRole('button', { name: 'Xác nhận kích hoạt' }).click();
+
+  await expect(page.getByTestId('mfa-recovery-codes')).toBeVisible({ timeout: 10_000 });
+  const recoveryCodes = (await page.locator('[data-testid="mfa-recovery-codes"] code').allInnerTexts()).map(
+    (s) => s.trim(),
+  );
+  expect(recoveryCodes).toHaveLength(10);
+  await page.getByRole('button', { name: 'Tôi đã lưu mã khôi phục' }).click();
+  await expect(page.getByTestId('mfa-status-badge')).toHaveText('Đã bật');
+  return { secretBase32, recoveryCodes };
 }
 
 /**

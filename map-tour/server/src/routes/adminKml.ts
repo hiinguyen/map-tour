@@ -4,7 +4,8 @@ import { pool } from '../db.js';
 import { extractKmlText, parseKmlDocument, type SiteRecord } from '../lib/kmlParse.js';
 import { commitKmlImport } from '../lib/kmlCommit.js';
 import type { KmlCommitOptions, ParsedKmlImport } from '../lib/kmlTypes.js';
-import { requireAdminKey } from '../middleware/adminAuth.js';
+import { requirePermission } from '../iam/authorize.js';
+import { authenticateAdmin } from '../middleware/authenticate.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -13,9 +14,13 @@ const upload = multer({
 
 export const adminKmlRouter = Router();
 
-adminKmlRouter.use(requireAdminKey);
+adminKmlRouter.use(authenticateAdmin);
 
-adminKmlRouter.post('/admin/import/kml/parse', upload.single('file'), async (req, res, next) => {
+adminKmlRouter.post(
+  '/admin/import/kml/parse',
+  requirePermission('village.U'),
+  upload.single('file'),
+  async (req, res, next) => {
   try {
     if (!req.file) {
       res.status(400).json({ error: 'Thiếu file KML/KMZ (field "file")' });
@@ -88,7 +93,10 @@ adminKmlRouter.post('/admin/import/kml/parse', upload.single('file'), async (req
   }
 });
 
-adminKmlRouter.post('/admin/import/kml/commit', async (req, res, next) => {
+adminKmlRouter.post(
+  '/admin/import/kml/commit',
+  requirePermission('village.U'),
+  async (req, res, next) => {
   try {
     const parsed = req.body.data as ParsedKmlImport;
     const options = req.body.options as KmlCommitOptions | undefined;

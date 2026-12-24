@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router-dom';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './index.css';
 import { App } from './App';
+import { AuthProvider } from './context/AuthContext';
 import { clearLegacyContributionStorage } from './lib/contributionStorage';
 
 // Remove legacy localStorage key that previously persisted contribution resume secrets across sessions.
@@ -20,6 +21,8 @@ document.documentElement.classList.add('js');
 // "Loading..." forever because the aborted load never resolves or rejects.
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
-    <App />
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </BrowserRouter>,
 );

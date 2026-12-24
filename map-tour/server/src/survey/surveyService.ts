@@ -205,7 +205,14 @@ function toAdminRecordDto(
 
 export async function listSurveys(
   pool: Pool,
-  filters: { formKey?: string; villageId?: string; status?: string; source?: string; category?: string },
+  filters: {
+    formKey?: string;
+    villageId?: string;
+    status?: string;
+    source?: string;
+    category?: string;
+    allowedVillageIds?: string[];
+  },
 ): Promise<SurveySummaryDto[]> {
   const clauses: string[] = [];
   const params: unknown[] = [];
@@ -233,8 +240,20 @@ export async function listSurveys(
     if (!isUuid(filters.villageId)) {
       throw new SurveyHttpError(400, 'Thông tin làng lọc không hợp lệ.');
     }
+    if (
+      filters.allowedVillageIds !== undefined &&
+      !filters.allowedVillageIds.includes(filters.villageId)
+    ) {
+      return [];
+    }
     params.push(filters.villageId);
     clauses.push(`sr.village_id = $${params.length}`);
+  } else if (filters.allowedVillageIds !== undefined) {
+    if (filters.allowedVillageIds.length === 0) {
+      return [];
+    }
+    params.push(filters.allowedVillageIds);
+    clauses.push(`sr.village_id = ANY($${params.length}::uuid[])`);
   }
   if (filters.category !== undefined && filters.category !== '') {
     if (!isValidCategoryCodeFormat(filters.category)) {

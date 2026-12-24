@@ -6,6 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import { pool } from '../db.js';
 import { env } from '../env.js';
+import { signAccessToken } from '../iam/tokens.js';
+import { startIamTestServer } from '../test/iamTestHelper.js';
 import {
   FORBIDDEN_DISPLAY_NAME_CODE_REGEX,
   FORBIDDEN_DISPLAY_TEXT_REGEX,
@@ -1089,6 +1091,222 @@ describe('Public Survey Contribution API integration tests', () => {
       else process.env.SURVEY_RATE_LIMIT_CREATE = prevCreate;
       if (prevWrite === undefined) delete process.env.SURVEY_RATE_LIMIT_WRITE;
       else process.env.SURVEY_RATE_LIMIT_WRITE = prevWrite;
+    }
+  });
+
+  it('AT-IAM-05: links optional Bearer owner for ROLE_TOURIST/ROLE_RESIDENT/ROLE_MERCHANT only, preserves anonymous 201 on invalid/expired Bearer, ignores spoofed ids, and isolates /users/me/contributions', async () => {
+    const iamCtx = await startIamTestServer(pool);
+    const createdTenantIds: string[] = [];
+    const localSurveyIds: string[] = [];
+
+    try {
+      const tourist1 = await iamCtx.createUserWithToken({
+        prefix: 'contrib-t1',
+        businessRole: 'ROLE_TOURIST',
+      });
+      const tourist2 = await iamCtx.createUserWithToken({
+        prefix: 'contrib-t2',
+        businessRole: 'ROLE_TOURIST',
+      });
+      const resident = await iamCtx.createUserWithToken({
+        prefix: 'contrib-res',
+        businessRole: 'ROLE_RESIDENT',
+        residentVillageId: villageId,
+      });
+      // Merchant-only user (no tourist/resident role; ROLE_MERCHANT derived from active merchant tenant)
+      const merchantOnly = await iamCtx.createUserWithToken({
+        prefix: 'contrib-merch',
+      });
+      const merchantTenantRes = await pool.query<{ id: string }>(
+        `INSERT INTO tenants (kind, name, village_id, status, created_by)
+         VALUES ('merchant', 'Hộ KD Kiểm Thử Đóng Góp', $1, 'active', $2)
+         RETURNING id`,
+        [villageId, merchantOnly.userId],
+      );
+      createdTenantIds.push(merchantTenantRes.rows[0].id);
+      await pool.query(
+        `INSERT INTO tenant_memberships (tenant_id, user_id, member_role, status)
+         VALUES ($1, $2, 'owner', 'active')`,
+        [merchantTenantRes.rows[0].id, merchantOnly.userId],
+      );
+
+      // Tour-operator-only user (no tourist/resident/merchant role -> SRS Ch.8 empty cell -> must NOT link)
+      const tourOpOnly = await iamCtx.createUserWithToken({
+        prefix: 'contrib-tourop',
+      });
+      const tourOpTenantRes = await pool.query<{ id: string }>(
+        `INSERT INTO tenants (kind, name, village_id, status, created_by)
+         VALUES ('tour_operator', 'Lữ Hành Kiểm Thử', $1, 'active', $2)
+         RETURNING id`,
+        [villageId, tourOpOnly.userId],
+      );
+      createdTenantIds.push(tourOpTenantRes.rows[0].id);
+      await pool.query(
+        `INSERT INTO tenant_memberships (tenant_id, user_id, member_role, status)
+         VALUES ($1, $2, 'owner', 'active')`,
+        [tourOpTenantRes.rows[0].id, tourOpOnly.userId],
+      );
+
+      // Admin-only user (SYSTEM_ADMIN grant, no business roles -> must NOT link)
+      const adminOnly = await iamCtx.createUserWithToken({
+        prefix: 'contrib-adminonly',
+        adminGrant: { profileCode: 'SYSTEM_ADMIN', scopeType: 'global' },
+      });
+
+      // Expired access token (issued 5 min ago with 60s ttl -> expired beyond clockTolerance)
+      const keyMaterial = await iamCtx.keyProvider.getKeyMaterial();
+      const expiredToken = (
+        await signAccessToken({
+          userId: tourist1.userId,
+          sessionId: tourist1.sessionId,
+          roles: ['ROLE_TOURIST'],
+          keyMaterial,
+          nowSeconds: Math.floor(Date.now() / 1000) - 300,
+          ttlSeconds: 60,
+        })
+      ).token;
+
+      const postSurvey = async (
+        title: string,
+        headers: Record<string, string> = {},
+        extraBody: Record<string, unknown> = {},
+      ) => {
+        const res = await fetch(`${iamCtx.baseUrl}/api/public/surveys`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...headers },
+          body: JSON.stringify({
+            formKey: 'san_pham',
+            villageId,
+            title,
+            contributorName: 'Người đóng góp kiểm thử',
+            consent: true,
+            ...extraBody,
+          }),
+        });
+        expect(res.status).toBe(201);
+        const body = (await res.json()) as {
+          record: { id: string; revision: number };
+          token: string;
+        };
+        localSurveyIds.push(body.record.id);
+        return body;
+      };
+
+      const readContributorUserId = async (recordId: string): Promise<string | null> => {
+        const res = await pool.query<{ contributor_user_id: string | null }>(
+          'SELECT contributor_user_id FROM survey_records WHERE id = $1',
+          [recordId],
+        );
+        return res.rows[0]?.contributor_user_id ?? null;
+      };
+
+      // 1. Anonymous create (plus spoofed body & header ids) -> contributor_user_id IS NULL
+      const anonCreated = await postSurvey(
+        'Đóng góp ẩn danh AT-IAM-05',
+        { 'x-user-id': tourist1.userId, 'x-user-roles': 'ROLE_TOURIST' },
+        { contributorUserId: tourist1.userId, contributor_user_id: tourist1.userId, userId: tourist1.userId },
+      );
+      expect(await readContributorUserId(anonCreated.record.id)).toBeNull();
+
+      // 2. Valid ROLE_TOURIST Bearer -> linked + preserved across PUT save and POST submit
+      const touristCreated = await postSurvey(
+        'Đóng góp của du khách 1',
+        { Authorization: `Bearer ${tourist1.token}` },
+        { contributorUserId: tourist2.userId }, // body spoof ignored
+      );
+      expect(await readContributorUserId(touristCreated.record.id)).toBe(tourist1.userId);
+
+      const saveRes = await fetch(`${iamCtx.baseUrl}/api/public/surveys/${touristCreated.record.id}`, {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          'x-survey-token': touristCreated.token,
+          Authorization: `Bearer ${tourist2.token}`, // cannot hijack owner on update
+        },
+        body: JSON.stringify({
+          revision: touristCreated.record.revision,
+          title: 'Đóng góp của du khách 1 (đã lưu)',
+          answers: {},
+          restrictedAnswers: {},
+        }),
+      });
+      expect(saveRes.status).toBe(200);
+      const savedBody = (await saveRes.json()) as { revision: number };
+      expect(await readContributorUserId(touristCreated.record.id)).toBe(tourist1.userId);
+
+      const submitRes = await fetch(
+        `${iamCtx.baseUrl}/api/public/surveys/${touristCreated.record.id}/submit`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-survey-token': touristCreated.token,
+            Authorization: `Bearer ${tourist2.token}`,
+          },
+          body: JSON.stringify({ revision: savedBody.revision }),
+        },
+      );
+      expect(submitRes.status).toBe(200);
+      expect(await readContributorUserId(touristCreated.record.id)).toBe(tourist1.userId);
+
+      // 3. Valid ROLE_RESIDENT & ROLE_MERCHANT Bearer -> linked
+      const residentCreated = await postSurvey('Đóng góp của người dân', {
+        Authorization: `Bearer ${resident.token}`,
+      });
+      expect(await readContributorUserId(residentCreated.record.id)).toBe(resident.userId);
+
+      const merchantCreated = await postSurvey('Đóng góp của hộ kinh doanh', {
+        Authorization: `Bearer ${merchantOnly.token}`,
+      });
+      expect(await readContributorUserId(merchantCreated.record.id)).toBe(merchantOnly.userId);
+
+      // 4. Forged & expired Bearer -> still 201 anonymous (NOT 401, NOT linked)
+      const forgedCreated = await postSurvey('Đóng góp Bearer giả', {
+        Authorization: 'Bearer not-a-real-jwt-token',
+      });
+      expect(await readContributorUserId(forgedCreated.record.id)).toBeNull();
+
+      const expiredCreated = await postSurvey('Đóng góp Bearer hết hạn', {
+        Authorization: `Bearer ${expiredToken}`,
+      });
+      expect(await readContributorUserId(expiredCreated.record.id)).toBeNull();
+
+      // 5. ROLE_TOUR_OPERATOR-only & admin-only -> 201, NOT linked
+      const tourOpCreated = await postSurvey('Đóng góp từ lữ hành', {
+        Authorization: `Bearer ${tourOpOnly.token}`,
+      });
+      expect(await readContributorUserId(tourOpCreated.record.id)).toBeNull();
+
+      const adminCreated = await postSurvey('Đóng góp từ admin-only', {
+        Authorization: `Bearer ${adminOnly.token}`,
+      });
+      expect(await readContributorUserId(adminCreated.record.id)).toBeNull();
+
+      // 6. GET /api/v1/users/me/contributions returns ONLY caller's own records
+      const t1ListRes = await fetch(`${iamCtx.baseUrl}/api/v1/users/me/contributions`, {
+        headers: { Authorization: `Bearer ${tourist1.token}` },
+      });
+      expect(t1ListRes.status).toBe(200);
+      const t1Body = (await t1ListRes.json()) as {
+        items: Array<{ id: string; title: string; status: string }>;
+      };
+      expect(t1Body.items.map((i) => i.id)).toEqual([touristCreated.record.id]);
+      expect(t1Body.items[0].status).toBe('submitted');
+
+      const t2ListRes = await fetch(`${iamCtx.baseUrl}/api/v1/users/me/contributions`, {
+        headers: { Authorization: `Bearer ${tourist2.token}` },
+      });
+      expect(t2ListRes.status).toBe(200);
+      const t2Body = (await t2ListRes.json()) as { items: Array<{ id: string }> };
+      expect(t2Body.items).toEqual([]);
+    } finally {
+      if (localSurveyIds.length > 0) {
+        await pool.query('DELETE FROM survey_records WHERE id = ANY($1::uuid[])', [localSurveyIds]);
+      }
+      if (createdTenantIds.length > 0) {
+        await pool.query('DELETE FROM tenants WHERE id = ANY($1::uuid[])', [createdTenantIds]);
+      }
+      await iamCtx.cleanup();
     }
   });
 });

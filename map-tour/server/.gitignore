@@ -3,3 +3,6 @@ dist
 *.local
 .local-pg/
 private-uploads/
+*.pem
+admin-key.txt
+owner-credentials.txt

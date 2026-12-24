@@ -239,7 +239,7 @@ describe('Module 4.2 — API Catalog registry, router parity, OpenAPI 3.0.3 & st
 
     // Sanity check counts
     const counts = countApiCatalogByReadiness();
-    expect(counts.LIVE).toBeGreaterThanOrEqual(60);
+    expect(counts.LIVE).toBeGreaterThanOrEqual(95);
     expect(counts.BLOCKED).toBeGreaterThanOrEqual(6);
     expect(counts.PLANNED).toBeGreaterThanOrEqual(2);
   });

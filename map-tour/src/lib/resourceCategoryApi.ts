@@ -1,4 +1,4 @@
-import { getAdminKey } from './adminApi';
+import { adminFetch, buildAdminAuthHeaders } from './auth';
 import { SurveyApiError, toSurveyApiError } from './surveyClient';
 import type {
   CreateResourceCategoryInput,
@@ -12,11 +12,11 @@ import type {
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
 
 function adminHeaders(extra?: Record<string, string>): Record<string, string> {
-  return { 'x-admin-key': getAdminKey(), ...extra };
+  return buildAdminAuthHeaders(extra);
 }
 
 export async function createCategory(input: CreateResourceCategoryInput): Promise<ResourceCategoryNode> {
-  const response = await fetch(`${API_BASE_URL}/admin/resource-categories`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/resource-categories`, {
     method: 'POST',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
@@ -29,7 +29,7 @@ export async function updateCategory(
   code: string,
   input: UpdateResourceCategoryInput,
 ): Promise<ResourceCategoryNode> {
-  const response = await fetch(`${API_BASE_URL}/admin/resource-categories/${encodeURIComponent(code)}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/resource-categories/${encodeURIComponent(code)}`, {
     method: 'PATCH',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
@@ -42,7 +42,7 @@ export async function deactivateCategory(
   code: string,
   input: { revision: number; note?: string },
 ): Promise<ResourceCategoryToggleResultDto> {
-  const response = await fetch(
+  const response = await adminFetch(
     `${API_BASE_URL}/admin/resource-categories/${encodeURIComponent(code)}/deactivate`,
     {
       method: 'POST',
@@ -58,7 +58,7 @@ export async function reactivateCategory(
   code: string,
   input: { revision: number; note?: string },
 ): Promise<ResourceCategoryToggleResultDto> {
-  const response = await fetch(
+  const response = await adminFetch(
     `${API_BASE_URL}/admin/resource-categories/${encodeURIComponent(code)}/reactivate`,
     {
       method: 'POST',
@@ -81,7 +81,7 @@ export async function getCategoryImpact(
     params.set('parentCode', parentCode);
   }
   const query = params.toString() ? `?${params.toString()}` : '';
-  const response = await fetch(
+  const response = await adminFetch(
     `${API_BASE_URL}/admin/resource-categories/${encodeURIComponent(code)}/impact${query}`,
     { headers: adminHeaders() },
   );
@@ -90,7 +90,7 @@ export async function getCategoryImpact(
 }
 
 export async function getCategoryEvents(code: string): Promise<ResourceCategoryEventDto[]> {
-  const response = await fetch(
+  const response = await adminFetch(
     `${API_BASE_URL}/admin/resource-categories/${encodeURIComponent(code)}/events`,
     { headers: adminHeaders() },
   );

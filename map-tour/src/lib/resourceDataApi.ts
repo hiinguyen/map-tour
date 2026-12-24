@@ -1,4 +1,4 @@
-import { getAdminKey } from './adminApi';
+import { adminFetch, buildAdminAuthHeaders } from './auth';
 import {
   isUnauthorizedError,
   type ListResourcesQuery,
@@ -146,7 +146,7 @@ export interface ApiCatalogEntryDto {
   path: string;
   audience: string;
   auth: string;
-  authKind: 'none' | 'admin_key' | 'survey_token' | 'partner_key';
+  authKind: 'none' | 'admin_key' | 'survey_token' | 'partner_key' | 'bearer' | 'cookie_csrf';
   params: string;
   returns: string;
   statusCodes: string;
@@ -340,7 +340,7 @@ export { isUnauthorizedError };
 // =========================================================================
 
 function adminHeaders(extra?: Record<string, string>): Record<string, string> {
-  return { 'x-admin-key': getAdminKey(), ...extra };
+  return buildAdminAuthHeaders(extra);
 }
 
 /**
@@ -372,7 +372,7 @@ export async function downloadAuthenticatedFile(
   path: string,
   fallbackFilename: string,
 ): Promise<{ filename: string; size: number }> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await adminFetch(`${API_BASE_URL}${path}`, {
     method: 'GET',
     headers: adminHeaders(),
   });
@@ -404,7 +404,7 @@ export async function downloadAuthenticatedFile(
 // =========================================================================
 
 export async function fetchTemplateCatalog(): Promise<TemplateCatalogDto> {
-  const response = await fetch(`${API_BASE_URL}/admin/resource-templates`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/resource-templates`, {
     headers: adminHeaders(),
   });
   if (!response.ok) throw await toSurveyApiError(response);
@@ -463,7 +463,7 @@ export async function previewResourceImportFile(
   formData.append('file', file);
   formData.append('sourceName', sourceName.trim());
 
-  const response = await fetch(`${API_BASE_URL}/admin/resource-imports`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/resource-imports`, {
     method: 'POST',
     headers: adminHeaders(),
     body: formData,
@@ -481,7 +481,7 @@ export async function listImportBatches(params?: {
   if (params?.pageSize) qs.set('pageSize', String(params.pageSize));
   const suffix = qs.toString() ? `?${qs.toString()}` : '';
 
-  const response = await fetch(`${API_BASE_URL}/admin/resource-imports${suffix}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/resource-imports${suffix}`, {
     headers: adminHeaders(),
   });
   if (!response.ok) throw await toSurveyApiError(response);
@@ -491,7 +491,7 @@ export async function listImportBatches(params?: {
 export async function getImportBatchDetail(
   batchId: string,
 ): Promise<{ batch: ImportBatchDto; rows: ImportRowDto[] }> {
-  const response = await fetch(
+  const response = await adminFetch(
     `${API_BASE_URL}/admin/resource-imports/${encodeURIComponent(batchId)}`,
     { headers: adminHeaders() },
   );
@@ -503,7 +503,7 @@ export async function commitImportBatch(
   batchId: string,
   input: { acceptDuplicates?: number[]; acceptReview?: number[] },
 ): Promise<CommitImportResultDto> {
-  const response = await fetch(
+  const response = await adminFetch(
     `${API_BASE_URL}/admin/resource-imports/${encodeURIComponent(batchId)}/commit`,
     {
       method: 'POST',
@@ -519,7 +519,7 @@ export async function commitImportBatch(
 }
 
 export async function cancelImportBatch(batchId: string): Promise<{ batch: ImportBatchDto }> {
-  const response = await fetch(
+  const response = await adminFetch(
     `${API_BASE_URL}/admin/resource-imports/${encodeURIComponent(batchId)}/cancel`,
     {
       method: 'POST',
@@ -564,7 +564,7 @@ export async function downloadResourcesExport(
 // =========================================================================
 
 export async function fetchApiCatalogJson(): Promise<ApiCatalogJsonDto> {
-  const response = await fetch(`${API_BASE_URL}/admin/api-catalog.json`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/api-catalog.json`, {
     headers: adminHeaders(),
   });
   if (!response.ok) throw await toSurveyApiError(response);

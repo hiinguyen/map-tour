@@ -1,4 +1,4 @@
-import { getAdminKey } from './adminApi';
+import { adminFetch, buildAdminAuthHeaders } from './auth';
 import { SurveyApiError, toSurveyApiError } from './surveyClient';
 import type {
   FormDef,
@@ -15,11 +15,11 @@ export { SurveyApiError } from './surveyClient';
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
 
 function adminHeaders(extra?: Record<string, string>): Record<string, string> {
-  return { 'x-admin-key': getAdminKey(), ...extra };
+  return buildAdminAuthHeaders(extra);
 }
 
 export async function fetchSurveyForms(): Promise<FormDef[]> {
-  const response = await fetch(`${API_BASE_URL}/admin/surveys/forms`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/surveys/forms`, {
     headers: adminHeaders(),
   });
   if (!response.ok) throw await toSurveyApiError(response);
@@ -41,7 +41,7 @@ export async function fetchSurveys(filters?: {
   if (filters?.category) params.set('category', filters.category);
   const query = params.toString() ? `?${params.toString()}` : '';
 
-  const response = await fetch(`${API_BASE_URL}/admin/surveys${query}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/surveys${query}`, {
     headers: adminHeaders(),
   });
   if (!response.ok) throw await toSurveyApiError(response);
@@ -49,7 +49,7 @@ export async function fetchSurveys(filters?: {
 }
 
 export async function fetchResourceCategories(): Promise<ResourceCategoryCatalogueDto> {
-  const response = await fetch(`${API_BASE_URL}/admin/resource-categories`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/resource-categories`, {
     headers: adminHeaders(),
   });
   if (!response.ok) throw await toSurveyApiError(response);
@@ -60,7 +60,7 @@ export async function setSurveyCategories(
   id: string,
   input: SetSurveyCategoriesInput,
 ): Promise<SurveyRecordDto> {
-  const response = await fetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}/categories`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}/categories`, {
     method: 'PUT',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
@@ -70,7 +70,7 @@ export async function setSurveyCategories(
 }
 
 export async function fetchSurveyRecord(id: string): Promise<SurveyRecordDto> {
-  const response = await fetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}`, {
     headers: adminHeaders(),
   });
   if (!response.ok) throw await toSurveyApiError(response);
@@ -78,7 +78,7 @@ export async function fetchSurveyRecord(id: string): Promise<SurveyRecordDto> {
 }
 
 export async function saveSurveyDraft(id: string, input: SaveSurveyDraftInput): Promise<SurveyRecordDto> {
-  const response = await fetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
@@ -88,7 +88,7 @@ export async function saveSurveyDraft(id: string, input: SaveSurveyDraftInput): 
 }
 
 export async function fetchSurveyLinkOptions(id: string): Promise<SurveyLinkOptionsDto> {
-  const response = await fetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}/link-options`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}/link-options`, {
     headers: adminHeaders(),
   });
   if (!response.ok) throw await toSurveyApiError(response);
@@ -101,7 +101,7 @@ export async function reviewSurveyRecord(
   id: string,
   input: { revision: number; decision: ReviewDecision; note?: string },
 ): Promise<SurveyRecordDto> {
-  const response = await fetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}/review`, {
+  const response = await adminFetch(`${API_BASE_URL}/admin/surveys/${encodeURIComponent(id)}/review`, {
     method: 'POST',
     headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),

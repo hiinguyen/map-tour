@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { requireAdminKey } from '../middleware/adminAuth.js';
+import { requirePermission } from '../iam/authorize.js';
+import { anyScopeResolver } from '../iam/scopeResolvers.js';
+import { authenticateAdmin } from '../middleware/authenticate.js';
 import {
   DEFAULT_MAX_EXPORT_ROWS,
   prepareResourceExport,
@@ -26,27 +28,32 @@ export function createAdminResourceExportsRouter(
   const router = Router();
   const maxRows = options?.maxExportRows ?? DEFAULT_MAX_EXPORT_ROWS;
 
-  router.use(requireAdminKey);
+  router.use(authenticateAdmin);
 
-  router.get('/admin/resource-exports.xlsx', async (req, res, next) => {
-    try {
-      const prepared = await prepareResourceExport(
-        pool,
-        {
-          q: queryString(req.query.q),
-          village: queryString(req.query.village),
-          group: queryString(req.query.group),
-          category: queryString(req.query.category),
-          nature: queryString(req.query.nature),
-          status: queryString(req.query.status),
-          linked: queryString(req.query.linked),
-          updatedFrom: queryString(req.query.updatedFrom),
-          updatedTo: queryString(req.query.updatedTo),
-          sort: queryString(req.query.sort),
-          order: queryString(req.query.order),
-        },
-        { maxRows },
-      );
+  router.get(
+    '/admin/resource-exports.xlsx',
+    requirePermission('resource.E', anyScopeResolver),
+    async (req, res, next) => {
+      try {
+        const allowedVillageIds = req.scope && !req.scope.global ? req.scope.villageIds : undefined;
+        const prepared = await prepareResourceExport(
+          pool,
+          {
+            q: queryString(req.query.q),
+            village: queryString(req.query.village),
+            group: queryString(req.query.group),
+            category: queryString(req.query.category),
+            nature: queryString(req.query.nature),
+            status: queryString(req.query.status),
+            linked: queryString(req.query.linked),
+            updatedFrom: queryString(req.query.updatedFrom),
+            updatedTo: queryString(req.query.updatedTo),
+            sort: queryString(req.query.sort),
+            order: queryString(req.query.order),
+            allowedVillageIds,
+          },
+          { maxRows },
+        );
 
       res.status(200);
       res.setHeader('Content-Type', XLSX_MIME);

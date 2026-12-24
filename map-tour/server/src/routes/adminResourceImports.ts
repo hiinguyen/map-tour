@@ -1,7 +1,9 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
 import { pool } from '../db.js';
-import { requireAdminKey } from '../middleware/adminAuth.js';
+import { requirePermission } from '../iam/authorize.js';
+import { anyScopeResolver } from '../iam/scopeResolvers.js';
+import { authenticateAdmin } from '../middleware/authenticate.js';
 import { MAX_IMPORT_FILE_BYTES } from '../resourceImport/detect.js';
 import {
   cancelImportBatch,
@@ -76,31 +78,40 @@ function sendWorkbook(
 
 export const adminResourceImportsRouter = Router();
 
-adminResourceImportsRouter.use(requireAdminKey);
+adminResourceImportsRouter.use(authenticateAdmin);
 
 // =========================================================================
 // Excel template endpoints (§3.2)
 // =========================================================================
-adminResourceImportsRouter.get('/admin/resource-templates', async (_req, res, next) => {
-  try {
-    const catalog = await listAvailableTemplates(pool);
-    res.json(catalog);
-  } catch (error) {
-    handleSurveyError(error, res, next);
-  }
-});
+adminResourceImportsRouter.get(
+  '/admin/resource-templates',
+  requirePermission('resource.V', anyScopeResolver),
+  async (_req, res, next) => {
+    try {
+      const catalog = await listAvailableTemplates(pool);
+      res.json(catalog);
+    } catch (error) {
+      handleSurveyError(error, res, next);
+    }
+  },
+);
 
-adminResourceImportsRouter.get('/admin/resource-templates/general.xlsx', async (_req, res, next) => {
-  try {
-    const wb = await generateGeneralTemplate(pool);
-    sendWorkbook(res, wb);
-  } catch (error) {
-    handleSurveyError(error, res, next);
-  }
-});
+adminResourceImportsRouter.get(
+  '/admin/resource-templates/general.xlsx',
+  requirePermission('resource.V', anyScopeResolver),
+  async (_req, res, next) => {
+    try {
+      const wb = await generateGeneralTemplate(pool);
+      sendWorkbook(res, wb);
+    } catch (error) {
+      handleSurveyError(error, res, next);
+    }
+  },
+);
 
 adminResourceImportsRouter.get(
   '/admin/resource-templates/group/:group.xlsx',
+  requirePermission('resource.V', anyScopeResolver),
   async (req, res, next) => {
     try {
       const wb = await generateGroupTemplate(pool, req.params.group);
@@ -113,6 +124,7 @@ adminResourceImportsRouter.get(
 
 adminResourceImportsRouter.get(
   '/admin/resource-templates/category/:code.xlsx',
+  requirePermission('resource.V', anyScopeResolver),
   async (req, res, next) => {
     try {
       const wb = await generateCategoryTemplate(
@@ -127,24 +139,29 @@ adminResourceImportsRouter.get(
   },
 );
 
-adminResourceImportsRouter.get('/admin/resource-templates/sample.xlsx', async (req, res, next) => {
-  try {
-    const wb = await generateSampleTemplate(
-      pool,
-      queryString(req.query.rows),
-      queryString(req.query.group),
-    );
-    sendWorkbook(res, wb);
-  } catch (error) {
-    handleSurveyError(error, res, next);
-  }
-});
+adminResourceImportsRouter.get(
+  '/admin/resource-templates/sample.xlsx',
+  requirePermission('resource.V', anyScopeResolver),
+  async (req, res, next) => {
+    try {
+      const wb = await generateSampleTemplate(
+        pool,
+        queryString(req.query.rows),
+        queryString(req.query.group),
+      );
+      sendWorkbook(res, wb);
+    } catch (error) {
+      handleSurveyError(error, res, next);
+    }
+  },
+);
 
 // =========================================================================
 // Resource import endpoints (§3.2)
 // =========================================================================
 adminResourceImportsRouter.post(
   '/admin/resource-imports',
+  requirePermission('resource.C'),
   handleImportFileUpload,
   async (req, res, next) => {
     try {
@@ -152,7 +169,7 @@ adminResourceImportsRouter.post(
         res.status(400).json({ code: 'file_missing', error: 'Thiếu tệp nhập dữ liệu (field "file").' });
         return;
       }
-      const requestId = extractRequestId(req.headers['x-request-id']);
+      const requestId = extractRequestId(req.headers['x-request-id'], req.correlationId);
       const preview = await previewResourceImport(pool, {
         buffer: req.file.buffer,
         originalName: req.file.originalname,
@@ -166,38 +183,53 @@ adminResourceImportsRouter.post(
   },
 );
 
-adminResourceImportsRouter.get('/admin/resource-imports', async (req, res, next) => {
-  try {
-    const list = await listImportBatches(pool, {
-      page: queryString(req.query.page),
-      pageSize: queryString(req.query.pageSize),
-    });
-    res.json(list);
-  } catch (error) {
-    handleSurveyError(error, res, next);
-  }
-});
+adminResourceImportsRouter.get(
+  '/admin/resource-imports',
+  requirePermission('resource.C'),
+  async (req, res, next) => {
+    try {
+      const list = await listImportBatches(pool, {
+        page: queryString(req.query.page),
+        pageSize: queryString(req.query.pageSize),
+      });
+      res.json(list);
+    } catch (error) {
+      handleSurveyError(error, res, next);
+    }
+  },
+);
 
-adminResourceImportsRouter.get('/admin/resource-imports/:id', async (req, res, next) => {
-  try {
-    const detail = await getImportBatch(pool, req.params.id);
-    res.json(detail);
-  } catch (error) {
-    handleSurveyError(error, res, next);
-  }
-});
+adminResourceImportsRouter.get(
+  '/admin/resource-imports/:id',
+  requirePermission('resource.C'),
+  async (req, res, next) => {
+    try {
+      const detail = await getImportBatch(pool, req.params.id);
+      res.json(detail);
+    } catch (error) {
+      handleSurveyError(error, res, next);
+    }
+  },
+);
 
-adminResourceImportsRouter.post('/admin/resource-imports/:id/commit', async (req, res, next) => {
-  try {
-    const requestId = extractRequestId(req.headers['x-request-id']);
-    const result = await commitImportBatch(pool, req.params.id, req.body, requestId);
-    res.json(result);
-  } catch (error) {
-    handleSurveyError(error, res, next);
-  }
-});
+adminResourceImportsRouter.post(
+  '/admin/resource-imports/:id/commit',
+  requirePermission('resource.C'),
+  async (req, res, next) => {
+    try {
+      const requestId = extractRequestId(req.headers['x-request-id'], req.correlationId);
+      const result = await commitImportBatch(pool, req.params.id, req.body, requestId);
+      res.json(result);
+    } catch (error) {
+      handleSurveyError(error, res, next);
+    }
+  },
+);
 
-adminResourceImportsRouter.post('/admin/resource-imports/:id/cancel', async (req, res, next) => {
+adminResourceImportsRouter.post(
+  '/admin/resource-imports/:id/cancel',
+  requirePermission('resource.C'),
+  async (req, res, next) => {
   try {
     const result = await cancelImportBatch(pool, req.params.id);
     res.json(result);

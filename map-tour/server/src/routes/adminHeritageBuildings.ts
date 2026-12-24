@@ -5,7 +5,9 @@ import { Router } from 'express';
 import multer from 'multer';
 import { env } from '../env.js';
 import { pool } from '../db.js';
-import { requireAdminKey } from '../middleware/adminAuth.js';
+import { requirePermission } from '../iam/authorize.js';
+import { heritageBuildingVillageResolver, villageParamResolver } from '../iam/scopeResolvers.js';
+import { authenticateAdmin } from '../middleware/authenticate.js';
 import {
   addHeritageBuildingPhoto,
   listHeritageBuildingsForVillage,
@@ -47,18 +49,25 @@ const photoUpload = multer({
 
 export const adminHeritageBuildingsRouter = Router();
 
-adminHeritageBuildingsRouter.use(requireAdminKey);
+adminHeritageBuildingsRouter.use(authenticateAdmin);
 
-adminHeritageBuildingsRouter.get('/admin/villages/:villageId/heritage-buildings', async (req, res, next) => {
-  try {
-    const buildings = await listHeritageBuildingsForVillage(pool, req.params.villageId);
-    res.json(buildings);
-  } catch (error) {
-    next(error);
-  }
-});
+adminHeritageBuildingsRouter.get(
+  '/admin/villages/:villageId/heritage-buildings',
+  requirePermission('village.V', villageParamResolver('villageId')),
+  async (req, res, next) => {
+    try {
+      const buildings = await listHeritageBuildingsForVillage(pool, req.params.villageId);
+      res.json(buildings);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
-adminHeritageBuildingsRouter.patch('/admin/heritage-buildings/:id', async (req, res, next) => {
+adminHeritageBuildingsRouter.patch(
+  '/admin/heritage-buildings/:id',
+  requirePermission('village.U', heritageBuildingVillageResolver),
+  async (req, res, next) => {
   try {
     const { building, technicalDetails } = parseHeritageBuildingInput(req.body);
     const updated = await updateHeritageBuilding(pool, req.params.id, building, technicalDetails);
@@ -78,6 +87,7 @@ adminHeritageBuildingsRouter.patch('/admin/heritage-buildings/:id', async (req, 
 
 adminHeritageBuildingsRouter.post(
   '/admin/heritage-buildings/:id/photos',
+  requirePermission('village.U', heritageBuildingVillageResolver),
   (req, res, next) => {
     photoUpload.single('file')(req, res, (error: unknown) => {
       if (error) {

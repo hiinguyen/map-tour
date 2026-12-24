@@ -1094,6 +1094,7 @@ export interface ListResourcesFilters {
   order?: string;
   page?: string;
   pageSize?: string;
+  allowedVillageIds?: string[];
 }
 
 export interface BuiltResourceListQuery {
@@ -1176,8 +1177,20 @@ export async function buildResourceListQuery(
       return makeEmpty();
     }
     resolvedVillage = resolved;
+    if (
+      filters.allowedVillageIds !== undefined &&
+      !filters.allowedVillageIds.includes(resolved.id)
+    ) {
+      return makeEmpty();
+    }
     params.push(resolved.id);
     clauses.push(`r.village_id = $${params.length}`);
+  } else if (filters.allowedVillageIds !== undefined) {
+    if (filters.allowedVillageIds.length === 0) {
+      return makeEmpty();
+    }
+    params.push(filters.allowedVillageIds);
+    clauses.push(`r.village_id = ANY($${params.length}::uuid[])`);
   }
 
   if (filters.group !== undefined && filters.group !== '') {
@@ -1773,7 +1786,14 @@ export async function registerEntityAsResource(
 
 export async function listUnregisteredEntities(
   pool: Pool,
-  filters: { village?: string; entityType?: string; q?: string; page?: string; pageSize?: string },
+  filters: {
+    village?: string;
+    entityType?: string;
+    q?: string;
+    page?: string;
+    pageSize?: string;
+    allowedVillageIds?: string[];
+  },
 ): Promise<ListUnregisteredResultDto> {
   const { page, pageSize, offset } = parsePagination(filters.page, filters.pageSize, 50, 500);
 
@@ -1798,8 +1818,20 @@ export async function listUnregisteredEntities(
   const clauses: string[] = [];
 
   if (villageIdFilter) {
+    if (
+      filters.allowedVillageIds !== undefined &&
+      !filters.allowedVillageIds.includes(villageIdFilter)
+    ) {
+      return { items: [], total: 0, page, pageSize };
+    }
     params.push(villageIdFilter);
     clauses.push(`u.village_id = $${params.length}`);
+  } else if (filters.allowedVillageIds !== undefined) {
+    if (filters.allowedVillageIds.length === 0) {
+      return { items: [], total: 0, page, pageSize };
+    }
+    params.push(filters.allowedVillageIds);
+    clauses.push(`u.village_id = ANY($${params.length}::uuid[])`);
   }
   if (entityTypeFilter) {
     params.push(entityTypeFilter);
@@ -3106,12 +3138,22 @@ export async function findDuplicates(
     lat?: string;
     lng?: string;
     excludeId?: string;
+    allowedVillageIds?: string[];
   },
 ): Promise<{ items: DuplicateWarningDto[] }> {
   let villageId: string | null = null;
   if (params.village !== undefined && params.village !== '') {
     const resolved = await resolveVillageFilter(pool, params.village);
     villageId = resolved?.id ?? null;
+  }
+
+  if (params.allowedVillageIds !== undefined) {
+    if (params.allowedVillageIds.length === 0) {
+      return { items: [] };
+    }
+    if (villageId && !params.allowedVillageIds.includes(villageId)) {
+      return { items: [] };
+    }
   }
 
   let excludeId: string | null = null;
@@ -3123,13 +3165,18 @@ export async function findDuplicates(
   }
 
   const coords = parseCoordinatePair(params.lat, params.lng);
-  const items = await findDuplicateResourcesOnClient(pool, {
+  let items = await findDuplicateResourcesOnClient(pool, {
     name: params.name ?? null,
     villageId,
     lat: coords.lat,
     lng: coords.lng,
     excludeId,
   });
+
+  if (params.allowedVillageIds !== undefined) {
+    const allowedSet = new Set(params.allowedVillageIds);
+    items = items.filter((item) => allowedSet.has(item.villageId));
+  }
 
   return { items };
 }

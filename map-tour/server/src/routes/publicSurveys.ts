@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { pool } from '../db.js';
 import { env } from '../env.js';
+import type { KeyProvider } from '../iam/keys.js';
+import type { BusinessRoleCode } from '../iam/principal.js';
+import { authenticateBearer, authenticateBearerOptional } from '../middleware/authenticate.js';
 import { createFixedWindowRateLimiter } from '../middleware/rateLimit.js';
 import {
   addContributionMedia,
@@ -21,14 +24,31 @@ import { createEvidenceUploadMiddleware, handleSurveyError } from './surveyUploa
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 
+/**
+ * Business roles permitted to attribute public contributions to their account
+ * (`contribution.V@own` per SRS Ch.8 and ROLE_PERMISSION_MATRIX §3).
+ */
+const CONTRIBUTION_OWNER_ROLES = new Set<BusinessRoleCode>([
+  'ROLE_TOURIST',
+  'ROLE_RESIDENT',
+  'ROLE_MERCHANT',
+]);
+
+export interface PublicSurveysRouterOptions {
+  keyProvider?: KeyProvider;
+}
+
 function readSurveyTokenHeader(req: Request): string | undefined {
   // In-session write token is accepted strictly via the `x-survey-token` header — never via query string.
   return req.header('x-survey-token');
 }
 
-export function createPublicSurveysRouter(): Router {
+export function createPublicSurveysRouter(options?: PublicSurveysRouterOptions): Router {
   const router = Router();
   const handleEvidenceUpload = createEvidenceUploadMiddleware(env.surveyUploadsDir);
+  const optionalBearer = options?.keyProvider
+    ? authenticateBearer({ required: false, keyProvider: options.keyProvider })
+    : authenticateBearerOptional;
 
   const createLimiter = createFixedWindowRateLimiter({
     bucket: 'public_survey_create',
@@ -64,8 +84,18 @@ export function createPublicSurveysRouter(): Router {
     res.json(serializeFormsForApi(SURVEY_FORMS));
   });
 
-  router.post('/', createLimiter, async (req, res, next) => {
+  router.post('/', createLimiter, optionalBearer, async (req, res, next) => {
     try {
+      // Attribute ownership ONLY from a verified Bearer principal holding a Ch.8 C/V-own role.
+      // Never accept contributor_user_id / userId from request body or client headers.
+      let contributorUserId: string | null = null;
+      if (
+        req.principal?.kind === 'user' &&
+        req.principal.roles.some((role) => CONTRIBUTION_OWNER_ROLES.has(role))
+      ) {
+        contributorUserId = req.principal.userId;
+      }
+
       const result = await createContribution(pool, {
         formKey: req.body?.formKey,
         villageId: req.body?.villageId,
@@ -74,6 +104,7 @@ export function createPublicSurveysRouter(): Router {
         contributorContact: req.body?.contributorContact,
         consent: req.body?.consent,
         honeypot: req.body?.website,
+        contributorUserId,
       });
       res.status(201).json(result);
     } catch (error) {

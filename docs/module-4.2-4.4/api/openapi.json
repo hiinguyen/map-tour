@@ -4,7 +4,7 @@
     "title": "Map Tour — Danh mục API Tài nguyên Du lịch & Dữ liệu Làng",
     "version": "1.0.0",
     "description": "Phạm vi danh mục: chỉ các API liên quan 4.1–4.4 và dữ liệu làng/điểm; không phải toàn hệ thống.\n\nTài liệu sinh tự động từ sổ đăng ký API nguồn sự thật duy nhất. Các API đang tạm chặn hoặc dự kiến được liệt kê ở mục x-planned.",
-    "x-generated-at": "2026-11-27T12:11:58.150Z"
+    "x-generated-at": "2026-11-30T07:38:11.282Z"
   },
   "servers": [
     {
@@ -14,11 +14,17 @@
   ],
   "components": {
     "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Access token JWT (EdDSA / Ed25519) cấp bởi /api/v1/auth/login hoặc /api/v1/auth/refresh."
+      },
       "AdminKey": {
         "type": "apiKey",
         "in": "header",
         "name": "x-admin-key",
-        "description": "Khoá quản trị gửi qua header x-admin-key (ví dụ: x-admin-key: <ADMIN_KEY>)."
+        "description": "Khoá quản trị dùng chung (chế độ chuyển tiếp, chỉ cho /api/admin/* khi AUTH_LEGACY_ADMIN_KEY=enabled)."
       },
       "SurveyToken": {
         "type": "apiKey",
@@ -1976,6 +1982,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -2024,6 +2033,9 @@
         "x-api-id": "SRV-ADM-02",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -2083,6 +2095,9 @@
         "x-api-id": "SRV-ADM-03",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -2151,6 +2166,9 @@
         "x-api-id": "SRV-ADM-05",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -2252,6 +2270,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -2351,6 +2372,9 @@
         "x-api-id": "SRV-ADM-06",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -2452,6 +2476,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -2521,6 +2548,9 @@
         "x-api-id": "SRV-ADM-08",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -2628,6 +2658,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -2708,6 +2741,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -2787,6 +2823,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -2833,6 +2872,9 @@
         "x-api-id": "CAT-ADM-02",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -2912,6 +2954,9 @@
         "x-api-id": "CAT-ADM-03",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -3013,6 +3058,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -3112,6 +3160,9 @@
         "x-api-id": "CAT-ADM-05",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -3213,6 +3264,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -3293,6 +3347,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -3363,6 +3420,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -3430,6 +3490,9 @@
         "x-api-id": "RES-ADM-05",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -3510,6 +3573,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -3580,6 +3646,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -3638,6 +3707,9 @@
         "x-api-id": "RES-ADM-04",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -3728,6 +3800,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -3795,6 +3870,9 @@
         "x-api-id": "RES-ADM-07",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -3896,6 +3974,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -3995,6 +4076,9 @@
         "x-api-id": "RES-ADM-09",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -4096,6 +4180,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -4196,6 +4283,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -4294,6 +4384,9 @@
         "x-api-id": "RES-ADM-12",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -4411,6 +4504,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -4490,6 +4586,9 @@
         "x-api-id": "RES-ADM-14",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -4589,6 +4688,9 @@
         "x-api-id": "RES-ADM-15",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -4690,6 +4792,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -4760,6 +4865,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -4808,6 +4916,9 @@
         "x-api-id": "TPL-ADM-02",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -4858,6 +4969,9 @@
         "x-api-id": "TPL-ADM-03",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -4929,6 +5043,9 @@
         "x-api-id": "TPL-ADM-04",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -5021,6 +5138,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -5080,6 +5200,9 @@
         "x-api-id": "IMP-ADM-01",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -5164,6 +5287,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -5230,6 +5356,9 @@
         "x-api-id": "IMP-ADM-03",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -5300,6 +5429,9 @@
         "x-api-id": "IMP-ADM-04",
         "x-readiness": "LIVE",
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "AdminKey": []
           }
@@ -5401,6 +5533,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -5491,6 +5626,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -5566,6 +5704,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -5616,6 +5757,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -5665,6 +5809,9 @@
         "x-readiness": "LIVE",
         "security": [
           {
+            "BearerAuth": []
+          },
+          {
             "AdminKey": []
           }
         ],
@@ -5695,6 +5842,3847 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StandardError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/config": {
+      "get": {
+        "operationId": "get_IAM_AUTH_01",
+        "tags": [
+          "Xác thực & Phiên (IAM)"
+        ],
+        "summary": "Cấu hình xác thực công khai",
+        "description": "Trả về trạng thái mở đăng ký, chính sách MFA cho quản trị, chế độ khoá chuyển tiếp và thời hạn access token.\n\nGhi chú: Không lộ bí mật hay cấu hình nhạy cảm.",
+        "x-api-id": "IAM-AUTH-01",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON { registrationOpen, mfaRequiredForAdmins, legacyAdminKeyEnabled, accessTtlSeconds }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "get_IAM_AUTH_07",
+        "tags": [
+          "Xác thực & Phiên (IAM)"
+        ],
+        "summary": "Xem thông tin tài khoản và phạm vi hiện tại",
+        "description": "Trả về hồ sơ, vai trò, địa bàn cơ quan quản lý (nếu có) và tập quyền hiệu lực của phiên đăng nhập hiện tại.\n\nGhi chú: Đồng bộ với GET /api/v1/users/me; trả mfaEnrollmentRequired=true khi tài khoản quản trị chưa thiết lập MFA.",
+        "x-api-id": "IAM-AUTH-07",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { user: { id, email, fullName, phone, status, roles, adminProfiles, tenants, jurisdiction?, mfaEnabled, mfaEnrollmentRequired?, permissions }, mfaEnrollmentRequired? }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/jwks.json": {
+      "get": {
+        "operationId": "get_IAM_AUTH_02",
+        "tags": [
+          "Xác thực & Phiên (IAM)"
+        ],
+        "summary": "Bộ khoá công khai JWKS",
+        "description": "Công bố khoá công khai Ed25519 (EdDSA) để xác minh chữ ký JWT.\n\nGhi chú: Không bao giờ chứa thành phần bí mật d.",
+        "x-api-id": "IAM-AUTH-02",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON { keys: [{ kty, crv, x, kid, use, alg }] } (chỉ khoá công khai)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "post_IAM_AUTH_03",
+        "tags": [
+          "Xác thực & Phiên (IAM)"
+        ],
+        "summary": "Đăng ký tài khoản du khách hoặc người dân",
+        "description": "Tiếp nhận yêu cầu tạo tài khoản với vai trò ROLE_TOURIST hoặc ROLE_RESIDENT (gắn làng nghề), chống dò email tồn tại.\n\nGhi chú: Trả 202 giống hệt nhau giữa email mới và email đã tồn tại; tài khoản cũ không bị thay đổi. Người dùng đăng nhập bằng POST /api/v1/auth/login sau khi đăng ký.",
+        "x-api-id": "IAM-AUTH-03",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "202": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "post_IAM_AUTH_04",
+        "tags": [
+          "Xác thực & Phiên (IAM)"
+        ],
+        "summary": "Đăng nhập bằng email và mật khẩu",
+        "description": "Xác thực thông tin đăng nhập, kiểm tra khoá chống brute-force; trả thử thách MFA nếu đã bật TOTP hoặc cấp phiên đăng nhập.\n\nGhi chú: Tài khoản đã bật TOTP nhận challengeToken và không cấp cookie/token cho tới khi hoàn tất POST /api/v1/auth/mfa/verify.",
+        "x-api-id": "IAM-AUTH-04",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON { accessToken, expiresIn, user, mfaEnrollmentRequired? } hoặc { mfaRequired: true, challengeToken, expiresIn: 300 }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/verify": {
+      "post": {
+        "operationId": "post_IAM_AUTH_08",
+        "tags": [
+          "Xác thực & Phiên (IAM)"
+        ],
+        "summary": "Xác minh thử thách MFA (TOTP hoặc mã khôi phục)",
+        "description": "Hoàn tất đăng nhập bước 2 bằng mã TOTP 6 chữ số hoặc mã khôi phục dùng một lần, chống phát lại bước TOTP và cấp phiên đặc quyền.\n\nGhi chú: Thất bại cộng dồn vào giới hạn khoá tài khoản; mã khôi phục chỉ dùng một lần; bước TOTP đã dùng bị từ chối phát lại.",
+        "x-api-id": "IAM-AUTH-08",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON { accessToken, expiresIn, user } + cookie HttpOnly mt_refresh & cookie mt_csrf",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá giới hạn tần suất yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "post_IAM_AUTH_05",
+        "tags": [
+          "Xác thực & Phiên (IAM)"
+        ],
+        "summary": "Làm mới phiên và xoay vòng refresh token",
+        "description": "Cấp access token mới và xoay vòng refresh token; phát hiện dùng lại token cũ để thu hồi cả họ phiên.\n\nGhi chú: Phát hiện dùng lại refresh token sẽ thu hồi toàn bộ chuỗi phiên và ghi nhật ký auth.refresh_reuse. Không gia hạn thời gian không hoạt động (idle 30 phút) hay thời hạn tuyệt đối (8 giờ) của phiên quản trị.",
+        "x-api-id": "IAM-AUTH-05",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON { accessToken, expiresIn, user, mfaEnrollmentRequired? } + cookie mới",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "post_IAM_AUTH_06",
+        "tags": [
+          "Xác thực & Phiên (IAM)"
+        ],
+        "summary": "Đăng xuất phiên hiện tại",
+        "description": "Thu hồi phiên hiện tại trong CSDL và xoá cookie xác thực.\n\nGhi chú: Access token gắn với phiên bị thu hồi hết hiệu lực ngay lập tức.",
+        "x-api-id": "IAM-AUTH-06",
+        "x-readiness": "LIVE",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON { ok: true }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "operationId": "get_IAM_ME_01",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Xem hồ sơ và quyền hiện tại của tôi",
+        "description": "Trả về thông tin tài khoản, vai trò, hồ sơ quản trị, tenant và danh sách quyền có phạm vi của người đang đăng nhập.\n\nGhi chú: Không chấp nhận khoá quản trị dùng chung; trả mfaEnrollmentRequired=true khi tài khoản quản trị chưa kích hoạt MFA.",
+        "x-api-id": "IAM-ME-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { user: { id, email, fullName, phone, status, roles, adminProfiles, tenants, jurisdiction?, mfaEnabled, mfaEnrollmentRequired?, permissions }, mfaEnrollmentRequired? }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_IAM_ME_02",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Cập nhật hồ sơ cá nhân",
+        "description": "Cập nhật họ tên và số điện thoại của người đang đăng nhập.\n\nGhi chú: Không hỗ trợ đổi địa chỉ email qua endpoint này.",
+        "x-api-id": "IAM-ME-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { user }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/password": {
+      "post": {
+        "operationId": "post_IAM_ME_03",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Đổi mật khẩu cá nhân",
+        "description": "Xác minh mật khẩu hiện tại, lưu mật khẩu mới (Argon2id) và thu hồi toàn bộ phiên đăng nhập khác.\n\nGhi chú: Mật khẩu mới phải đạt chính sách độ dài 10–128 ký tự và không nằm trong danh sách mật khẩu phổ biến.",
+        "x-api-id": "IAM-ME-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { ok: true, revokedOtherSessions }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/sessions": {
+      "get": {
+        "operationId": "get_IAM_ME_04",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Danh sách phiên đăng nhập của tôi",
+        "description": "Liệt kê các phiên đang hoạt động của người đang đăng nhập kèm cờ phiên hiện tại.\n\nGhi chú: Không bao giờ trả về refresh token hoặc mã băm.",
+        "x-api-id": "IAM-ME-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [{ id, createdAt, lastUsedAt, idleExpiresAt, absoluteExpiresAt, ip, userAgent, current }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/sessions/revoke-all": {
+      "post": {
+        "operationId": "post_IAM_ME_05",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Đăng xuất mọi nơi (thu hồi toàn bộ phiên của tôi)",
+        "description": "Thu hồi ngay lập tức toàn bộ phiên đăng nhập của chính người dùng.\n\nGhi chú: Hiệu lực ngay lập tức trên mọi access token hiện hành.",
+        "x-api-id": "IAM-ME-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { ok: true, revokedCount }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/sessions/{id}/revoke": {
+      "post": {
+        "operationId": "post_IAM_ME_06",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Thu hồi một phiên đăng nhập của tôi",
+        "description": "Thu hồi phiên theo mã phiên thuộc sở hữu của người đang đăng nhập.\n\nGhi chú: Access token thuộc phiên bị thu hồi sẽ bị từ chối 401 ở request kế tiếp.",
+        "x-api-id": "IAM-ME-06",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { ok: true, sessionId }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/contributions": {
+      "get": {
+        "operationId": "get_IAM_ME_07",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Danh sách đóng góp khảo sát của tôi",
+        "description": "Xem tóm tắt trạng thái các phiếu khảo sát do chính tài khoản đang đăng nhập đóng góp.\n\nGhi chú: Chỉ trả thông tin tóm tắt của chủ tài khoản; không lộ ghi chú duyệt nội bộ hay tệp minh chứng.",
+        "x-api-id": "IAM-ME-07",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [{ id, formKey, title, villageName, status, submittedAt, updatedAt }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/mfa": {
+      "get": {
+        "operationId": "get_IAM_ME_08",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Xem trạng thái xác thực hai lớp (MFA) của tôi",
+        "description": "Trả về trạng thái bật/chờ kích hoạt TOTP, thời điểm tạo và số mã khôi phục còn lại.\n\nGhi chú: Không bao giờ trả khoá bí mật hay mã khôi phục.",
+        "x-api-id": "IAM-ME-08",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { enabled, status, required, createdAt, activatedAt, remainingRecoveryCodes }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/mfa/totp/setup": {
+      "post": {
+        "operationId": "post_IAM_ME_09",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Khởi tạo thiết lập TOTP (MFA)",
+        "description": "Xác minh mật khẩu hiện tại, tạo yếu tố TOTP ở trạng thái pending và trả otpauthUri + secretBase32 duy nhất một lần.\n\nGhi chú: Bí mật được mã hoá AES-256-GCM trong CSDL; từ chối 503 mfa_not_configured nếu thiếu khoá mã hoá.",
+        "x-api-id": "IAM-ME-09",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { otpauthUri, secretBase32 }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/mfa/totp/confirm": {
+      "post": {
+        "operationId": "post_IAM_ME_10",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Xác nhận kích hoạt TOTP và nhận mã khôi phục",
+        "description": "Xác minh mã TOTP 6 chữ số để kích hoạt MFA, nâng cấp phiên hiện tại, thu hồi mọi phiên khác và trả 10 mã khôi phục một lần duy nhất.\n\nGhi chú: 10 mã khôi phục chỉ hiển thị một lần duy nhất; mọi phiên đăng nhập khác bị thu hồi ngay.",
+        "x-api-id": "IAM-ME-10",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { recoveryCodes: string[], user }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/mfa/recovery-codes": {
+      "post": {
+        "operationId": "post_IAM_ME_11",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Tạo lại bộ mã khôi phục MFA",
+        "description": "Xác minh mã TOTP hiện tại, vô hiệu hoá toàn bộ mã khôi phục cũ và cấp 10 mã khôi phục mới.\n\nGhi chú: Bộ mã khôi phục cũ hết hiệu lực ngay lập tức.",
+        "x-api-id": "IAM-ME-11",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { recoveryCodes: string[] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/mfa/disable": {
+      "post": {
+        "operationId": "post_IAM_ME_12",
+        "tags": [
+          "Tài khoản cá nhân (IAM)"
+        ],
+        "summary": "Tự tắt MFA cho tài khoản thường",
+        "description": "Thu hồi TOTP và xoá mã khôi phục của tài khoản không có quyền quản trị sau khi xác nhận mật khẩu và mã TOTP.\n\nGhi chú: Tài khoản có quyền quản trị bị từ chối 409 mfa_required_for_admin.",
+        "x-api-id": "IAM-ME-12",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { ok: true }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "get_IAM_USR_01",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Tìm kiếm & liệt kê tài khoản người dùng",
+        "description": "Tra cứu tài khoản người dùng theo từ khoá không dấu, trạng thái, vai trò, hồ sơ quản trị hoặc tenant.\n\nGhi chú: Khoá quản trị dùng chung bị từ chối 401.",
+        "x-api-id": "IAM-USR-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items, total, page, pageSize }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}": {
+      "get": {
+        "operationId": "get_IAM_USR_02",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Xem chi tiết tài khoản người dùng",
+        "description": "Xem hồ sơ, vai trò nghiệp vụ, admin grant, thành viên tenant, tóm tắt phiên và 20 sự kiện audit gần nhất.\n\nGhi chú: Không bao giờ trả mật khẩu, băm mật khẩu hay refresh token.",
+        "x-api-id": "IAM-USR-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { user, roles, adminGrants, memberships, sessionSummary, recentAuditEvents }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/status": {
+      "post": {
+        "operationId": "post_IAM_USR_03",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Khoá, mở khoá, vô hiệu hoá hoặc kích hoạt lại tài khoản",
+        "description": "Thay đổi trạng thái tài khoản có ghi lý do, khoá lạc quan revision và thu hồi phiên ngay khi khoá/vô hiệu hoá.\n\nGhi chú: Chặn tự khoá và chặn khoá/vô hiệu hoá OWNER đang hoạt động cuối cùng (409 last_owner).",
+        "x-api-id": "IAM-USR-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { user }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/sessions/revoke-all": {
+      "post": {
+        "operationId": "post_IAM_USR_04",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Thu hồi toàn bộ phiên đăng nhập của người dùng",
+        "description": "Buộc đăng xuất ngay lập tức tất cả phiên của một tài khoản người dùng.\n\nGhi chú: Ghi nhật ký iam.sessions.revoke_all.",
+        "x-api-id": "IAM-USR-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { ok: true, revokedCount }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/roles": {
+      "post": {
+        "operationId": "post_IAM_USR_05",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Gán vai trò nghiệp vụ cho người dùng",
+        "description": "Gán vai trò ROLE_TOURIST, ROLE_RESIDENT (kèm villageId) hoặc ROLE_GOV_OFFICER (kèm villageIds và lý do) cho tài khoản.\n\nGhi chú: Bắt buộc reason tối thiểu 5 ký tự khi gán ROLE_GOV_OFFICER; không cho gán ROLE_MERCHANT, ROLE_TOUR_OPERATOR hay ROLE_ADMIN trực tiếp.",
+        "x-api-id": "IAM-USR-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON { user }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/roles/ROLE_GOV_OFFICER/jurisdiction": {
+      "put": {
+        "operationId": "put_IAM_USR_09",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Cập nhật địa bàn quản lý của cán bộ cơ quan quản lý",
+        "description": "Cập nhật danh sách làng nghề thuộc phạm vi quản lý của tài khoản có vai trò ROLE_GOV_OFFICER.\n\nGhi chú: Mảng villageIds rỗng đưa cán bộ về chỉ xem dữ liệu công khai; ghi nhật ký kiểm toán kèm danh sách địa bàn trước và sau.",
+        "x-api-id": "IAM-USR-09",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { user }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/roles/{role}/revoke": {
+      "post": {
+        "operationId": "post_IAM_USR_06",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Thu hồi vai trò nghiệp vụ của người dùng",
+        "description": "Thu hồi vai trò nghiệp vụ trực tiếp đang hoạt động của tài khoản.\n\nGhi chú: Ghi nhật ký iam.role.revoke kèm before/after.",
+        "x-api-id": "IAM-USR-06",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn role"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { user }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/admin-grants": {
+      "post": {
+        "operationId": "post_IAM_USR_07",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Cấp hồ sơ quyền quản trị (admin grant)",
+        "description": "Cấp hồ sơ quyền quản trị kèm phạm vi toàn hệ thống hoặc theo danh sách làng cho người dùng đang hoạt động.\n\nGhi chú: Chặn tự cấp cho chính mình; OWNER chỉ được cấp phạm vi global; quyền quản trị mới chỉ có hiệu lực sau phiên đăng nhập xác thực MFA mới.",
+        "x-api-id": "IAM-USR-07",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON { grant }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/admin-grants/{grantId}/revoke": {
+      "post": {
+        "operationId": "post_IAM_USR_08",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Thu hồi hồ sơ quyền quản trị (admin grant)",
+        "description": "Thu hồi ngay lập tức một bản ghi admin grant của người dùng.\n\nGhi chú: Chặn thu hồi OWNER đang hoạt động cuối cùng (409 last_owner); hiệu lực tức thì không cần đăng nhập lại.",
+        "x-api-id": "IAM-USR-08",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn grantId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { grant }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/mfa/reset": {
+      "post": {
+        "operationId": "post_IAM_USR_10",
+        "tags": [
+          "Quản trị người dùng & phân quyền (IAM)"
+        ],
+        "summary": "Đặt lại MFA của người dùng khác (chỉ OWNER)",
+        "description": "Thu hồi yếu tố TOTP, xoá mã khôi phục và thu hồi toàn bộ phiên đăng nhập của tài khoản đích kèm lý do kiểm toán.\n\nGhi chú: Không cho phép tự đặt lại MFA của chính mình; ghi nhật ký iam.mfa.reset.",
+        "x-api-id": "IAM-USR-10",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { ok: true, revokedFactors, revokedSessions }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roles": {
+      "get": {
+        "operationId": "get_IAM_ROL_01",
+        "tags": [
+          "Quản trị vai trò & hồ sơ quyền (IAM)"
+        ],
+        "summary": "Danh sách vai trò nghiệp vụ chuẩn và ROLE_ADMIN",
+        "description": "Trả về danh sách chỉ đọc 5 vai trò nghiệp vụ và ROLE_ADMIN kèm mô tả và tập quyền.\n\nGhi chú: Cố định 5 nhóm vai trò nghiệp vụ + ROLE_ADMIN.",
+        "x-api-id": "IAM-ROL-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [{ code, name, description, derived, permissions }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin-profiles": {
+      "get": {
+        "operationId": "get_IAM_PRF_01",
+        "tags": [
+          "Quản trị vai trò & hồ sơ quyền (IAM)"
+        ],
+        "summary": "Danh sách hồ sơ quyền quản trị (admin profiles)",
+        "description": "Liệt kê các hồ sơ quyền quản trị hệ thống và tuỳ biến kèm tập quyền và số lượng grant đang dùng.\n\nGhi chú: 5 hồ sơ hệ thống mặc định là bất biến.",
+        "x-api-id": "IAM-PRF-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [{ code, name, description, isSystem, status, revision, permissions, activeGrantCount }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_IAM_PRF_02",
+        "tags": [
+          "Quản trị vai trò & hồ sơ quyền (IAM)"
+        ],
+        "summary": "Tạo hồ sơ quyền quản trị tuỳ biến",
+        "description": "Tạo hồ sơ quyền tuỳ biến trong giới hạn trần phân quyền Admin và không chứa quyền cấu hình đặc quyền.\n\nGhi chú: Từ chối 400 dangerous_permission nếu chứa iam_grant.*, iam_profile.*, iam_user.U_admin.",
+        "x-api-id": "IAM-PRF-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON { profile }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin-profiles/{code}": {
+      "patch": {
+        "operationId": "patch_IAM_PRF_03",
+        "tags": [
+          "Quản trị vai trò & hồ sơ quyền (IAM)"
+        ],
+        "summary": "Cập nhật hồ sơ quyền quản trị tuỳ biến",
+        "description": "Cập nhật tên, mô tả hoặc tập quyền của hồ sơ tuỳ biến (có khoá lạc quan revision).\n\nGhi chú: Hồ sơ hệ thống trả 409 system_profile.",
+        "x-api-id": "IAM-PRF-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn code"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { profile }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin-profiles/{code}/archive": {
+      "post": {
+        "operationId": "post_IAM_PRF_04",
+        "tags": [
+          "Quản trị vai trò & hồ sơ quyền (IAM)"
+        ],
+        "summary": "Lưu trữ hồ sơ quyền quản trị tuỳ biến",
+        "description": "Chuyển hồ sơ tuỳ biến không còn grant hoạt động sang trạng thái archived.\n\nGhi chú: Từ chối 409 profile_in_use nếu vẫn còn admin grant đang hoạt động dùng hồ sơ này.",
+        "x-api-id": "IAM-PRF-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn code"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { profile }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin-profiles/{code}/restore": {
+      "post": {
+        "operationId": "post_IAM_PRF_05",
+        "tags": [
+          "Quản trị vai trò & hồ sơ quyền (IAM)"
+        ],
+        "summary": "Khôi phục hồ sơ quyền quản trị tuỳ biến",
+        "description": "Kích hoạt lại hồ sơ tuỳ biến từ trạng thái archived về active.\n\nGhi chú: Hồ sơ hệ thống trả 409 system_profile.",
+        "x-api-id": "IAM-PRF-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn code"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { profile }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants": {
+      "post": {
+        "operationId": "post_IAM_TEN_01",
+        "tags": [
+          "Quản lý đơn vị kinh doanh & lữ hành (Tenant)"
+        ],
+        "summary": "Đăng ký đơn vị kinh doanh hoặc lữ hành",
+        "description": "Người dùng đang hoạt động nộp hồ sơ đăng ký tenant (merchant hoặc tour_operator) ở trạng thái chờ duyệt.\n\nGhi chú: Giới hạn tối đa 3 hồ sơ pending mỗi người dùng; người đăng ký không tự kích hoạt được tenant.",
+        "x-api-id": "IAM-TEN-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON { tenant } (trạng thái pending, người tạo là owner pending)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "get_IAM_TEN_03",
+        "tags": [
+          "Quản lý đơn vị kinh doanh & lữ hành (Tenant)"
+        ],
+        "summary": "Danh sách toàn bộ đơn vị (quản trị)",
+        "description": "Liệt kê và lọc danh sách tenant theo trạng thái, loại hình và tên không dấu.\n\nGhi chú: Khoá quản trị dùng chung bị từ chối 401.",
+        "x-api-id": "IAM-TEN-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items, total, page, pageSize }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/mine": {
+      "get": {
+        "operationId": "get_IAM_TEN_02",
+        "tags": [
+          "Quản lý đơn vị kinh doanh & lữ hành (Tenant)"
+        ],
+        "summary": "Danh sách đơn vị (tenant) của tôi",
+        "description": "Liệt kê các đơn vị mà người đang đăng nhập là thành viên (pending hoặc active).\n\nGhi chú: Dùng cho người dùng theo dõi trạng thái xét duyệt đơn vị của mình.",
+        "x-api-id": "IAM-TEN-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [{ id, kind, name, status, myRole, myMembershipStatus }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{id}": {
+      "get": {
+        "operationId": "get_IAM_TEN_04",
+        "tags": [
+          "Quản lý đơn vị kinh doanh & lữ hành (Tenant)"
+        ],
+        "summary": "Xem chi tiết đơn vị (tenant)",
+        "description": "Thành viên xem hồ sơ đơn vị của mình; quản trị có tenant.V xem đầy đủ thông tin xét duyệt; người ngoài nhận 404.\n\nGhi chú: Chống IDOR chéo tenant: thành viên đơn vị khác luôn nhận 404.",
+        "x-api-id": "IAM-TEN-04",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { tenant }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_IAM_TEN_05",
+        "tags": [
+          "Quản lý đơn vị kinh doanh & lữ hành (Tenant)"
+        ],
+        "summary": "Cập nhật hồ sơ đơn vị (tenant)",
+        "description": "Chủ sở hữu/quản lý của đơn vị đang hoạt động hoặc quản trị có quyền tenant.U cập nhật thông tin đơn vị.\n\nGhi chú: Đơn vị bị đình chỉ (suspended) chặn mọi chỉnh sửa từ thành viên.",
+        "x-api-id": "IAM-TEN-05",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { tenant }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{id}/decision": {
+      "post": {
+        "operationId": "post_IAM_TEN_06",
+        "tags": [
+          "Quản lý đơn vị kinh doanh & lữ hành (Tenant)"
+        ],
+        "summary": "Phê duyệt, từ chối, đình chỉ hoặc kích hoạt lại đơn vị",
+        "description": "Quản trị ra quyết định vòng đời đơn vị; khi duyệt sẽ tự động kích hoạt tư cách owner và vai trò ROLE_MERCHANT/ROLE_TOUR_OPERATOR.\n\nGhi chú: Bắt buộc ghi chú khi reject hoặc suspend; đình chỉ lập tức vô hiệu hoá quyền @tenant của thành viên.",
+        "x-api-id": "IAM-TEN-06",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { tenant }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{id}/members": {
+      "get": {
+        "operationId": "get_IAM_TEN_07",
+        "tags": [
+          "Quản lý đơn vị kinh doanh & lữ hành (Tenant)"
+        ],
+        "summary": "Danh sách thành viên của đơn vị",
+        "description": "Liệt kê thành viên đơn vị với DTO tách biệt theo quyền riêng tư (collaborator không thấy email thành viên khác).\n\nGhi chú: Chống IDOR: người không thuộc đơn vị nhận 404; collaborator chỉ nhận họ tên và vai trò trong đơn vị.",
+        "x-api-id": "IAM-TEN-07",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [{ userId, fullName, email?, memberRole, status, joinedAt }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_IAM_TEN_08",
+        "tags": [
+          "Quản lý đơn vị kinh doanh & lữ hành (Tenant)"
+        ],
+        "summary": "Thêm thành viên vào đơn vị",
+        "description": "Mời người dùng đang hoạt động tham gia đơn vị với vai trò manager hoặc collaborator.\n\nGhi chú: Không cho phép gán vai trò owner qua endpoint này.",
+        "x-api-id": "IAM-TEN-08",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "JSON { member }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{id}/members/{userId}/revoke": {
+      "post": {
+        "operationId": "post_IAM_TEN_09",
+        "tags": [
+          "Quản lý đơn vị kinh doanh & lữ hành (Tenant)"
+        ],
+        "summary": "Thu hồi thành viên khỏi đơn vị",
+        "description": "Thu hồi tư cách thành viên của một người dùng trong đơn vị.\n\nGhi chú: Chặn thu hồi chủ sở hữu cuối cùng của đơn vị (409 last_tenant_owner); quản lý không thể thu hồi owner.",
+        "x-api-id": "IAM-TEN-09",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn userId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { ok: true, tenantId, userId }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc phiên bản dữ liệu (revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit-events": {
+      "get": {
+        "operationId": "get_IAM_AUD_01",
+        "tags": [
+          "Nhật ký kiểm toán (IAM)"
+        ],
+        "summary": "Tra cứu nhật ký kiểm toán bất biến",
+        "description": "Truy vấn nhật ký sự kiện bảo mật và thao tác quản trị (chỉ đọc, sắp xếp mới nhất trước).\n\nGhi chú: Bảng nhật ký chỉ thêm mới (append-only); không có endpoint sửa hoặc xoá.",
+        "x-api-id": "IAM-AUD-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items, total, page, pageSize }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gov/jurisdiction": {
+      "get": {
+        "operationId": "get_IAM_GOV_01",
+        "tags": [
+          "Cơ quan quản lý (IAM)"
+        ],
+        "summary": "Xem danh sách địa bàn làng nghề được phân công",
+        "description": "Trả về danh sách làng nghề thuộc phạm vi quản lý của cán bộ cơ quan quản lý đang đăng nhập.\n\nGhi chú: Trả 403 no_jurisdiction nếu cán bộ chưa có địa bàn; trả 403 forbidden cho vai trò khác kể cả quản trị viên.",
+        "x-api-id": "IAM-GOV-01",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { villages: [{ id, name, slug }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gov/tenants": {
+      "get": {
+        "operationId": "get_IAM_GOV_02",
+        "tags": [
+          "Cơ quan quản lý (IAM)"
+        ],
+        "summary": "Danh sách đơn vị kinh doanh & lữ hành đã duyệt trong địa bàn",
+        "description": "Cơ quan quản lý tra cứu chỉ đọc các đơn vị đã được duyệt (active) thuộc các làng nghề trong địa bàn quản lý.\n\nGhi chú: Không trả thông tin liên hệ hay danh tính thành viên; lọc villageId ngoài địa bàn trả 403 out_of_scope.",
+        "x-api-id": "IAM-GOV-02",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageSizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchQueryParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { items: [{ id, kind, name, village: { id, name, slug }, status, approvedAt, activeMemberCount }], total, page, pageSize }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số hoặc dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gov/tenants/{id}": {
+      "get": {
+        "operationId": "get_IAM_GOV_03",
+        "tags": [
+          "Cơ quan quản lý (IAM)"
+        ],
+        "summary": "Chi tiết đơn vị kinh doanh & lữ hành đã duyệt trong địa bàn",
+        "description": "Xem thông tin tóm tắt chỉ đọc của một đơn vị đã duyệt thuộc địa bàn quản lý.\n\nGhi chú: Đơn vị ngoài địa bàn hoặc chưa duyệt/đình chỉ/từ chối trả 404; không trả thông tin liên hệ hay danh tính thành viên.",
+        "x-api-id": "IAM-GOV-03",
+        "x-readiness": "LIVE",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Tham số đường dẫn id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON { tenant: { id, kind, name, village: { id, name, slug }, status, approvedAt, activeMemberCount } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai thông tin xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy dữ liệu yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi xử lý phía máy chủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiV1ErrorEnvelope"
                 }
               }
             }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminKeyGate } from '../components/AdminKeyGate';
 import { AdminNav } from '../components/AdminNav';
+import { useAuth } from '../context/AuthContext';
 import { fetchVillages } from '../lib/api';
 import { fetchResourceCategories, fetchSurveyForms, fetchSurveys, SurveyApiError } from '../lib/surveyApi';
 import type { FormDef, ResourceCategoryNode, SurveyStatus, SurveySummaryDto } from '../lib/surveyTypes';
@@ -58,13 +59,16 @@ function formatContributorCell(item: SurveySummaryDto): string {
 
 export function AdminSurveyListPage() {
   return (
-    <AdminKeyGate title="Hồ sơ người dân gửi">
+    <AdminKeyGate title="Hồ sơ người dân gửi" requiredPermission="contribution.V">
       <AdminSurveyListContent />
     </AdminKeyGate>
   );
 }
 
 function AdminSurveyListContent() {
+  const { hasPermission } = useAuth();
+  const canReview = hasPermission('contribution.A');
+  const canEdit = hasPermission('contribution.U');
   const [forms, setForms] = useState<FormDef[]>([]);
   const [villages, setVillages] = useState<Village[]>([]);
   const [categories, setCategories] = useState<ResourceCategoryNode[]>([]);
@@ -382,7 +386,11 @@ function AdminSurveyListContent() {
                       </td>
                       <td className="survey-table__action">
                         <Link className="survey-table__open-btn" to={`/admin/surveys/${item.id}`}>
-                          {item.status === 'submitted' ? 'Xem & duyệt' : 'Xem'}
+                          {item.status === 'submitted' && canReview
+                            ? 'Xem & duyệt'
+                            : item.status === 'submitted' && canEdit
+                              ? 'Xem & sửa'
+                              : 'Xem'}
                         </Link>
                       </td>
                     </tr>

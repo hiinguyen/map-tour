@@ -13,16 +13,22 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "survey:mapping": "tsx scripts/generate-survey-mapping.ts",
-    "api:catalog": "tsx scripts/generate-api-catalog.ts"
+    "api:catalog": "tsx scripts/generate-api-catalog.ts",
+    "iam:bootstrap-owner": "tsx scripts/bootstrap-owner.ts",
+    "iam:reset-mfa": "tsx scripts/reset-mfa.ts",
+    "iam:reset-password": "tsx scripts/reset-password.ts"
   },
   "dependencies": {
+    "argon2": "^0.45.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "exceljs": "^4.4.0",
     "express": "^4.21.2",
     "fast-xml-parser": "^5.11.1",
+    "jose": "^6.2.18",
     "jszip": "^3.10.2",
     "multer": "^2.2.0",
+    "otpauth": "9.5.2",
     "pg": "^8.13.1"
   },
   "devDependencies": {

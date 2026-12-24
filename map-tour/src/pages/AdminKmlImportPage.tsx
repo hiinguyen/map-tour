@@ -101,7 +101,7 @@ export function AdminKmlImportPage() {
     : 0;
 
   return (
-    <AdminKeyGate title="Nhập ranh giới từ KML/KMZ">
+    <AdminKeyGate title="Nhập ranh giới từ KML/KMZ" requiredPermission="village.U" requireGlobal>
       <div className="admin-import">
         <header className="admin-import__header">
           <h1>Nhập ranh giới từ KML/KMZ</h1>

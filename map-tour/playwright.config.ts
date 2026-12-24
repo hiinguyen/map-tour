@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const keyFilePath =
   process.env.E2E_ADMIN_KEY_FILE ?? path.join(os.tmpdir(), 'map-tour-e2e-admin-key.txt');
+const ownerFilePath =
+  process.env.E2E_OWNER_FILE ?? path.join(os.tmpdir(), 'map-tour-e2e-owner.txt');
 
 export default defineConfig({
   testDir: 'e2e',
@@ -31,7 +33,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `npm --prefix server run dev:local -- --ephemeral --key-file "${keyFilePath}"`,
+      command: `npm --prefix server run dev:local -- --ephemeral --key-file "${keyFilePath}" --owner-file "${ownerFilePath}"`,
       url: 'http://127.0.0.1:8787/api/health',
       timeout: 120_000,
       reuseExistingServer: false,
@@ -44,6 +46,9 @@ export default defineConfig({
         // verified in server integration tests with low env limits).
         SURVEY_RATE_LIMIT_CREATE: '200',
         SURVEY_RATE_LIMIT_WRITE: '2000',
+        AUTH_LOGIN_RATE_LIMIT_MAX: '200',
+        AUTH_REGISTER_RATE_LIMIT_MAX: '200',
+        AUTH_MFA_VERIFY_RATE_LIMIT_MAX: '200',
       },
     },
     {

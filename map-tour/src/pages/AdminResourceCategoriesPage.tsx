@@ -107,7 +107,7 @@ function getEventChangeRows(
 
 export function AdminResourceCategoriesPage() {
   return (
-    <AdminKeyGate title="Danh mục tài nguyên du lịch">
+    <AdminKeyGate title="Danh mục tài nguyên du lịch" requiredPermission="category.V" requireGlobal>
       <AdminResourceCategoriesContent />
     </AdminKeyGate>
   );

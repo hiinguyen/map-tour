@@ -135,7 +135,7 @@ export function VillageEditPage() {
   }
 
   return (
-    <AdminKeyGate title="Chỉnh sửa thông tin làng">
+    <AdminKeyGate title="Chỉnh sửa thông tin làng" requiredPermission="village.U">
       <div className="admin-import admin-village-edit">
         <header className="admin-import__header">
           <h1>Chỉnh sửa thông tin làng</h1>

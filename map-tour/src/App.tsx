@@ -76,6 +76,33 @@ const ContributeStartPage = lazy(() =>
 const ContributeWizardPage = lazy(() =>
   import('./pages/ContributeWizardPage').then((m) => ({ default: m.ContributeWizardPage })),
 );
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+);
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })),
+);
+const GovTenantsPage = lazy(() =>
+  import('./pages/GovTenantsPage').then((m) => ({ default: m.GovTenantsPage })),
+);
+const AdminUsersListPage = lazy(() =>
+  import('./pages/AdminUsersListPage').then((m) => ({ default: m.AdminUsersListPage })),
+);
+const AdminUserDetailPage = lazy(() =>
+  import('./pages/AdminUserDetailPage').then((m) => ({ default: m.AdminUserDetailPage })),
+);
+const AdminTenantsPage = lazy(() =>
+  import('./pages/AdminTenantsPage').then((m) => ({ default: m.AdminTenantsPage })),
+);
+const AdminRolesPage = lazy(() =>
+  import('./pages/AdminRolesPage').then((m) => ({ default: m.AdminRolesPage })),
+);
+const AdminAuditPage = lazy(() =>
+  import('./pages/AdminAuditPage').then((m) => ({ default: m.AdminAuditPage })),
+);
 
 export function App() {
   return (
@@ -91,6 +118,11 @@ export function App() {
       <Suspense fallback={<p className="app__route-loading">Đang tải...</p>}>
         <Routes>
           <Route path="/" element={<VillagesPortalPage />} />
+          <Route path="/dang-nhap" element={<LoginPage />} />
+          <Route path="/dang-ky" element={<RegisterPage />} />
+          <Route path="/tai-khoan" element={<AccountPage />} />
+          <Route path="/tai-khoan/bao-mat" element={<AccountPage initialTab="security" />} />
+          <Route path="/quan-ly/to-chuc" element={<GovTenantsPage />} />
           <Route path="/lang/:villageSlug" element={<VillageLayout />}>
             <Route index element={<HomePage />} />
             <Route path={APP_ROUTES.villageIntroduction} element={<VillageIntroductionPage />} />
@@ -123,6 +155,11 @@ export function App() {
           <Route path="/admin/resource-export" element={<AdminResourceExportPage />} />
           <Route path="/admin/resource-templates" element={<AdminResourceTemplatesPage />} />
           <Route path="/admin/api-catalog" element={<AdminApiCatalogPage />} />
+          <Route path="/admin/users" element={<AdminUsersListPage />} />
+          <Route path="/admin/users/:userId" element={<AdminUserDetailPage />} />
+          <Route path="/admin/tenants" element={<AdminTenantsPage />} />
+          <Route path="/admin/roles" element={<AdminRolesPage />} />
+          <Route path="/admin/audit" element={<AdminAuditPage />} />
         </Routes>
       </Suspense>
     </div>

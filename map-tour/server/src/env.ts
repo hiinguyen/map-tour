@@ -41,6 +41,86 @@ if (isPathInsideOrEqual(resourceUploadsDir, uploadsDir)) {
   );
 }
 
+function readPositiveInt(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function readBoolean(name: string, fallback: boolean): boolean {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  if (raw === 'true' || raw === '1') return true;
+  if (raw === 'false' || raw === '0') return false;
+  return fallback;
+}
+
+export type LegacyAdminKeyMode = 'enabled' | 'disabled';
+
+export function resolveLegacyAdminKeyMode(
+  raw: string | undefined,
+  adminImportKey: string | undefined,
+): LegacyAdminKeyMode {
+  if (!adminImportKey || adminImportKey.trim() === '') {
+    return 'disabled';
+  }
+  const normalized = raw?.trim().toLowerCase();
+  if (normalized === 'disabled') return 'disabled';
+  if (!normalized || normalized === 'enabled') return 'enabled';
+  return 'disabled';
+}
+
+export function resolveRegistrationOpen(
+  raw: string | undefined,
+  nodeEnv: string | undefined,
+): boolean {
+  const normalized = raw?.trim().toLowerCase();
+  if (normalized === 'true' || normalized === '1') return true;
+  if (normalized === 'false' || normalized === '0') return false;
+  return nodeEnv?.trim().toLowerCase() !== 'production';
+}
+
+export type TrustProxySetting = false | number | 'loopback';
+
+/**
+ * Parses TRUST_PROXY env variable for Express `trust proxy`:
+ * - unset or empty => `false` (never enabled by default)
+ * - `'loopback'` => `'loopback'`
+ * - non-negative integer hop count (e.g. `'1'`, `'2'`) => integer number
+ * - anything else (e.g. `'true'`, `'all'`, `'-1'`, `'1.5'`, `'foo'`) => startup error
+ */
+export function parseTrustProxy(raw: string | undefined): TrustProxySetting {
+  if (raw === undefined || raw.trim() === '') {
+    return false;
+  }
+  const trimmed = raw.trim();
+  if (trimmed === 'loopback') {
+    return 'loopback';
+  }
+  if (/^\d+$/.test(trimmed)) {
+    const parsed = Number.parseInt(trimmed, 10);
+    if (Number.isSafeInteger(parsed) && parsed >= 0) {
+      return parsed;
+    }
+  }
+  throw new Error(
+    `Invalid TRUST_PROXY value "${raw}". Expected unset, "loopback", or a non-negative integer hop count.`,
+  );
+}
+
+export function readDynamicPositiveInt(name: string, fallback: number): number {
+  return readPositiveInt(name, fallback);
+}
+
+export function getAuthAdminIdleSeconds(): number {
+  return readPositiveInt('AUTH_ADMIN_IDLE_SECONDS', 1800);
+}
+
+export function getAuthAdminAbsoluteSeconds(): number {
+  return readPositiveInt('AUTH_ADMIN_ABSOLUTE_SECONDS', 28800);
+}
+
 export const env = {
   postgresHost: process.env.POSTGRES_HOST ?? '127.0.0.1',
   postgresPort: Number(process.env.POSTGRES_PORT ?? 5432),
@@ -50,9 +130,29 @@ export const env = {
   apiPort: Number(process.env.API_PORT ?? 8787),
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   osrmUrl: process.env.OSRM_URL ?? 'http://osrm:5000',
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   // Shared-secret gate for /api/admin/* (Excel data import) — unset disables
   // those routes entirely rather than leaving them open by default.
   adminImportKey: process.env.ADMIN_IMPORT_KEY,
+  // IAM / Auth configuration (AT-IAM-01 / AT-IAM-06 / AT-IAM-07)
+  authJwtPrivateKeyFile: process.env.AUTH_JWT_PRIVATE_KEY_FILE?.trim() || undefined,
+  authMfaEncryptionKeyFile: process.env.AUTH_MFA_ENCRYPTION_KEY_FILE?.trim() || undefined,
+  authJwtIssuer: process.env.AUTH_JWT_ISSUER?.trim() || 'map-tour-iam',
+  authJwtAudience: process.env.AUTH_JWT_AUDIENCE?.trim() || 'map-tour-api',
+  authAccessTtlSeconds: readPositiveInt('AUTH_ACCESS_TTL_SECONDS', 600),
+  authRefreshIdleSeconds: readPositiveInt('AUTH_REFRESH_IDLE_SECONDS', 7 * 24 * 3600),
+  authRefreshAbsoluteSeconds: readPositiveInt('AUTH_REFRESH_ABSOLUTE_SECONDS', 30 * 24 * 3600),
+  authAdminIdleSeconds: readPositiveInt('AUTH_ADMIN_IDLE_SECONDS', 1800),
+  authAdminAbsoluteSeconds: readPositiveInt('AUTH_ADMIN_ABSOLUTE_SECONDS', 28800),
+  authCookieSecure: readBoolean('AUTH_COOKIE_SECURE', true),
+  authRegistrationOpen: resolveRegistrationOpen(
+    process.env.AUTH_REGISTRATION_OPEN,
+    process.env.NODE_ENV,
+  ),
+  authLegacyAdminKey: resolveLegacyAdminKeyMode(
+    process.env.AUTH_LEGACY_ADMIN_KEY,
+    process.env.ADMIN_IMPORT_KEY,
+  ),
   // Where admin-uploaded files (village cover images) land on disk. Defaults
   // next to the server so `npm run dev` works with zero config; production
   // should mount a persistent volume here (see compose.production.yml).

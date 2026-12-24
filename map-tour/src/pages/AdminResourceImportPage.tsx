@@ -57,7 +57,7 @@ const PREVIEW_OUTCOME_FILTERS: readonly ImportRowOutcome[] = [
 
 export function AdminResourceImportPage() {
   return (
-    <ResourceAdminGate title="Nhập tài nguyên du lịch">
+    <ResourceAdminGate title="Nhập tài nguyên du lịch" requiredPermission="resource.C" requireGlobal>
       {({ onUnauthorized }) => <AdminResourceImportContent onUnauthorized={onUnauthorized} />}
     </ResourceAdminGate>
   );
