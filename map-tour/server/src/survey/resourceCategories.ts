@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
-import type { FormKey } from './formTypes.js';
+import type { FieldError, FormKey } from './formTypes.js';
 
 export const MAX_SECONDARY_CATEGORIES = 3;
 export const MAX_CATEGORY_DEPTH = 6;
@@ -327,4 +327,227 @@ export function formatCategoryChangeNote(
     parts.push(`Phụ: ${secondary.map((s) => `${s.code} – ${s.name}`).join(', ')}`);
   }
   return parts.join('; ');
+}
+
+/**
+ * Walks parentCode links up to the level-1 root category code (e.g. '1' or '2').
+ * Uses tree structure rather than code prefix so it stays accurate after category moves.
+ */
+export function getCategoryRootCode(
+  byCode: ReadonlyMap<string, ResourceCategoryNodeDto>,
+  code: string,
+): string | null {
+  let current = byCode.get(code);
+  if (!current) return null;
+  const visited = new Set<string>();
+  while (current.parentCode !== null) {
+    if (visited.has(current.code)) break;
+    visited.add(current.code);
+    const parent = byCode.get(current.parentCode);
+    if (!parent) break;
+    current = parent;
+  }
+  return current.code;
+}
+
+export interface CategoryAssignmentValidationResult {
+  ok: true;
+  primary: string | null;
+  secondary: string[];
+}
+
+export interface CategoryAssignmentValidationFailure {
+  ok: false;
+  errorCode?: string;
+  message: string;
+  errors: FieldError[];
+}
+
+/**
+ * Shared validation for assigning 1 primary + up to 3 secondary leaf categories
+ * (used by Module 4.1 survey categories and Module 4.4 tourism resources).
+ * Relies on `catLookup.byCode.get(code).selectable` (computed recursively with
+ * active-ancestor checks in `listResourceCategories`). Already-assigned codes
+ * may be kept even if no longer selectable; newly assigned codes must be selectable.
+ */
+export function validateCategoryAssignmentSelection(
+  catLookup: {
+    byCode: ReadonlyMap<string, ResourceCategoryNodeDto>;
+    orderIndex: ReadonlyMap<string, number>;
+  },
+  input: { primary: unknown; secondary: unknown },
+  currentAssignedCodes: ReadonlySet<string>,
+  options?: {
+    requirePrimary?: boolean;
+    requirePrimaryFieldMessage?: string;
+    requirePrimarySummaryMessage?: string;
+  },
+): CategoryAssignmentValidationResult | CategoryAssignmentValidationFailure {
+  const errors: FieldError[] = [];
+  let errorCode: string | undefined;
+  let hasNotSelectableError = false;
+
+  let normalizedPrimary: string | null = null;
+  let primaryWasOmittedOrNull = false;
+
+  if (input.primary === null || input.primary === undefined) {
+    primaryWasOmittedOrNull = true;
+    normalizedPrimary = null;
+  } else if (typeof input.primary !== 'string') {
+    errors.push({
+      field: 'primary',
+      code: 'invalid_type',
+      message: 'Danh mục chính không hợp lệ',
+    });
+  } else {
+    const code = input.primary.trim();
+    if (code === '') {
+      primaryWasOmittedOrNull = true;
+      normalizedPrimary = null;
+    } else {
+      const node = catLookup.byCode.get(code);
+      if (!node) {
+        errors.push({
+          field: 'primary',
+          code: 'invalid_option',
+          message: `Danh mục chính: mã "${code}" không tồn tại trong danh mục tài nguyên`,
+        });
+      } else if (!node.isLeaf) {
+        errors.push({
+          field: 'primary',
+          code: 'invalid_option',
+          message: `Danh mục chính: mã "${code}" là mục nhóm, chỉ được chọn mục lá`,
+        });
+      } else if (!node.selectable && !currentAssignedCodes.has(code)) {
+        hasNotSelectableError = true;
+        errors.push({
+          field: 'primary',
+          code: 'category_not_selectable',
+          message: `Danh mục chính: mã "${code}" hiện không còn được phép chọn cho lần gán mới`,
+        });
+      } else {
+        normalizedPrimary = code;
+      }
+    }
+  }
+
+  const validSecondary: string[] = [];
+  let hasSecondaryEntries = false;
+
+  if (input.secondary === undefined || input.secondary === null) {
+    // treated as empty list
+  } else if (!Array.isArray(input.secondary)) {
+    errors.push({
+      field: 'secondary',
+      code: 'invalid_type',
+      message: 'Danh mục phụ: phải là danh sách mã danh mục',
+    });
+  } else {
+    hasSecondaryEntries = input.secondary.length > 0;
+    if (input.secondary.length > MAX_SECONDARY_CATEGORIES) {
+      errors.push({
+        field: 'secondary',
+        code: 'too_many_items',
+        message: `Danh mục phụ: chỉ được chọn tối đa ${MAX_SECONDARY_CATEGORIES} danh mục phụ`,
+      });
+    }
+    const seenSecondary = new Set<string>();
+    for (const item of input.secondary) {
+      if (typeof item !== 'string') {
+        errors.push({
+          field: 'secondary',
+          code: 'invalid_type',
+          message: 'Danh mục phụ: mỗi phần tử phải là chuỗi mã danh mục',
+        });
+        continue;
+      }
+      const code = item.trim();
+      let isDup = false;
+      if (seenSecondary.has(code)) {
+        errors.push({
+          field: 'secondary',
+          code: 'duplicate',
+          message: `Danh mục phụ: mã "${code}" bị lặp lại`,
+        });
+        isDup = true;
+      } else {
+        seenSecondary.add(code);
+      }
+      if (normalizedPrimary !== null && code === normalizedPrimary) {
+        errors.push({
+          field: 'secondary',
+          code: 'duplicate',
+          message: `Danh mục phụ: mã "${code}" trùng với danh mục chính`,
+        });
+        isDup = true;
+      }
+      const node = catLookup.byCode.get(code);
+      if (!node) {
+        errors.push({
+          field: 'secondary',
+          code: 'invalid_option',
+          message: `Danh mục phụ: mã "${code}" không tồn tại trong danh mục tài nguyên`,
+        });
+      } else if (!node.isLeaf) {
+        errors.push({
+          field: 'secondary',
+          code: 'invalid_option',
+          message: `Danh mục phụ: mã "${code}" là mục nhóm, chỉ được chọn mục lá`,
+        });
+      } else if (!node.selectable && !currentAssignedCodes.has(code)) {
+        hasNotSelectableError = true;
+        errors.push({
+          field: 'secondary',
+          code: 'category_not_selectable',
+          message: `Danh mục phụ: mã "${code}" hiện không còn được phép chọn cho lần gán mới`,
+        });
+      } else if (!isDup) {
+        validSecondary.push(code);
+      }
+    }
+  }
+
+  if (primaryWasOmittedOrNull && hasSecondaryEntries) {
+    errors.push({
+      field: 'primary',
+      code: 'required',
+      message: 'Danh mục chính: cần chọn danh mục chính trước khi thêm danh mục phụ',
+    });
+  }
+
+  if (primaryWasOmittedOrNull && options?.requirePrimary) {
+    errorCode = 'category_required';
+    errors.push({
+      field: 'primary',
+      code: 'required',
+      message:
+        options.requirePrimaryFieldMessage ??
+        'Danh mục chính: không được bỏ trống danh mục tài nguyên chính',
+    });
+  } else if (!errorCode && hasNotSelectableError) {
+    errorCode = 'category_not_selectable';
+  }
+
+  if (errors.length > 0) {
+    return {
+      ok: false,
+      errorCode,
+      message:
+        errorCode === 'category_required'
+          ? (options?.requirePrimarySummaryMessage ??
+            'Không được bỏ trống danh mục tài nguyên chính.')
+          : errorCode === 'category_not_selectable'
+            ? 'Danh mục tài nguyên đã ngừng sử dụng hoặc không được phép chọn cho lần gán mới.'
+            : 'Dữ liệu danh mục tài nguyên không hợp lệ.',
+      errors,
+    };
+  }
+
+  const orderedSecondary = [...validSecondary].sort(
+    (a, b) =>
+      (catLookup.orderIndex.get(a) ?? Number.MAX_SAFE_INTEGER) -
+      (catLookup.orderIndex.get(b) ?? Number.MAX_SAFE_INTEGER),
+  );
+
+  return { ok: true, primary: normalizedPrimary, secondary: orderedSecondary };
 }

@@ -368,23 +368,46 @@ describe('Migration 016: survey_records (expand-only)', () => {
     }
 
     // Dynamic idempotency + expand-only check: record counts & constraints before and after re-running 016
+    const migration020Path = path.join(MIGRATIONS_DIR, '020_tourism_resources.sql');
+    const has020 = await pool
+      .query<{ filename: string }>(
+        `SELECT filename FROM schema_migrations WHERE filename = '020_tourism_resources.sql'`,
+      )
+      .then((r) => (r.rowCount ?? 0) > 0);
+    const migration020Sql = has020 ? await fs.readFile(migration020Path, 'utf-8') : null;
+
     const countsBefore = await getTableRowCounts();
     const constraintsBefore = await getConstraintsForTables(['media', 'survey_records']);
     const surveyCountBefore = await pool.query<{ count: string }>('SELECT count(*)::text AS count FROM survey_records');
 
-    // Re-execute 016_survey_records.sql a second time on the same DB
-    await pool.query(sql);
+    try {
+      // Re-execute 016_survey_records.sql on the same DB; when 020 is present, re-apply 020
+      // afterward because 016 re-creates media_owner_entity_type_check with its own 8-value list.
+      await pool.query(sql);
+      const constraintsAfterFirst016 = await getConstraintsForTables(['media', 'survey_records']);
+      await pool.query(sql);
+      const constraintsAfterSecond016 = await getConstraintsForTables(['media', 'survey_records']);
+      expect(constraintsAfterSecond016).toEqual(constraintsAfterFirst016);
 
-    const countsAfter = await getTableRowCounts();
-    const constraintsAfter = await getConstraintsForTables(['media', 'survey_records']);
-    const surveyCountAfter = await pool.query<{ count: string }>('SELECT count(*)::text AS count FROM survey_records');
+      if (migration020Sql) {
+        await pool.query(migration020Sql);
+      }
 
-    expect(countsAfter).toEqual(countsBefore);
-    expect(constraintsAfter).toEqual(constraintsBefore);
-    expect(surveyCountAfter.rows[0].count).toBe(surveyCountBefore.rows[0].count);
-    // Sanity check that seeded legacy data is still intact
-    expect(countsAfter.villages).toBeGreaterThan(0);
-    expect(countsAfter.sites).toBeGreaterThan(0);
-    expect(countsAfter.media).toBeGreaterThan(0);
+      const countsAfter = await getTableRowCounts();
+      const constraintsAfter = await getConstraintsForTables(['media', 'survey_records']);
+      const surveyCountAfter = await pool.query<{ count: string }>('SELECT count(*)::text AS count FROM survey_records');
+
+      expect(countsAfter).toEqual(countsBefore);
+      expect(constraintsAfter).toEqual(constraintsBefore);
+      expect(surveyCountAfter.rows[0].count).toBe(surveyCountBefore.rows[0].count);
+      // Sanity check that seeded legacy data is still intact
+      expect(countsAfter.villages).toBeGreaterThan(0);
+      expect(countsAfter.sites).toBeGreaterThan(0);
+      expect(countsAfter.media).toBeGreaterThan(0);
+    } finally {
+      if (migration020Sql) {
+        await pool.query(migration020Sql);
+      }
+    }
   });
 });

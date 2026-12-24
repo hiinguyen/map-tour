@@ -24,6 +24,7 @@ export interface PgTestEnv {
   ADMIN_IMPORT_KEY: string;
   UPLOADS_DIR: string;
   SURVEY_UPLOADS_DIR: string;
+  RESOURCE_UPLOADS_DIR: string;
 }
 
 export interface PgHarness {
@@ -36,6 +37,7 @@ export interface PgHarness {
   adminImportKey: string;
   uploadsDir: string;
   surveyUploadsDir: string;
+  resourceUploadsDir: string;
   tempDir: string;
   appliedMigrations: string[];
   stop: () => Promise<void>;
@@ -166,10 +168,12 @@ export async function startPgHarness(): Promise<PgHarness> {
   const socketDir = path.join(tempDir, 's');
   const uploadsDir = path.join(tempDir, 'uploads');
   const surveyUploadsDir = path.join(tempDir, 'survey-uploads');
+  const resourceUploadsDir = path.join(tempDir, 'resource-uploads');
 
   await fs.mkdir(socketDir, { recursive: true });
   await fs.mkdir(uploadsDir, { recursive: true });
   await fs.mkdir(surveyUploadsDir, { recursive: true });
+  await fs.mkdir(resourceUploadsDir, { recursive: true });
 
   const pgLogs: string[] = [];
   const pg = new EmbeddedPostgres({
@@ -230,6 +234,7 @@ export async function startPgHarness(): Promise<PgHarness> {
       ADMIN_IMPORT_KEY: adminImportKey,
       UPLOADS_DIR: uploadsDir,
       SURVEY_UPLOADS_DIR: surveyUploadsDir,
+      RESOURCE_UPLOADS_DIR: resourceUploadsDir,
     };
 
     return {
@@ -242,6 +247,7 @@ export async function startPgHarness(): Promise<PgHarness> {
       adminImportKey,
       uploadsDir,
       surveyUploadsDir,
+      resourceUploadsDir,
       tempDir,
       appliedMigrations,
       stop,

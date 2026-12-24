@@ -121,6 +121,7 @@ async function main() {
     : await fs.mkdtemp(path.join(os.tmpdir(), 'mt-pgs-'));
   const uploadsDir = path.join(baseDir, 'uploads');
   const surveyUploadsDir = path.join(baseDir, 'survey-uploads');
+  const resourceUploadsDir = path.join(baseDir, 'resource-uploads');
   const keyFilePath = options.keyFile ?? path.join(baseDir, 'admin-key.txt');
   const credsPath = path.join(baseDir, 'db-credentials.json');
 
@@ -128,6 +129,7 @@ async function main() {
   await fs.mkdir(socketDir, { recursive: true });
   await fs.mkdir(uploadsDir, { recursive: true });
   await fs.mkdir(surveyUploadsDir, { recursive: true });
+  await fs.mkdir(resourceUploadsDir, { recursive: true });
 
   const hasExistingCluster = !options.ephemeral && (await pathExists(path.join(dataDir, 'PG_VERSION')));
   const creds = options.ephemeral
@@ -246,6 +248,7 @@ async function main() {
     process.env.ADMIN_IMPORT_KEY = adminKey;
     process.env.UPLOADS_DIR = uploadsDir;
     process.env.SURVEY_UPLOADS_DIR = surveyUploadsDir;
+    process.env.RESOURCE_UPLOADS_DIR = resourceUploadsDir;
     process.env.LOCAL_DATASET = options.ephemeral ? 'ephemeral' : 'persistent';
 
     const [{ createApp }, { pool }] = await Promise.all([

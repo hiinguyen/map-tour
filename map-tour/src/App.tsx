@@ -37,6 +37,15 @@ const AdminSurveyEditPage = lazy(() =>
 const AdminResourceCategoriesPage = lazy(() =>
   import('./pages/AdminResourceCategoriesPage').then((m) => ({ default: m.AdminResourceCategoriesPage })),
 );
+const AdminResourcesListPage = lazy(() =>
+  import('./pages/AdminResourcesListPage').then((m) => ({ default: m.AdminResourcesListPage })),
+);
+const AdminResourceCreatePage = lazy(() =>
+  import('./pages/AdminResourceCreatePage').then((m) => ({ default: m.AdminResourceCreatePage })),
+);
+const AdminResourceDetailPage = lazy(() =>
+  import('./pages/AdminResourceDetailPage').then((m) => ({ default: m.AdminResourceDetailPage })),
+);
 const VillageIntroductionPage = lazy(() =>
   import('./pages/VillageIntroductionPage').then((m) => ({ default: m.VillageIntroductionPage })),
 );
@@ -95,6 +104,9 @@ export function App() {
           <Route path="/admin/surveys" element={<AdminSurveyListPage />} />
           <Route path="/admin/surveys/:surveyId" element={<AdminSurveyEditPage />} />
           <Route path="/admin/resource-categories" element={<AdminResourceCategoriesPage />} />
+          <Route path="/admin/resources" element={<AdminResourcesListPage />} />
+          <Route path="/admin/resources/new" element={<AdminResourceCreatePage />} />
+          <Route path="/admin/resources/:resourceId" element={<AdminResourceDetailPage />} />
         </Routes>
       </Suspense>
     </div>
