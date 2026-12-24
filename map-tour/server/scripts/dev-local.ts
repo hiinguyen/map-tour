@@ -1,0 +1,278 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import type http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import EmbeddedPostgres from 'embedded-postgres';
+import { Client } from 'pg';
+import {
+  applyInitAndMigrations,
+  applyPendingMigrations,
+  getFreePort,
+} from '../src/test/pgHarness.js';
+
+const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
+const SERVER_ROOT = path.resolve(THIS_DIR, '..');
+const DEFAULT_PERSISTENT_DIR = path.join(SERVER_ROOT, '.local-pg');
+
+interface CliOptions {
+  ephemeral: boolean;
+  keyFile: string | null;
+  apiPort: number;
+}
+
+interface StoredDbCredentials {
+  user: string;
+  password: string;
+  database: string;
+}
+
+function parseCliArgs(argv: string[]): CliOptions {
+  let ephemeral = false;
+  let keyFile: string | null = null;
+  let apiPort = Number(process.env.API_PORT ?? 8787);
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--ephemeral') {
+      ephemeral = true;
+    } else if (arg === '--key-file' && argv[i + 1]) {
+      keyFile = path.resolve(argv[i + 1]);
+      i += 1;
+    } else if (arg.startsWith('--key-file=')) {
+      keyFile = path.resolve(arg.slice('--key-file='.length));
+    } else if (arg === '--port' && argv[i + 1]) {
+      apiPort = Number(argv[i + 1]);
+      i += 1;
+    } else if (arg.startsWith('--port=')) {
+      apiPort = Number(arg.slice('--port='.length));
+    }
+  }
+
+  if (!Number.isInteger(apiPort) || apiPort <= 0 || apiPort > 65535) {
+    throw new Error(`Invalid API port: ${apiPort}`);
+  }
+
+  return { ephemeral, keyFile, apiPort };
+}
+
+async function pathExists(targetPath: string): Promise<boolean> {
+  try {
+    await fs.access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function loadOrCreateAdminKey(keyFilePath: string, ephemeral: boolean): Promise<string> {
+  await fs.mkdir(path.dirname(keyFilePath), { recursive: true });
+  if (!ephemeral && (await pathExists(keyFilePath))) {
+    const existing = (await fs.readFile(keyFilePath, 'utf-8')).trim();
+    if (existing.length > 0) {
+      return existing;
+    }
+  }
+  const generated = crypto.randomBytes(24).toString('hex');
+  await fs.writeFile(keyFilePath, `${generated}\n`, { encoding: 'utf-8', mode: 0o600 });
+  return generated;
+}
+
+async function loadOrCreateDbCredentials(
+  credsPath: string,
+  hasExistingCluster: boolean,
+): Promise<StoredDbCredentials> {
+  if (hasExistingCluster && (await pathExists(credsPath))) {
+    const raw = await fs.readFile(credsPath, 'utf-8');
+    const parsed = JSON.parse(raw) as Partial<StoredDbCredentials>;
+    if (parsed.user && parsed.password && parsed.database) {
+      return {
+        user: parsed.user,
+        password: parsed.password,
+        database: parsed.database,
+      };
+    }
+  }
+
+  const suffix = crypto.randomBytes(4).toString('hex');
+  const creds: StoredDbCredentials = {
+    user: `mt_local_${suffix}`,
+    password: crypto.randomBytes(18).toString('hex'),
+    database: 'map_tour_local',
+  };
+  await fs.mkdir(path.dirname(credsPath), { recursive: true });
+  await fs.writeFile(credsPath, JSON.stringify(creds, null, 2), { encoding: 'utf-8', mode: 0o600 });
+  return creds;
+}
+
+async function main() {
+  const options = parseCliArgs(process.argv.slice(2));
+  const host = '127.0.0.1';
+  const pgPort = await getFreePort(host);
+
+  const baseDir = options.ephemeral
+    ? await fs.mkdtemp(path.join(os.tmpdir(), 'mt-local-'))
+    : DEFAULT_PERSISTENT_DIR;
+  const dataDir = path.join(baseDir, 'data');
+  // Keep Unix socket path short (< 107 bytes on Linux) by placing it under os.tmpdir()
+  const socketDir = options.ephemeral
+    ? path.join(baseDir, 's')
+    : await fs.mkdtemp(path.join(os.tmpdir(), 'mt-pgs-'));
+  const uploadsDir = path.join(baseDir, 'uploads');
+  const surveyUploadsDir = path.join(baseDir, 'survey-uploads');
+  const keyFilePath = options.keyFile ?? path.join(baseDir, 'admin-key.txt');
+  const credsPath = path.join(baseDir, 'db-credentials.json');
+
+  await fs.mkdir(baseDir, { recursive: true });
+  await fs.mkdir(socketDir, { recursive: true });
+  await fs.mkdir(uploadsDir, { recursive: true });
+  await fs.mkdir(surveyUploadsDir, { recursive: true });
+
+  const hasExistingCluster = !options.ephemeral && (await pathExists(path.join(dataDir, 'PG_VERSION')));
+  const creds = options.ephemeral
+    ? {
+        user: `mt_e2e_${crypto.randomBytes(4).toString('hex')}`,
+        password: crypto.randomBytes(18).toString('hex'),
+        database: 'map_tour_e2e',
+      }
+    : await loadOrCreateDbCredentials(credsPath, hasExistingCluster);
+
+  const adminKey = await loadOrCreateAdminKey(keyFilePath, options.ephemeral);
+
+  const pgLogs: string[] = [];
+  const pg = new EmbeddedPostgres({
+    databaseDir: dataDir,
+    port: pgPort,
+    user: creds.user,
+    password: creds.password,
+    persistent: !options.ephemeral,
+    initdbFlags: ['--encoding=UTF8'],
+    postgresFlags: ['-c', `listen_addresses=${host}`, '-k', socketDir],
+    onLog: (msg) => {
+      pgLogs.push(msg);
+    },
+    onError: (err) => {
+      pgLogs.push(err instanceof Error ? err.message : String(err));
+    },
+  });
+
+  let httpServer: http.Server | null = null;
+  let dbPoolEnd: (() => Promise<void>) | null = null;
+  let pgStarted = false;
+  let shuttingDown = false;
+
+  const cleanup = async (exitCode: number) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+
+    try {
+      if (httpServer) {
+        const srv = httpServer;
+        await new Promise<void>((resolve) => {
+          srv.close(() => resolve());
+          srv.closeAllConnections?.();
+        });
+      }
+      if (dbPoolEnd) {
+        await dbPoolEnd().catch(() => undefined);
+      }
+      if (pgStarted) {
+        await pg.stop().catch(() => undefined);
+      }
+    } finally {
+      if (options.ephemeral) {
+        await fs.rm(baseDir, { recursive: true, force: true }).catch(() => undefined);
+        if (options.keyFile) {
+          await fs.rm(options.keyFile, { force: true }).catch(() => undefined);
+        }
+      } else {
+        await fs.rm(socketDir, { recursive: true, force: true }).catch(() => undefined);
+      }
+      process.exit(exitCode);
+    }
+  };
+
+  // Replace embedded-postgres's competing async-exit-hook SIGINT/SIGTERM listeners so
+  // cleanup() always finishes stopping Postgres and removing the ephemeral temp dir
+  // before the process exits.
+  process.removeAllListeners('SIGINT');
+  process.removeAllListeners('SIGTERM');
+  process.on('SIGINT', () => {
+    void cleanup(0);
+  });
+  process.on('SIGTERM', () => {
+    void cleanup(0);
+  });
+
+  try {
+    if (!hasExistingCluster) {
+      await pg.initialise();
+      await pg.start();
+      pgStarted = true;
+      await pg.createDatabase(creds.database);
+    } else {
+      await pg.start();
+      pgStarted = true;
+    }
+
+    const client = new Client({
+      host,
+      port: pgPort,
+      database: creds.database,
+      user: creds.user,
+      password: creds.password,
+    });
+    await client.connect();
+    try {
+      if (!hasExistingCluster) {
+        await applyInitAndMigrations(client);
+      } else {
+        await applyPendingMigrations(client);
+      }
+    } finally {
+      await client.end();
+    }
+
+    // Set every required env var BEFORE importing app/env so production .env is never read
+    process.env.POSTGRES_HOST = host;
+    process.env.POSTGRES_PORT = String(pgPort);
+    process.env.POSTGRES_DB = creds.database;
+    process.env.POSTGRES_USER = creds.user;
+    process.env.POSTGRES_PASSWORD = creds.password;
+    process.env.API_PORT = String(options.apiPort);
+    process.env.CORS_ORIGIN = process.env.CORS_ORIGIN ?? 'http://127.0.0.1:5173';
+    process.env.OSRM_URL = process.env.OSRM_URL ?? 'http://127.0.0.1:5000';
+    process.env.ADMIN_IMPORT_KEY = adminKey;
+    process.env.UPLOADS_DIR = uploadsDir;
+    process.env.SURVEY_UPLOADS_DIR = surveyUploadsDir;
+    process.env.LOCAL_DATASET = options.ephemeral ? 'ephemeral' : 'persistent';
+
+    const [{ createApp }, { pool }] = await Promise.all([
+      import('../src/app.js'),
+      import('../src/db.js'),
+    ]);
+    dbPoolEnd = () => pool.end();
+
+    const app = createApp();
+    await new Promise<void>((resolve, reject) => {
+      const server = app.listen(options.apiPort, host, () => {
+        httpServer = server;
+        resolve();
+      });
+      server.on('error', reject);
+    });
+
+    console.log(`LOCAL API READY http://${host}:${options.apiPort}`);
+    console.log(`ADMIN KEY FILE: ${keyFilePath}`);
+  } catch (error) {
+    const tail = pgLogs.slice(-10).join('').trim();
+    console.error('dev-local failed:', error);
+    if (tail) {
+      console.error('--- embedded-postgres log ---\n' + tail);
+    }
+    await cleanup(1);
+  }
+}
+
+void main();

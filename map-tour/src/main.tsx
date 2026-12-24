@@ -3,6 +3,10 @@ import { BrowserRouter } from 'react-router-dom';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './index.css';
 import { App } from './App';
+import { clearLegacyContributionStorage } from './lib/contributionStorage';
+
+// Remove legacy localStorage key that previously persisted contribution resume secrets across sessions.
+clearLegacyContributionStorage();
 
 // Scroll-reveal hides its content until an IntersectionObserver releases it.
 // That has to be opt-in for scripted browsers only: without this flag the

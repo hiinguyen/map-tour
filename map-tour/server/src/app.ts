@@ -1,0 +1,78 @@
+import cors from 'cors';
+import express from 'express';
+import { env } from './env.js';
+import { sitesRouter } from './routes/sites.js';
+import { villagesRouter } from './routes/villages.js';
+import { routingRouter } from './routes/routing.js';
+import { adminRouter } from './routes/admin.js';
+import { adminSitesRouter } from './routes/adminSites.js';
+import { adminHeritageBuildingsRouter } from './routes/adminHeritageBuildings.js';
+import { adminGenericRouter } from './routes/adminGeneric.js';
+import { adminKmlRouter } from './routes/adminKml.js';
+import { adminSurveysRouter } from './routes/adminSurveys.js';
+import { createPublicSurveysRouter } from './routes/publicSurveys.js';
+
+export type LocalDatasetMode = 'ephemeral' | 'persistent';
+
+export function resolveLocalDataset(raw: string | undefined): LocalDatasetMode | undefined {
+  if (raw === 'ephemeral' || raw === 'persistent') {
+    return raw;
+  }
+  return undefined;
+}
+
+export function createApp(): express.Express {
+  const app = express();
+
+  app.use(cors({ origin: env.corsOrigin }));
+  // Module 4.1 survey payloads (e.g. 4.1.4 geo_points with labels) can legitimately exceed Express's
+  // default 100 KB limit; mount 1 MB JSON parsers on public and admin survey paths before the global
+  // parser so every other route keeps the default 100 KB limit unchanged.
+  app.use('/api/public/surveys', express.json({ limit: '1mb' }));
+  app.use('/api/admin/surveys', express.json({ limit: '1mb' }));
+  app.use(express.json());
+
+  app.get('/api/health', (_req, res) => {
+    const dataset = resolveLocalDataset(process.env.LOCAL_DATASET);
+    res.json(dataset ? { status: 'ok', dataset } : { status: 'ok' });
+  });
+  // Serves admin-uploaded files (village cover images) — mounted under /api so
+  // the existing "/api -> backend" proxy rule (vite.config.ts dev server,
+  // reverse proxy in production) covers it with no extra proxy config needed.
+  app.use('/api/uploads', express.static(env.uploadsDir));
+  app.use('/api', sitesRouter);
+  app.use('/api', villagesRouter);
+  app.use('/api', routingRouter);
+  // Public survey contribution API MUST be mounted before admin routers (which call
+  // router.use(requireAdminKey) on /api and would otherwise 401 public paths).
+  app.use('/api/public/surveys', createPublicSurveysRouter());
+  app.use('/api', adminRouter);
+  app.use('/api', adminSitesRouter);
+  app.use('/api', adminHeritageBuildingsRouter);
+  app.use('/api', adminGenericRouter);
+  app.use('/api', adminKmlRouter);
+  app.use('/api', adminSurveysRouter);
+
+  // Shared body-parser error mapping across all JSON routes (Module 4.1 and pre-existing routes):
+  // maps oversized bodies and malformed JSON to 413/400 JSON instead of falling through to 500.
+  app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    const errorType =
+      typeof error === 'object' && error !== null && 'type' in error
+        ? (error as { type?: unknown }).type
+        : undefined;
+
+    if (errorType === 'entity.too.large') {
+      res.status(413).json({ error: 'Dữ liệu gửi lên quá lớn.' });
+      return;
+    }
+    if (errorType === 'entity.parse.failed') {
+      res.status(400).json({ error: 'Dữ liệu JSON không hợp lệ.' });
+      return;
+    }
+
+    console.error('Unhandled API error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  });
+
+  return app;
+}

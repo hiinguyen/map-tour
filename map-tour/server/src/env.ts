@@ -15,6 +15,23 @@ function required(name: string): string {
   return value;
 }
 
+const serverRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const uploadsDir = path.resolve(process.env.UPLOADS_DIR ?? path.join(serverRootDir, 'uploads'));
+const surveyUploadsDir = path.resolve(
+  process.env.SURVEY_UPLOADS_DIR ?? path.join(serverRootDir, 'private-uploads/surveys'),
+);
+
+function isPathInsideOrEqual(candidate: string, parent: string): boolean {
+  const rel = path.relative(parent, candidate);
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+if (isPathInsideOrEqual(surveyUploadsDir, uploadsDir)) {
+  throw new Error(
+    `SURVEY_UPLOADS_DIR (${surveyUploadsDir}) must not be inside or equal to public UPLOADS_DIR (${uploadsDir})`,
+  );
+}
+
 export const env = {
   postgresHost: process.env.POSTGRES_HOST ?? '127.0.0.1',
   postgresPort: Number(process.env.POSTGRES_PORT ?? 5432),
@@ -30,5 +47,7 @@ export const env = {
   // Where admin-uploaded files (village cover images) land on disk. Defaults
   // next to the server so `npm run dev` works with zero config; production
   // should mount a persistent volume here (see compose.production.yml).
-  uploadsDir: process.env.UPLOADS_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../uploads'),
+  uploadsDir,
+  // Private directory for Module 4.1 survey evidence files — never served via /api/uploads.
+  surveyUploadsDir,
 };

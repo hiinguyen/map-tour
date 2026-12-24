@@ -7,6 +7,7 @@ export const APP_ROUTES = {
   heritage: 'di-san',
   architecture: 'kien-truc',
   panorama: '360',
+  contribute: 'dong-gop',
 } as const;
 
 function villagePath(villageSlug: string, childPath?: string) {
@@ -23,3 +24,8 @@ export const villageLandmarkPath = (villageSlug: string, landmarkId: string) =>
   villagePath(villageSlug, `${APP_ROUTES.heritage}/${encodeURIComponent(landmarkId)}`);
 export const villageArchitecturePath = (villageSlug: string) => villagePath(villageSlug, APP_ROUTES.architecture);
 export const villagePanoramaPath = (villageSlug: string) => villagePath(villageSlug, APP_ROUTES.panorama);
+export const villageContributePath = (villageSlug: string) => villagePath(villageSlug, APP_ROUTES.contribute);
+export const villageContributeNewPath = (villageSlug: string, formKey: string) =>
+  villagePath(villageSlug, `${APP_ROUTES.contribute}/moi/${encodeURIComponent(formKey)}`);
+export const villageContributeRecordPath = (villageSlug: string, recordId: string) =>
+  villagePath(villageSlug, `${APP_ROUTES.contribute}/ho-so/${encodeURIComponent(recordId)}`);

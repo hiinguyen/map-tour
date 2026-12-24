@@ -5,10 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "dev:local": "tsx scripts/dev-local.ts",
+    "acceptance": "tsx scripts/run-acceptance.ts",
     "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "node dist/index.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "survey:mapping": "tsx scripts/generate-survey-mapping.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -27,6 +31,7 @@
     "@types/multer": "^2.2.0",
     "@types/node": "^22.10.2",
     "@types/pg": "^8.11.10",
+    "embedded-postgres": "^18.7.0-beta.19",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^5.0.1"

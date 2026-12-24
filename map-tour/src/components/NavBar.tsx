@@ -7,6 +7,7 @@ const NAV_ITEMS: Array<{ to: string; label: string; end?: boolean }> = [
   { to: 'gioi-thieu', label: 'Giới thiệu' },
   { to: 'map', label: 'Bản đồ' },
   { to: 'di-san', label: 'Danh sách di sản' },
+  { to: 'dong-gop', label: 'Đóng góp thông tin' },
   { to: '360', label: 'Trải nghiệm 360°' },
 ];
 

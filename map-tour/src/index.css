@@ -8,6 +8,8 @@
 @import './styles/landmark.css';
 @import './styles/map.css';
 @import './styles/footprint-map.css';
+@import './styles/survey.css';
+@import './styles/contribute.css';
 
 
 * {
@@ -527,6 +529,8 @@ img {
 .admin-import__header h1 {
   font-family: var(--font-serif);
   font-size: 1.9rem;
+  line-height: var(--leading-heading);
+  text-wrap: balance;
   margin-bottom: 0.5rem;
 }
 

@@ -1,0 +1,1501 @@
+{
+ "results": [
+  {
+   "name": "public forms endpoint returns 5 forms without admin key",
+   "pass": true,
+   "detail": "kien_truc,my_thuat,phi_vat_the,canh_quan,san_pham"
+  },
+  {
+   "name": "admin forms endpoint identical",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.1#0 create 201",
+   "pass": true,
+   "detail": "{\"id\":\"a1aaaa9f-2da8-41c9-bdf7-43b8d0032b26\",\"formKey\":\"kien_truc\",\"formCode\":\"4.1.1\",\"formVersion\":\"4.1.1@077f2b55ec2e\",\"title\":\"Nghiệm thu Claude 4.1.1#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd259"
+  },
+  {
+   "name": "4.1.1#0 upload anh_chup_sac_phong",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"e48548bb-56cc-4ea9-a092-35dec10b042d\",\"field\":\"anh_chup_sac_phong\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8"
+  },
+  {
+   "name": "4.1.1#0 upload anh_tong_the_tu_cong_chinh",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"359aac07-fffb-4435-bbb5-0eaaab40ef60\",\"field\":\"anh_tong_the_tu_cong_chinh\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaa"
+  },
+  {
+   "name": "4.1.1#0 upload anh_ban_ve_tong_mat_bang",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"0db4f338-46d9-46bf-9140-e220c701e313\",\"field\":\"anh_ban_ve_tong_mat_bang\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9"
+  },
+  {
+   "name": "4.1.1#0 upload anh_mat_dung_chinh",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"c42383a7-f99e-44aa-9d6e-0f90a23c4293\",\"field\":\"anh_mat_dung_chinh\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8"
+  },
+  {
+   "name": "4.1.1#0 upload anh_mat_ben",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"1a7f4bf1-089b-42ab-b7ab-5bf11f1c01d3\",\"field\":\"anh_mat_ben\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8-41c9-b"
+  },
+  {
+   "name": "4.1.1#0 upload anh_cac_goc_chinh",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"dce5a3b1-b3fa-49d9-a169-433e5b9b92a7\",\"field\":\"anh_cac_goc_chinh\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8-"
+  },
+  {
+   "name": "4.1.1#0 upload anh_chi_tiet_dac_biet",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"e428aa56-aecd-4efe-a3b1-3285c880a009\",\"field\":\"anh_chi_tiet_dac_biet\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2"
+  },
+  {
+   "name": "4.1.1#0 upload anh_hien",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"f864a7c8-a469-4b0d-a2a5-2ae42678c7da\",\"field\":\"anh_hien\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8-41c9-bdf7"
+  },
+  {
+   "name": "4.1.1#0 upload anh_chup_nen",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"a510e8af-7f8f-485f-8457-54544730767f\",\"field\":\"anh_chup_nen\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8-41c9-"
+  },
+  {
+   "name": "4.1.1#0 upload so_do_mat_bang",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"b5affb09-9ae0-4ae2-baf9-3db0394d0be1\",\"field\":\"so_do_mat_bang\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8-41c"
+  },
+  {
+   "name": "4.1.1#0 upload so_do_ket_cau",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"e2423ebc-08ce-4878-a850-d67150531398\",\"field\":\"so_do_ket_cau\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8-41c9"
+  },
+  {
+   "name": "4.1.1#0 upload anh_trong_nha",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"4e7e9e5b-fe4f-492b-934a-9855d61bdc1d\",\"field\":\"anh_trong_nha\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8-41c9"
+  },
+  {
+   "name": "4.1.1#0 upload anh_ket_cau_nha",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"2bf46e49-34e0-406e-a3a8-a4c52bc9f21b\",\"field\":\"anh_ket_cau_nha\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8-41"
+  },
+  {
+   "name": "4.1.1#0 upload anh_chan_tang",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"fff99b47-2f71-4d4b-99cb-6485e4790ed7\",\"field\":\"anh_chan_tang\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da8-41c9"
+  },
+  {
+   "name": "4.1.1#0 upload anh_vi_tri_tu_bo_sua_chua",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"11b7676b-c1d3-4037-a469-b5a5efeee80c\",\"field\":\"anh_vi_tri_tu_bo_sua_chua\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa"
+  },
+  {
+   "name": "4.1.1#0 upload anh_vi_tri_sua_chua",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"186acb14-c7e0-4175-9113-f174a19fe0aa\",\"field\":\"anh_vi_tri_sua_chua\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaaa9f-2da"
+  },
+  {
+   "name": "4.1.1#0 upload anh_khong_gian_nghe_le_hoi",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"fe12d60f-2fe3-47a0-8a23-adba5cc8a8f3\",\"field\":\"anh_khong_gian_nghe_le_hoi\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/a1aaa"
+  },
+  {
+   "name": "4.1.1#0 save draft 200",
+   "pass": true,
+   "detail": "{\"id\":\"a1aaaa9f-2da8-41c9-bdf7-43b8d0032b26\",\"formKey\":\"kien_truc\",\"formCode\":\"4.1.1\",\"formVersion\":\"4.1.1@077f2b55ec2e\",\"title\":\"Nghiệm thu Claude 4.1.1#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592edc44\",\"villageName\":\"Làng Chuông\",\"status\":\"draft\",\"revision\":19,\"contributorName\":\"Người nghiệm thu\",\"contributorContact\":\"0900 000 000\",\"consentAt\":\"2026-11-20T20:01:21.130Z\",\"reviewNote\":null,\"re"
+  },
+  {
+   "name": "4.1.1#0 admin view equals contributor view (answers, restricted, media)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.1#0 reopen: every visible value round-trips, hidden stripped, buckets correct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.1#0 file anh_chup_sac_phong bytes+headers",
+   "pass": true,
+   "detail": "200 image/png"
+  },
+  {
+   "name": "4.1.1#0 edit persists + revision+1 + media kept",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "name": "4.1.1#0 stale revision → 409 revision_conflict",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.1#1 create 201",
+   "pass": true,
+   "detail": "{\"id\":\"b3eff8b8-ef85-4766-88dd-4e878d4af750\",\"formKey\":\"kien_truc\",\"formCode\":\"4.1.1\",\"formVersion\":\"4.1.1@077f2b55ec2e\",\"title\":\"Nghiệm thu Claude 4.1.1#1\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd259"
+  },
+  {
+   "name": "4.1.1#1 upload anh_chup_sac_phong",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"0dba2b11-8431-43f7-b8b1-8e1ba4aa0530\",\"field\":\"anh_chup_sac_phong\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85"
+  },
+  {
+   "name": "4.1.1#1 upload anh_tong_the_tu_cong_chinh",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"8e4d7034-a350-482e-85dd-920662be0c3d\",\"field\":\"anh_tong_the_tu_cong_chinh\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff"
+  },
+  {
+   "name": "4.1.1#1 upload anh_ban_ve_tong_mat_bang",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"314f9f3f-4a8a-4fdd-a532-c8903e3b9e86\",\"field\":\"anh_ban_ve_tong_mat_bang\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b"
+  },
+  {
+   "name": "4.1.1#1 upload anh_mat_dung_chinh",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"40cc9468-564d-4ba5-a5b2-95a6d6dd201c\",\"field\":\"anh_mat_dung_chinh\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85"
+  },
+  {
+   "name": "4.1.1#1 upload anh_mat_ben",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"49d221b6-1826-4290-9368-a9704c9fdaac\",\"field\":\"anh_mat_ben\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85-4766-8"
+  },
+  {
+   "name": "4.1.1#1 upload anh_cac_goc_chinh",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"415a592f-9d58-4a48-9dfe-47069214e07d\",\"field\":\"anh_cac_goc_chinh\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85-"
+  },
+  {
+   "name": "4.1.1#1 upload anh_chi_tiet_dac_biet",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"f5918072-8ffd-4d3e-8d17-cf6a3970885c\",\"field\":\"anh_chi_tiet_dac_biet\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-e"
+  },
+  {
+   "name": "4.1.1#1 upload anh_hien",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"9f0b885d-8cc4-404f-b25f-3cc4d27743d5\",\"field\":\"anh_hien\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85-4766-88dd"
+  },
+  {
+   "name": "4.1.1#1 upload anh_chup_nen",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"31f8ac0f-d4d5-4ddf-8ed3-31f4a07f6fd1\",\"field\":\"anh_chup_nen\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85-4766-"
+  },
+  {
+   "name": "4.1.1#1 upload so_do_mat_bang",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"541209ef-d2e0-4fb7-85d2-7fca8e811ce2\",\"field\":\"so_do_mat_bang\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85-476"
+  },
+  {
+   "name": "4.1.1#1 upload so_do_ket_cau",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"8d6cd8cb-1151-43dd-b7f5-491c9cbb2508\",\"field\":\"so_do_ket_cau\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85-4766"
+  },
+  {
+   "name": "4.1.1#1 upload anh_trong_nha",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"3ff63b9f-e6b1-4ca2-83c9-985c723f93e1\",\"field\":\"anh_trong_nha\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85-4766"
+  },
+  {
+   "name": "4.1.1#1 upload anh_ket_cau_nha",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"529eaa48-09c8-4a99-934a-290366dc8126\",\"field\":\"anh_ket_cau_nha\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85-47"
+  },
+  {
+   "name": "4.1.1#1 upload anh_chan_tang",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"c449232f-f3ec-4574-b767-96a192f5c3a5\",\"field\":\"anh_chan_tang\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef85-4766"
+  },
+  {
+   "name": "4.1.1#1 upload anh_vi_tri_tu_bo_sua_chua",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"264be610-eb21-4a1f-b818-85f478346d5c\",\"field\":\"anh_vi_tri_tu_bo_sua_chua\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8"
+  },
+  {
+   "name": "4.1.1#1 upload anh_vi_tri_sua_chua",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"739f3958-bc79-4872-bfdf-177e69bc34c8\",\"field\":\"anh_vi_tri_sua_chua\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff8b8-ef8"
+  },
+  {
+   "name": "4.1.1#1 upload anh_khong_gian_nghe_le_hoi",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"345ee744-095d-4783-b84a-893910b365e4\",\"field\":\"anh_khong_gian_nghe_le_hoi\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b3eff"
+  },
+  {
+   "name": "4.1.1#1 save draft 200",
+   "pass": true,
+   "detail": "{\"id\":\"b3eff8b8-ef85-4766-88dd-4e878d4af750\",\"formKey\":\"kien_truc\",\"formCode\":\"4.1.1\",\"formVersion\":\"4.1.1@077f2b55ec2e\",\"title\":\"Nghiệm thu Claude 4.1.1#1\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592edc44\",\"villageName\":\"Làng Chuông\",\"status\":\"draft\",\"revision\":19,\"contributorName\":\"Người nghiệm thu\",\"contributorContact\":\"0900 000 000\",\"consentAt\":\"2026-11-20T20:01:21.297Z\",\"reviewNote\":null,\"re"
+  },
+  {
+   "name": "4.1.1#1 admin view equals contributor view (answers, restricted, media)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.1#1 reopen: every visible value round-trips, hidden stripped, buckets correct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.1#1 file anh_chup_sac_phong bytes+headers",
+   "pass": true,
+   "detail": "200 image/png"
+  },
+  {
+   "name": "4.1.1#1 edit persists + revision+1 + media kept",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "name": "4.1.1#1 stale revision → 409 revision_conflict",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.2#0 create 201",
+   "pass": true,
+   "detail": "{\"id\":\"cc024944-a865-4024-977f-cdee668c7d65\",\"formKey\":\"my_thuat\",\"formCode\":\"4.1.2\",\"formVersion\":\"4.1.2@07a0cf079107\",\"title\":\"Nghiệm thu Claude 4.1.2#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592"
+  },
+  {
+   "name": "4.1.2#0 upload anh_my_thuat",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"1b2ecd9a-1fb9-45ef-9342-e16f772f8604\",\"field\":\"anh_my_thuat\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/cc024944-a865-4024-"
+  },
+  {
+   "name": "4.1.2#0 save draft 200",
+   "pass": true,
+   "detail": "{\"id\":\"cc024944-a865-4024-977f-cdee668c7d65\",\"formKey\":\"my_thuat\",\"formCode\":\"4.1.2\",\"formVersion\":\"4.1.2@07a0cf079107\",\"title\":\"Nghiệm thu Claude 4.1.2#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592edc44\",\"villageName\":\"Làng Chuông\",\"status\":\"draft\",\"revision\":3,\"contributorName\":\"Người nghiệm thu\",\"contributorContact\":\"0900 000 000\",\"consentAt\":\"2026-11-20T20:01:21.411Z\",\"reviewNote\":null,\"revi"
+  },
+  {
+   "name": "4.1.2#0 admin view equals contributor view (answers, restricted, media)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.2#0 reopen: every visible value round-trips, hidden stripped, buckets correct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.2#0 file anh_my_thuat bytes+headers",
+   "pass": true,
+   "detail": "200 image/png"
+  },
+  {
+   "name": "4.1.2#1 create 201",
+   "pass": true,
+   "detail": "{\"id\":\"8416f3bf-a8f5-4948-abbb-6134ac3d693e\",\"formKey\":\"my_thuat\",\"formCode\":\"4.1.2\",\"formVersion\":\"4.1.2@07a0cf079107\",\"title\":\"Nghiệm thu Claude 4.1.2#1\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592"
+  },
+  {
+   "name": "4.1.2#1 upload anh_my_thuat",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"f5772d3d-1294-45f2-83a0-04ecbb9a4d77\",\"field\":\"anh_my_thuat\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/8416f3bf-a8f5-4948-"
+  },
+  {
+   "name": "4.1.2#1 save draft 200",
+   "pass": true,
+   "detail": "{\"id\":\"8416f3bf-a8f5-4948-abbb-6134ac3d693e\",\"formKey\":\"my_thuat\",\"formCode\":\"4.1.2\",\"formVersion\":\"4.1.2@07a0cf079107\",\"title\":\"Nghiệm thu Claude 4.1.2#1\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592edc44\",\"villageName\":\"Làng Chuông\",\"status\":\"draft\",\"revision\":3,\"contributorName\":\"Người nghiệm thu\",\"contributorContact\":\"0900 000 000\",\"consentAt\":\"2026-11-20T20:01:21.431Z\",\"reviewNote\":null,\"revi"
+  },
+  {
+   "name": "4.1.2#1 admin view equals contributor view (answers, restricted, media)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.2#1 reopen: every visible value round-trips, hidden stripped, buckets correct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.2#1 file anh_my_thuat bytes+headers",
+   "pass": true,
+   "detail": "200 image/png"
+  },
+  {
+   "name": "4.1.3#0 create 201",
+   "pass": true,
+   "detail": "{\"id\":\"01b5959f-8d5a-490c-a80a-473ada1cebf6\",\"formKey\":\"phi_vat_the\",\"formCode\":\"4.1.3\",\"formVersion\":\"4.1.3@e1c30ce1bc13\",\"title\":\"Nghiệm thu Claude 4.1.3#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2"
+  },
+  {
+   "name": "4.1.3#0 upload anh_nen_tang_lan_toa",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"a8f500c4-9bd7-49eb-b905-1261eb4a31eb\",\"field\":\"anh_nen_tang_lan_toa\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/01b5959f-8d"
+  },
+  {
+   "name": "4.1.3#0 upload anh_bang_cong_nhan_nghe_nhan",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"dac67ef8-a413-4c15-8173-b45427082aa0\",\"field\":\"anh_bang_cong_nhan_nghe_nhan\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/01b"
+  },
+  {
+   "name": "4.1.3#0 upload anh_thuc_hanh_trai_nghiem",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"f3bcb3a3-d0e2-468b-b7c1-28f9d6d85646\",\"field\":\"anh_thuc_hanh_trai_nghiem\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/01b595"
+  },
+  {
+   "name": "4.1.3#0 upload anh_cac_diem_lien_ket",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"a84a8139-74e0-4847-b4e5-575861854a69\",\"field\":\"anh_cac_diem_lien_ket\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/01b5959f-8"
+  },
+  {
+   "name": "4.1.3#0 upload so_do_tuyen_lien_ket",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"38802327-8415-4bf6-8c83-7982c41485a3\",\"field\":\"so_do_tuyen_lien_ket\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/01b5959f-8d"
+  },
+  {
+   "name": "4.1.3#0 upload tai_lieu_chinh_sach_bao_ton",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"50da5a3b-440d-40fa-bca6-704eed1542ff\",\"field\":\"tai_lieu_chinh_sach_bao_ton\",\"kind\":\"tai_lieu\",\"caption\":\"minh-chung.pdf\",\"url\":\"/api/public/surv"
+  },
+  {
+   "name": "4.1.3#0 upload anh_tac_dong_moi_truong",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"2caff588-f9c7-41aa-949a-043ca511b28d\",\"field\":\"anh_tac_dong_moi_truong\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/01b5959f"
+  },
+  {
+   "name": "4.1.3#0 save draft 200",
+   "pass": true,
+   "detail": "{\"id\":\"01b5959f-8d5a-490c-a80a-473ada1cebf6\",\"formKey\":\"phi_vat_the\",\"formCode\":\"4.1.3\",\"formVersion\":\"4.1.3@e1c30ce1bc13\",\"title\":\"Nghiệm thu Claude 4.1.3#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592edc44\",\"villageName\":\"Làng Chuông\",\"status\":\"draft\",\"revision\":9,\"contributorName\":\"Người nghiệm thu\",\"contributorContact\":\"0900 000 000\",\"consentAt\":\"2026-11-20T20:01:21.448Z\",\"reviewNote\":null,\"r"
+  },
+  {
+   "name": "4.1.3#0 admin view equals contributor view (answers, restricted, media)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.3#0 reopen: every visible value round-trips, hidden stripped, buckets correct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.3#0 file anh_nen_tang_lan_toa bytes+headers",
+   "pass": true,
+   "detail": "200 image/png"
+  },
+  {
+   "name": "4.1.3#0 file tai_lieu_chinh_sach_bao_ton bytes+headers",
+   "pass": true,
+   "detail": "200 application/pdf"
+  },
+  {
+   "name": "4.1.3#1 create 201",
+   "pass": true,
+   "detail": "{\"id\":\"f96126ec-ed1a-40f1-9bf7-a8be2c1318fb\",\"formKey\":\"phi_vat_the\",\"formCode\":\"4.1.3\",\"formVersion\":\"4.1.3@e1c30ce1bc13\",\"title\":\"Nghiệm thu Claude 4.1.3#1\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2"
+  },
+  {
+   "name": "4.1.3#1 upload anh_nen_tang_lan_toa",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"ef791fef-3255-491b-973d-d0acf886df91\",\"field\":\"anh_nen_tang_lan_toa\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/f96126ec-ed"
+  },
+  {
+   "name": "4.1.3#1 upload anh_bang_cong_nhan_nghe_nhan",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"5421d431-402c-492c-b18d-831932b2a3b3\",\"field\":\"anh_bang_cong_nhan_nghe_nhan\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/f96"
+  },
+  {
+   "name": "4.1.3#1 upload anh_thuc_hanh_trai_nghiem",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"55420748-0ff2-48f2-bb52-4efae254b379\",\"field\":\"anh_thuc_hanh_trai_nghiem\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/f96126"
+  },
+  {
+   "name": "4.1.3#1 upload anh_cac_diem_lien_ket",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"c78f0457-0e4d-4289-a8f5-45e22177fea5\",\"field\":\"anh_cac_diem_lien_ket\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/f96126ec-e"
+  },
+  {
+   "name": "4.1.3#1 upload so_do_tuyen_lien_ket",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"a9a52916-5a04-4f19-aa1a-b71bf7b79e4a\",\"field\":\"so_do_tuyen_lien_ket\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/f96126ec-ed"
+  },
+  {
+   "name": "4.1.3#1 upload tai_lieu_chinh_sach_bao_ton",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"4b09afff-b40f-4569-af31-4ecad52dff7c\",\"field\":\"tai_lieu_chinh_sach_bao_ton\",\"kind\":\"tai_lieu\",\"caption\":\"minh-chung.pdf\",\"url\":\"/api/public/surv"
+  },
+  {
+   "name": "4.1.3#1 upload anh_tac_dong_moi_truong",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"58f8dc70-e7a6-4085-be1f-c696bc22c8c2\",\"field\":\"anh_tac_dong_moi_truong\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/f96126ec"
+  },
+  {
+   "name": "4.1.3#1 save draft 200",
+   "pass": true,
+   "detail": "{\"id\":\"f96126ec-ed1a-40f1-9bf7-a8be2c1318fb\",\"formKey\":\"phi_vat_the\",\"formCode\":\"4.1.3\",\"formVersion\":\"4.1.3@e1c30ce1bc13\",\"title\":\"Nghiệm thu Claude 4.1.3#1\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592edc44\",\"villageName\":\"Làng Chuông\",\"status\":\"draft\",\"revision\":9,\"contributorName\":\"Người nghiệm thu\",\"contributorContact\":\"0900 000 000\",\"consentAt\":\"2026-11-20T20:01:21.498Z\",\"reviewNote\":null,\"r"
+  },
+  {
+   "name": "4.1.3#1 admin view equals contributor view (answers, restricted, media)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.3#1 reopen: every visible value round-trips, hidden stripped, buckets correct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.3#1 file anh_nen_tang_lan_toa bytes+headers",
+   "pass": true,
+   "detail": "200 image/png"
+  },
+  {
+   "name": "4.1.3#1 file tai_lieu_chinh_sach_bao_ton bytes+headers",
+   "pass": true,
+   "detail": "200 application/pdf"
+  },
+  {
+   "name": "4.1.4#0 create 201",
+   "pass": true,
+   "detail": "{\"id\":\"6e3bb865-52d6-4bc8-81ea-c830a6dad66f\",\"formKey\":\"canh_quan\",\"formCode\":\"4.1.4\",\"formVersion\":\"4.1.4@0ba312ee4594\",\"title\":\"Nghiệm thu Claude 4.1.4#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd259"
+  },
+  {
+   "name": "4.1.4#0 upload anh_dinh",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"7dba30d5-a6a7-49d5-ab56-3b8725a5b792\",\"field\":\"anh_dinh\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-81ea"
+  },
+  {
+   "name": "4.1.4#0 upload anh_chua",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"774b2311-d7ad-452f-9258-39957856e7a5\",\"field\":\"anh_chua\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-81ea"
+  },
+  {
+   "name": "4.1.4#0 upload anh_den",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"dab8f882-3b65-49da-bda7-46f64a135d22\",\"field\":\"anh_den\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-81ea-"
+  },
+  {
+   "name": "4.1.4#0 upload anh_mieu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"a9ac0a19-fba9-4a3c-b76f-5d12809dcecb\",\"field\":\"anh_mieu\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-81ea"
+  },
+  {
+   "name": "4.1.4#0 upload anh_cong_lang",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"d41f7cdf-d11a-437e-a9a2-495681de5c9d\",\"field\":\"anh_cong_lang\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8"
+  },
+  {
+   "name": "4.1.4#0 upload anh_cong_xom",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"ceacc105-cc7e-4e01-849a-04fa53646b48\",\"field\":\"anh_cong_xom\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-"
+  },
+  {
+   "name": "4.1.4#0 upload anh_cho",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"4c2b7dea-c164-4fe7-99f4-123ae7465d90\",\"field\":\"anh_cho\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-81ea-"
+  },
+  {
+   "name": "4.1.4#0 upload anh_cau_da",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"551dea75-ee37-4361-ab29-defec99a829e\",\"field\":\"anh_cau_da\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-81"
+  },
+  {
+   "name": "4.1.4#0 upload anh_ben_thuyen",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"6c886876-08f8-497d-8a2a-05a50d0dc70e\",\"field\":\"anh_ben_thuyen\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc"
+  },
+  {
+   "name": "4.1.4#0 upload anh_nha_co",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"bdec8a61-ffc4-4bb8-9ab9-232c1e039e67\",\"field\":\"anh_nha_co\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-81"
+  },
+  {
+   "name": "4.1.4#0 upload anh_cay",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"4573963f-a1d8-4eaa-ab23-a725da38526f\",\"field\":\"anh_cay\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-81ea-"
+  },
+  {
+   "name": "4.1.4#0 upload anh_gieng",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"5ffd55a4-f1ef-42d0-9231-3fd8cd0ecc33\",\"field\":\"anh_gieng\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-81e"
+  },
+  {
+   "name": "4.1.4#0 upload anh_ho_ao",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"c970ccbd-c59e-4ac1-9653-1f44df0ffbce\",\"field\":\"anh_ho_ao\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-4bc8-81e"
+  },
+  {
+   "name": "4.1.4#0 upload anh_duong_lang_ao_hang_rao",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"0bc4646b-3ab5-4d32-a548-5d31f3f10ecf\",\"field\":\"anh_duong_lang_ao_hang_rao\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb"
+  },
+  {
+   "name": "4.1.4#0 upload anh_duong_lang_san_xuat",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"adbea7d6-629a-4ad6-90ee-eba8757b2d92\",\"field\":\"anh_duong_lang_san_xuat\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865"
+  },
+  {
+   "name": "4.1.4#0 upload anh_cong_lang_cay_co_thu_ao",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"aa751a68-7db1-4276-9564-16fa6f340cbd\",\"field\":\"anh_cong_lang_cay_co_thu_ao\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3b"
+  },
+  {
+   "name": "4.1.4#0 upload anh_cong_lang_luy_tre_cay_co_thu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"97fdffb5-5fdb-41e1-a49f-72366d6c377c\",\"field\":\"anh_cong_lang_luy_tre_cay_co_thu\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys"
+  },
+  {
+   "name": "4.1.4#0 upload anh_dinh_mat_nuoc_cay_co_thu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"751d928d-31a4-4d8f-b749-2a450ba4e4d5\",\"field\":\"anh_dinh_mat_nuoc_cay_co_thu\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3"
+  },
+  {
+   "name": "4.1.4#0 upload anh_quan_cay_canh_dong",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"54139d97-99b2-4b00-8b43-ac57fb3b7a93\",\"field\":\"anh_quan_cay_canh_dong\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-"
+  },
+  {
+   "name": "4.1.4#0 upload anh_song_ben_nuoc",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"6a04856b-8859-4f0b-a91c-dae4a3428c33\",\"field\":\"anh_song_ben_nuoc\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865-52d6-"
+  },
+  {
+   "name": "4.1.4#0 upload anh_song_cau_cay_co_thu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"a57b0ee9-f28b-4b53-b85a-076e280066de\",\"field\":\"anh_song_cau_cay_co_thu\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3bb865"
+  },
+  {
+   "name": "4.1.4#0 upload anh_ben_song_cho_cay_co_thu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"cfaa0597-27fc-4a63-a43c-6b539d192860\",\"field\":\"anh_ben_song_cho_cay_co_thu\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/6e3b"
+  },
+  {
+   "name": "4.1.4#0 save draft 200",
+   "pass": true,
+   "detail": "{\"id\":\"6e3bb865-52d6-4bc8-81ea-c830a6dad66f\",\"formKey\":\"canh_quan\",\"formCode\":\"4.1.4\",\"formVersion\":\"4.1.4@0ba312ee4594\",\"title\":\"Nghiệm thu Claude 4.1.4#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592edc44\",\"villageName\":\"Làng Chuông\",\"status\":\"draft\",\"revision\":24,\"contributorName\":\"Người nghiệm thu\",\"contributorContact\":\"0900 000 000\",\"consentAt\":\"2026-11-20T20:01:21.545Z\",\"reviewNote\":null,\"re"
+  },
+  {
+   "name": "4.1.4#0 admin view equals contributor view (answers, restricted, media)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.4#0 reopen: every visible value round-trips, hidden stripped, buckets correct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.4#0 file anh_dinh bytes+headers",
+   "pass": true,
+   "detail": "200 image/png"
+  },
+  {
+   "name": "4.1.4#1 create 201",
+   "pass": true,
+   "detail": "{\"id\":\"b4431e7a-0d68-4c3d-b6c8-55a73738adf7\",\"formKey\":\"canh_quan\",\"formCode\":\"4.1.4\",\"formVersion\":\"4.1.4@0ba312ee4594\",\"title\":\"Nghiệm thu Claude 4.1.4#1\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd259"
+  },
+  {
+   "name": "4.1.4#1 upload anh_dinh",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"05cdd857-888d-418f-b0c9-f6a8fd8f1683\",\"field\":\"anh_dinh\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-b6c8"
+  },
+  {
+   "name": "4.1.4#1 upload anh_chua",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"c29a89f3-59f5-4240-baa9-a1776a387c76\",\"field\":\"anh_chua\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-b6c8"
+  },
+  {
+   "name": "4.1.4#1 upload anh_den",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"733ff60b-9dc6-42e1-83d8-700e61ce9956\",\"field\":\"anh_den\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-b6c8-"
+  },
+  {
+   "name": "4.1.4#1 upload anh_mieu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"db5717f0-0045-4448-8f39-d8673bd9acf6\",\"field\":\"anh_mieu\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-b6c8"
+  },
+  {
+   "name": "4.1.4#1 upload anh_cong_lang",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"30852ddf-e8d0-4f69-95b5-d93a2df70681\",\"field\":\"anh_cong_lang\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d"
+  },
+  {
+   "name": "4.1.4#1 upload anh_cong_xom",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"a7dbc59a-c035-4b6a-b5d6-a9c8642f809a\",\"field\":\"anh_cong_xom\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-"
+  },
+  {
+   "name": "4.1.4#1 upload anh_cho",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"a065b0cf-ccc7-492e-9ef7-43cb5629d391\",\"field\":\"anh_cho\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-b6c8-"
+  },
+  {
+   "name": "4.1.4#1 upload anh_cau_da",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"678fd465-e526-4d2d-9f22-55120f645125\",\"field\":\"anh_cau_da\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-b6"
+  },
+  {
+   "name": "4.1.4#1 upload anh_ben_thuyen",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"cce9ae5b-a983-4b64-9cef-6392e36d6052\",\"field\":\"anh_ben_thuyen\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3"
+  },
+  {
+   "name": "4.1.4#1 upload anh_nha_co",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"6c3339d8-9627-4da0-bc94-28a59848d398\",\"field\":\"anh_nha_co\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-b6"
+  },
+  {
+   "name": "4.1.4#1 upload anh_cay",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"d73c9efb-2829-42a5-84b0-b94f0eae9400\",\"field\":\"anh_cay\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-b6c8-"
+  },
+  {
+   "name": "4.1.4#1 upload anh_gieng",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"8f7a8306-e980-4462-b931-e48f94247fe2\",\"field\":\"anh_gieng\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-b6c"
+  },
+  {
+   "name": "4.1.4#1 upload anh_ho_ao",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"3ff18c29-c733-41c3-96ec-eee96a6ea843\",\"field\":\"anh_ho_ao\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-4c3d-b6c"
+  },
+  {
+   "name": "4.1.4#1 upload anh_duong_lang_ao_hang_rao",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"f99bafcc-271d-492c-9048-9cb84aa7c8bd\",\"field\":\"anh_duong_lang_ao_hang_rao\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431"
+  },
+  {
+   "name": "4.1.4#1 upload anh_duong_lang_san_xuat",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"c8b3c867-89aa-4c00-9b44-6a1d0a5f5341\",\"field\":\"anh_duong_lang_san_xuat\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a"
+  },
+  {
+   "name": "4.1.4#1 upload anh_cong_lang_cay_co_thu_ao",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"3d0ea2ae-47cb-495c-8d63-4f92dee110bc\",\"field\":\"anh_cong_lang_cay_co_thu_ao\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b443"
+  },
+  {
+   "name": "4.1.4#1 upload anh_cong_lang_luy_tre_cay_co_thu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"4f56d3b7-336c-4c44-809a-be3070f95398\",\"field\":\"anh_cong_lang_luy_tre_cay_co_thu\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys"
+  },
+  {
+   "name": "4.1.4#1 upload anh_dinh_mat_nuoc_cay_co_thu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"30396818-d4fb-4731-8c53-be1512cd1ed5\",\"field\":\"anh_dinh_mat_nuoc_cay_co_thu\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b44"
+  },
+  {
+   "name": "4.1.4#1 upload anh_quan_cay_canh_dong",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"744e246c-a128-4b3d-8a7c-d3647fc810a5\",\"field\":\"anh_quan_cay_canh_dong\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-"
+  },
+  {
+   "name": "4.1.4#1 upload anh_song_ben_nuoc",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"5100eff4-cd6f-4686-bcb4-28d263c07097\",\"field\":\"anh_song_ben_nuoc\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a-0d68-"
+  },
+  {
+   "name": "4.1.4#1 upload anh_song_cau_cay_co_thu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"63ade4c8-0011-4d25-8eea-2c99ad18130d\",\"field\":\"anh_song_cau_cay_co_thu\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b4431e7a"
+  },
+  {
+   "name": "4.1.4#1 upload anh_ben_song_cho_cay_co_thu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"78354466-f87c-44cb-9563-318046aa8d99\",\"field\":\"anh_ben_song_cho_cay_co_thu\",\"kind\":\"anh\",\"caption\":\"ảnh thử.png\",\"url\":\"/api/public/surveys/b443"
+  },
+  {
+   "name": "4.1.4#1 save draft 200",
+   "pass": true,
+   "detail": "{\"id\":\"b4431e7a-0d68-4c3d-b6c8-55a73738adf7\",\"formKey\":\"canh_quan\",\"formCode\":\"4.1.4\",\"formVersion\":\"4.1.4@0ba312ee4594\",\"title\":\"Nghiệm thu Claude 4.1.4#1\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592edc44\",\"villageName\":\"Làng Chuông\",\"status\":\"draft\",\"revision\":24,\"contributorName\":\"Người nghiệm thu\",\"contributorContact\":\"0900 000 000\",\"consentAt\":\"2026-11-20T20:01:21.668Z\",\"reviewNote\":null,\"re"
+  },
+  {
+   "name": "4.1.4#1 admin view equals contributor view (answers, restricted, media)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.4#1 reopen: every visible value round-trips, hidden stripped, buckets correct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.4#1 file anh_dinh bytes+headers",
+   "pass": true,
+   "detail": "200 image/png"
+  },
+  {
+   "name": "4.1.5#0 create 201",
+   "pass": true,
+   "detail": "{\"id\":\"bd40be54-23b1-4c48-9fb6-439396e45be4\",\"formKey\":\"san_pham\",\"formCode\":\"4.1.5\",\"formVersion\":\"4.1.5@6fc89d1f5779\",\"title\":\"Nghiệm thu Claude 4.1.5#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592"
+  },
+  {
+   "name": "4.1.5#0 upload minh_chung_doanh_thu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"c640e770-01c6-407b-adb5-0715a8cf71a4\",\"field\":\"minh_chung_doanh_thu\",\"kind\":\"tai_lieu\",\"caption\":\"minh-chung.pdf\",\"url\":\"/api/public/surveys/bd4"
+  },
+  {
+   "name": "4.1.5#0 upload tep_minh_chung_tuoi_nghe",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"1899a342-4ced-4f33-b196-385f8e32aa09\",\"field\":\"tep_minh_chung_tuoi_nghe\",\"kind\":\"tai_lieu\",\"caption\":\"minh-chung.pdf\",\"url\":\"/api/public/surveys"
+  },
+  {
+   "name": "4.1.5#0 upload tep_chung_nhan_chat_luong",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"9a368a7c-e9a9-4bc7-b927-42fce01d2703\",\"field\":\"tep_chung_nhan_chat_luong\",\"kind\":\"tai_lieu\",\"caption\":\"minh-chung.pdf\",\"url\":\"/api/public/survey"
+  },
+  {
+   "name": "4.1.5#0 save draft 200",
+   "pass": true,
+   "detail": "{\"id\":\"bd40be54-23b1-4c48-9fb6-439396e45be4\",\"formKey\":\"san_pham\",\"formCode\":\"4.1.5\",\"formVersion\":\"4.1.5@6fc89d1f5779\",\"title\":\"Nghiệm thu Claude 4.1.5#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592edc44\",\"villageName\":\"Làng Chuông\",\"status\":\"draft\",\"revision\":5,\"contributorName\":\"Người nghiệm thu\",\"contributorContact\":\"0900 000 000\",\"consentAt\":\"2026-11-20T20:01:21.790Z\",\"reviewNote\":null,\"revi"
+  },
+  {
+   "name": "4.1.5#0 admin view equals contributor view (answers, restricted, media)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.5#0 reopen: every visible value round-trips, hidden stripped, buckets correct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.5#0 file minh_chung_doanh_thu bytes+headers",
+   "pass": true,
+   "detail": "200 application/pdf"
+  },
+  {
+   "name": "4.1.5#1 create 201",
+   "pass": true,
+   "detail": "{\"id\":\"05217ca0-5112-44e9-8b54-5e3782307d67\",\"formKey\":\"san_pham\",\"formCode\":\"4.1.5\",\"formVersion\":\"4.1.5@6fc89d1f5779\",\"title\":\"Nghiệm thu Claude 4.1.5#1\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592"
+  },
+  {
+   "name": "4.1.5#1 upload minh_chung_doanh_thu",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"b57af132-4798-4924-9473-bb6d5d3cf9a5\",\"field\":\"minh_chung_doanh_thu\",\"kind\":\"tai_lieu\",\"caption\":\"minh-chung.pdf\",\"url\":\"/api/public/surveys/052"
+  },
+  {
+   "name": "4.1.5#1 upload tep_minh_chung_tuoi_nghe",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"2076b1f4-33c6-4324-bad4-b26629482a55\",\"field\":\"tep_minh_chung_tuoi_nghe\",\"kind\":\"tai_lieu\",\"caption\":\"minh-chung.pdf\",\"url\":\"/api/public/surveys"
+  },
+  {
+   "name": "4.1.5#1 upload tep_chung_nhan_chat_luong",
+   "pass": true,
+   "detail": "{\"media\":{\"id\":\"d1a20669-190f-4abb-b796-1bb33e8884cf\",\"field\":\"tep_chung_nhan_chat_luong\",\"kind\":\"tai_lieu\",\"caption\":\"minh-chung.pdf\",\"url\":\"/api/public/survey"
+  },
+  {
+   "name": "4.1.5#1 save draft 200",
+   "pass": true,
+   "detail": "{\"id\":\"05217ca0-5112-44e9-8b54-5e3782307d67\",\"formKey\":\"san_pham\",\"formCode\":\"4.1.5\",\"formVersion\":\"4.1.5@6fc89d1f5779\",\"title\":\"Nghiệm thu Claude 4.1.5#1\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592edc44\",\"villageName\":\"Làng Chuông\",\"status\":\"draft\",\"revision\":5,\"contributorName\":\"Người nghiệm thu\",\"contributorContact\":\"0900 000 000\",\"consentAt\":\"2026-11-20T20:01:21.816Z\",\"reviewNote\":null,\"revi"
+  },
+  {
+   "name": "4.1.5#1 admin view equals contributor view (answers, restricted, media)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.5#1 reopen: every visible value round-trips, hidden stripped, buckets correct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.5#1 file minh_chung_doanh_thu bytes+headers",
+   "pass": true,
+   "detail": "200 application/pdf"
+  },
+  {
+   "name": "4.1.1 admin cannot edit a contributor draft → 409",
+   "pass": true,
+   "detail": "409"
+  },
+  {
+   "name": "4.1.1 submit empty → 422 lists required",
+   "pass": true,
+   "detail": "{\"error\":\"Hồ sơ chưa đủ thông tin bắt buộc hoặc còn dữ liệu chưa hợp lệ.\",\"errors\":[{\"field\":\"ten_cong_trinh\",\"code\":\"required\",\"message\":\"Tên công trình: bắt buộc khi gửi hồ sơ\"},{\"field\":\"the_loai_c"
+  },
+  {
+   "name": "4.1.1 submit filled → 200 submitted",
+   "pass": true,
+   "detail": "200 {\"id\":\"a1aaaa9f-2da8-41c9-bdf7-43b8d0032b26\",\"formKey\":\"kien_truc\",\"formCode\":\"4.1.1\",\"formVersion\":\"4.1.1@077f2b55ec2e\",\"title\":\"Nghiệm thu Claude 4.1.1#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd259"
+  },
+  {
+   "name": "4.1.1 contributor locked after submit: PUT/upload/delete/resubmit → 409",
+   "pass": true,
+   "detail": "409/409/409/409"
+  },
+  {
+   "name": "4.1.1 submitted record unchanged by rejected writes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.1 admin edit of submitted: 200, other fields + media unchanged",
+   "pass": true,
+   "detail": "200 \"\""
+  },
+  {
+   "name": "4.1.1 snapshot keeps contributor original",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.1 admin stale revision → 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.1 approve → approved",
+   "pass": true,
+   "detail": "200 {\"id\":\"a1aaaa9f-2da8-41c9-bdf7-43b8d0032b26\",\"formKey\":\"kien_truc\",\"formCode\":\"4.1.1\",\"formVersion\":\"4.1.1@077f2b55ec2e\",\"title\":\"Nghiệm thu Claude 4.1.1#0 (hiệu đính)\",\"villageId\":\"09ee09b0-41f2-429c"
+  },
+  {
+   "name": "4.1.1 approved is read-only for admin and contributor",
+   "pass": true,
+   "detail": "409/409/409/409"
+  },
+  {
+   "name": "4.1.2 admin cannot edit a contributor draft → 409",
+   "pass": true,
+   "detail": "409"
+  },
+  {
+   "name": "4.1.2 submit empty → 422 lists required",
+   "pass": true,
+   "detail": "{\"error\":\"Hồ sơ chưa đủ thông tin bắt buộc hoặc còn dữ liệu chưa hợp lệ.\",\"errors\":[{\"field\":\"loai_dia_diem\",\"code\":\"required\",\"message\":\"Địa điểm: bắt buộc khi gửi hồ sơ\"},{\"field\":\"vi_tri_ban_do\",\"c"
+  },
+  {
+   "name": "4.1.2 submit filled → 200 submitted",
+   "pass": true,
+   "detail": "200 {\"id\":\"cc024944-a865-4024-977f-cdee668c7d65\",\"formKey\":\"my_thuat\",\"formCode\":\"4.1.2\",\"formVersion\":\"4.1.2@07a0cf079107\",\"title\":\"Nghiệm thu Claude 4.1.2#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592"
+  },
+  {
+   "name": "4.1.2 contributor locked after submit: PUT/upload/delete/resubmit → 409",
+   "pass": true,
+   "detail": "409/409/409/409"
+  },
+  {
+   "name": "4.1.2 submitted record unchanged by rejected writes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.2 admin edit of submitted: 200, other fields + media unchanged",
+   "pass": true,
+   "detail": "200 \"\""
+  },
+  {
+   "name": "4.1.2 snapshot keeps contributor original",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.2 admin stale revision → 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.2 approve → approved",
+   "pass": true,
+   "detail": "200 {\"id\":\"cc024944-a865-4024-977f-cdee668c7d65\",\"formKey\":\"my_thuat\",\"formCode\":\"4.1.2\",\"formVersion\":\"4.1.2@07a0cf079107\",\"title\":\"Nghiệm thu Claude 4.1.2#0 (hiệu đính)\",\"villageId\":\"09ee09b0-41f2-429c-"
+  },
+  {
+   "name": "4.1.2 approved is read-only for admin and contributor",
+   "pass": true,
+   "detail": "409/409/409/409"
+  },
+  {
+   "name": "4.1.3 admin cannot edit a contributor draft → 409",
+   "pass": true,
+   "detail": "409"
+  },
+  {
+   "name": "4.1.3 submit empty → 422 lists required",
+   "pass": true,
+   "detail": "{\"error\":\"Hồ sơ chưa đủ thông tin bắt buộc hoặc còn dữ liệu chưa hợp lệ.\",\"errors\":[{\"field\":\"loai_hinh_di_san_cap_1\",\"code\":\"required\",\"message\":\"Loại hình di sản văn hóa phi vật thể (cấp 1): bắt buộ"
+  },
+  {
+   "name": "4.1.3 submit filled → 200 submitted",
+   "pass": true,
+   "detail": "200 {\"id\":\"01b5959f-8d5a-490c-a80a-473ada1cebf6\",\"formKey\":\"phi_vat_the\",\"formCode\":\"4.1.3\",\"formVersion\":\"4.1.3@e1c30ce1bc13\",\"title\":\"Nghiệm thu Claude 4.1.3#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2"
+  },
+  {
+   "name": "4.1.3 contributor locked after submit: PUT/upload/delete/resubmit → 409",
+   "pass": true,
+   "detail": "409/409/409/409"
+  },
+  {
+   "name": "4.1.3 submitted record unchanged by rejected writes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.3 admin edit of submitted: 200, other fields + media unchanged",
+   "pass": true,
+   "detail": "200 \"\""
+  },
+  {
+   "name": "4.1.3 snapshot keeps contributor original",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.3 admin stale revision → 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.3 approve → approved",
+   "pass": true,
+   "detail": "200 {\"id\":\"01b5959f-8d5a-490c-a80a-473ada1cebf6\",\"formKey\":\"phi_vat_the\",\"formCode\":\"4.1.3\",\"formVersion\":\"4.1.3@e1c30ce1bc13\",\"title\":\"Nghiệm thu Claude 4.1.3#0 (hiệu đính)\",\"villageId\":\"09ee09b0-41f2-42"
+  },
+  {
+   "name": "4.1.3 approved is read-only for admin and contributor",
+   "pass": true,
+   "detail": "409/409/409/409"
+  },
+  {
+   "name": "4.1.4 admin cannot edit a contributor draft → 409",
+   "pass": true,
+   "detail": "409"
+  },
+  {
+   "name": "4.1.4 submit with no required fields → 200 (none defined, OPEN-05)",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "name": "4.1.4 submit filled → 200 submitted",
+   "pass": true,
+   "detail": "200 {\"id\":\"6e3bb865-52d6-4bc8-81ea-c830a6dad66f\",\"formKey\":\"canh_quan\",\"formCode\":\"4.1.4\",\"formVersion\":\"4.1.4@0ba312ee4594\",\"title\":\"Nghiệm thu Claude 4.1.4#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd259"
+  },
+  {
+   "name": "4.1.4 contributor locked after submit: PUT/upload/delete/resubmit → 409",
+   "pass": true,
+   "detail": "409/409/409/409"
+  },
+  {
+   "name": "4.1.4 submitted record unchanged by rejected writes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.4 admin edit of submitted: 200, other fields + media unchanged",
+   "pass": true,
+   "detail": "200 \"\""
+  },
+  {
+   "name": "4.1.4 snapshot keeps contributor original",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.4 admin stale revision → 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.4 approve → approved",
+   "pass": true,
+   "detail": "200 {\"id\":\"6e3bb865-52d6-4bc8-81ea-c830a6dad66f\",\"formKey\":\"canh_quan\",\"formCode\":\"4.1.4\",\"formVersion\":\"4.1.4@0ba312ee4594\",\"title\":\"Nghiệm thu Claude 4.1.4#0 (hiệu đính)\",\"villageId\":\"09ee09b0-41f2-429c"
+  },
+  {
+   "name": "4.1.4 approved is read-only for admin and contributor",
+   "pass": true,
+   "detail": "409/409/409/409"
+  },
+  {
+   "name": "4.1.5 admin cannot edit a contributor draft → 409",
+   "pass": true,
+   "detail": "409"
+  },
+  {
+   "name": "4.1.5 submit with no required fields → 200 (none defined, OPEN-05)",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "name": "4.1.5 submit filled → 200 submitted",
+   "pass": true,
+   "detail": "200 {\"id\":\"bd40be54-23b1-4c48-9fb6-439396e45be4\",\"formKey\":\"san_pham\",\"formCode\":\"4.1.5\",\"formVersion\":\"4.1.5@6fc89d1f5779\",\"title\":\"Nghiệm thu Claude 4.1.5#0\",\"villageId\":\"09ee09b0-41f2-429c-a515-0cd2592"
+  },
+  {
+   "name": "4.1.5 contributor locked after submit: PUT/upload/delete/resubmit → 409",
+   "pass": true,
+   "detail": "409/409/409/409"
+  },
+  {
+   "name": "4.1.5 submitted record unchanged by rejected writes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.5 admin edit of submitted: 200, other fields + media unchanged",
+   "pass": true,
+   "detail": "200 \"\""
+  },
+  {
+   "name": "4.1.5 snapshot keeps contributor original",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.5 admin stale revision → 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "4.1.5 approve → approved",
+   "pass": true,
+   "detail": "200 {\"id\":\"bd40be54-23b1-4c48-9fb6-439396e45be4\",\"formKey\":\"san_pham\",\"formCode\":\"4.1.5\",\"formVersion\":\"4.1.5@6fc89d1f5779\",\"title\":\"Nghiệm thu Claude 4.1.5#0 (hiệu đính)\",\"villageId\":\"09ee09b0-41f2-429c-"
+  },
+  {
+   "name": "4.1.5 approved is read-only for admin and contributor",
+   "pass": true,
+   "detail": "409/409/409/409"
+  },
+  {
+   "name": "401 no key GET /api/admin/surveys/forms",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 no key GET /api/admin/surveys",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 no key GET /api/admin/surveys/:id",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 no key PUT /api/admin/surveys/:id",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 no key POST /api/admin/surveys/:id/review",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 no key GET /api/admin/surveys/:id/link-options",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 no key GET /api/admin/surveys/:id/media/:id/file",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 no key DELETE /api/admin/surveys/:id/media/:id",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 no key POST /api/admin/surveys/:id/media?field=x",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 wrong key GET /api/admin/surveys/forms",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 wrong key GET /api/admin/surveys",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 wrong key GET /api/admin/surveys/:id",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 wrong key PUT /api/admin/surveys/:id",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 wrong key POST /api/admin/surveys/:id/review",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 wrong key GET /api/admin/surveys/:id/link-options",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 wrong key GET /api/admin/surveys/:id/media/:id/file",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 wrong key DELETE /api/admin/surveys/:id/media/:id",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 wrong key POST /api/admin/surveys/:id/media?field=x",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 resume token as admin GET /api/admin/surveys/forms",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 resume token as admin GET /api/admin/surveys",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 resume token as admin GET /api/admin/surveys/:id",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 resume token as admin PUT /api/admin/surveys/:id",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 resume token as admin POST /api/admin/surveys/:id/review",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 resume token as admin GET /api/admin/surveys/:id/link-options",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 resume token as admin GET /api/admin/surveys/:id/media/:id/file",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 resume token as admin DELETE /api/admin/surveys/:id/media/:id",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "401 resume token as admin POST /api/admin/surveys/:id/media?field=x",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "admin create endpoint removed",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "public 404 no token GET /api/public/surveys/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 no token PUT /api/public/surveys/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 no token POST /api/public/surveys/:id/submit",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 no token GET /api/public/surveys/:id/media/:id/file",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 no token DELETE /api/public/surveys/:id/media/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 no token POST /api/public/surveys/:id/media?field=x",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 wrong token GET /api/public/surveys/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 wrong token PUT /api/public/surveys/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 wrong token POST /api/public/surveys/:id/submit",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 wrong token GET /api/public/surveys/:id/media/:id/file",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 wrong token DELETE /api/public/surveys/:id/media/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 wrong token POST /api/public/surveys/:id/media?field=x",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 other record token GET /api/public/surveys/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 other record token PUT /api/public/surveys/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 other record token POST /api/public/surveys/:id/submit",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 other record token GET /api/public/surveys/:id/media/:id/file",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 other record token DELETE /api/public/surveys/:id/media/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 other record token POST /api/public/surveys/:id/media?field=x",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 admin key GET /api/public/surveys/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 admin key PUT /api/public/surveys/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 admin key POST /api/public/surveys/:id/submit",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 admin key GET /api/public/surveys/:id/media/:id/file",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 admin key DELETE /api/public/surveys/:id/media/:id",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "public 404 admin key POST /api/public/surveys/:id/media?field=x",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "token in query string not accepted",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "public GET never exposes token hash, links or other records",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "consent required",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "honeypot rejected",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "unknown public path → 404 (not admin 401)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "IDOR: media of record A via record B id → 404",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "IDOR: delete media of A via B → 404/409 and file intact",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "not served: /api/uploads/:id/:id",
+   "pass": true,
+   "detail": "401/404"
+  },
+  {
+   "name": "not served: /api/uploads/surveys/:id/:id",
+   "pass": true,
+   "detail": "401/404"
+  },
+  {
+   "name": "not served: /api/uploads/../private-uploads/surveys/:id/:id",
+   "pass": true,
+   "detail": "401/404"
+  },
+  {
+   "name": "not served: /api/uploads/%2e%2e/private-uploads/surveys/:id/:id",
+   "pass": true,
+   "detail": "401/404"
+  },
+  {
+   "name": "SQLi-looking title stored literally",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "list filter ?villageId=not-a-uuid → 400 (no 500)",
+   "pass": true,
+   "detail": "400"
+  },
+  {
+   "name": "list filter ?formKey=x'or'1'='1 → 400 (no 500)",
+   "pass": true,
+   "detail": "400"
+  },
+  {
+   "name": "list filter ?status=bogus → 400 (no 500)",
+   "pass": true,
+   "detail": "400"
+  },
+  {
+   "name": "list filter ?villageId=' OR 1=1 -- → 400 (no 500)",
+   "pass": true,
+   "detail": "400"
+  },
+  {
+   "name": "invalid PUT out-of-range year → 400 with errors",
+   "pass": true,
+   "detail": "400 {\"error\":\"Dữ liệu hồ sơ khảo sát không hợp lệ.\",\"errors\":[{\"field\":\"nam_xep_hang\",\"code\":\"out_of_range\",\"message\":\"Năm xếp hạng (nếu có): năm phải nằm trong kho"
+  },
+  {
+   "name": "invalid PUT unknown key → 400 with errors",
+   "pass": true,
+   "detail": "400 {\"error\":\"Dữ liệu hồ sơ khảo sát không hợp lệ.\",\"errors\":[{\"field\":\"khong_ton_tai\",\"code\":\"unknown_field\",\"message\":\"khong_ton_tai: trường không tồn tại trong b"
+  },
+  {
+   "name": "invalid PUT __proto__ key → 400 with errors",
+   "pass": true,
+   "detail": "400 {\"error\":\"Dữ liệu hồ sơ khảo sát không hợp lệ.\",\"errors\":[{\"field\":\"__proto__\",\"code\":\"unknown_field\",\"message\":\"__proto__: trường không tồn tại trong biểu mẫu\""
+  },
+  {
+   "name": "invalid PUT restricted in public bucket → 400 with errors",
+   "pass": true,
+   "detail": "400 {\"error\":\"Dữ liệu hồ sơ khảo sát không hợp lệ.\",\"errors\":[{\"field\":\"gioi_tinh_nguoi_cap_thong_tin\",\"code\":\"wrong_bucket\",\"message\":\"Giới tính: trường nhạy cảm p"
+  },
+  {
+   "name": "invalid PUT NUL char → 400 with errors",
+   "pass": true,
+   "detail": "400 {\"error\":\"Dữ liệu hồ sơ khảo sát không hợp lệ.\",\"errors\":[{\"field\":\"ten_cong_trinh\",\"code\":\"invalid_type\",\"message\":\"Tên công trình: chứa ký tự không hợp lệ\"}]}"
+  },
+  {
+   "name": "invalid PUT string as number → 400 with errors",
+   "pass": true,
+   "detail": "400 {\"error\":\"Dữ liệu hồ sơ khảo sát không hợp lệ.\",\"errors\":[{\"field\":\"so_tang\",\"code\":\"invalid_type\",\"message\":\"Số tầng: phải là số nguyên\"}]}"
+  },
+  {
+   "name": "invalid PUT answers as array → 400 with errors",
+   "pass": true,
+   "detail": "400 {\"error\":\"Dữ liệu hồ sơ khảo sát không hợp lệ.\",\"errors\":[{\"field\":\"answers\",\"code\":\"invalid_type\",\"message\":\"answers: phải là đối tượng JSON\"}]}"
+  },
+  {
+   "name": "invalid PUT lat 91 → 400 with errors",
+   "pass": true,
+   "detail": "400 {\"error\":\"Dữ liệu hồ sơ khảo sát không hợp lệ.\",\"errors\":[{\"field\":\"vi_tri_dia_li\",\"code\":\"out_of_range\",\"message\":\"Vị trí địa lí: toạ độ nằm ngoài phạm vi hợp "
+  },
+  {
+   "name": "prototype not polluted",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "invalid PUTs did not change record",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "valid large payload (120 KB) → 200",
+   "pass": true,
+   "detail": "200 \"\""
+  },
+  {
+   "name": "body > 1 MB → 413 JSON (not 500)",
+   "pass": true,
+   "detail": "413"
+  },
+  {
+   "name": "malformed JSON on survey route → 400",
+   "pass": true,
+   "detail": "400"
+  },
+  {
+   "name": "malformed JSON on pre-existing admin route → 400",
+   "pass": true,
+   "detail": "400"
+  },
+  {
+   "name": "pre-existing admin route still 200",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "spoofed image (HTML as image/png) → 400",
+   "pass": true,
+   "detail": "400"
+  },
+  {
+   "name": "field path traversal → 400",
+   "pass": true,
+   "detail": "400"
+  },
+  {
+   "name": "SVG upload rejected",
+   "pass": true,
+   "detail": "400"
+  }
+ ],
+ "coverage": {
+  "kien_truc": {
+   "fields": 102,
+   "roundTripped": 102,
+   "never": []
+  },
+  "my_thuat": {
+   "fields": 11,
+   "roundTripped": 11,
+   "never": []
+  },
+  "phi_vat_the": {
+   "fields": 39,
+   "roundTripped": 39,
+   "never": []
+  },
+  "canh_quan": {
+   "fields": 74,
+   "roundTripped": 74,
+   "never": []
+  },
+  "san_pham": {
+   "fields": 32,
+   "roundTripped": 32,
+   "never": []
+  }
+ }
+}
